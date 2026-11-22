@@ -53,7 +53,7 @@ sequenceDiagram
 pbl-aiengine/
 ├── server.py                        # Aplikasi FastAPI, inferensi YOLOv8, & endpoint dashboard
 ├── static/
-│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, link Swagger Docs)
+│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, Riwayat Scan, link Swagger Docs)
 ├── esp/
 │   └── esp.ino                      # Program ESP32 Utama (RVM drum, HX711, IR, & UART kamera)
 ├── yolov8n.pt                       # Bobot model pretrained YOLOv8 Nano (COCO 80 kelas)

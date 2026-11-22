@@ -197,19 +197,82 @@
       display: flex;
     }
 
-    .compare-grid,
-    .manual-grid {
+    .compare-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--sp-3);
       align-items: start;
     }
 
-    .details-grid {
+    .live-summary-grid {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr);
+      grid-template-columns: minmax(220px, 1.1fr) minmax(220px, 1fr) minmax(170px, 0.7fr);
       gap: var(--sp-3);
-      align-items: start;
+      align-items: stretch;
+    }
+
+    .manual-upload-wrap {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .manual-stage {
+      display: none;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .manual-stage.active {
+      display: flex;
+    }
+
+    .manual-feedback {
+      display: none;
+      border-radius: 6px;
+      padding: var(--sp-2) var(--sp-3);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--fail-border);
+      background: var(--fail-bg);
+      color: var(--fail-ink);
+    }
+
+    .manual-feedback.visible {
+      display: block;
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+
+    .metric-cell {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: var(--sp-2) var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--sp-1);
+      min-width: 0;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      overflow-wrap: anywhere;
     }
 
     .panel {
@@ -261,7 +324,7 @@
     .viewport img {
       width: 100%;
       height: 100%;
-      max-height: 460px;
+      max-height: 440px;
       object-fit: contain;
       display: block;
     }
@@ -279,6 +342,8 @@
       border-radius: 6px;
       padding: var(--sp-3);
       background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
     }
 
     .verdict.pass {
@@ -305,8 +370,13 @@
     }
 
     .conf-block {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: var(--sp-2) var(--sp-3);
       display: flex;
       flex-direction: column;
+      justify-content: center;
       gap: var(--sp-2);
     }
 
@@ -333,7 +403,7 @@
 
     .meter-track {
       height: 8px;
-      background: var(--surface-subtle);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 4px;
       overflow: hidden;
@@ -346,29 +416,54 @@
       transition: width 0.2s ease, background-color 0.2s ease;
     }
 
-    .kv-list {
-      border-top: 1px solid var(--border);
-    }
-
-    .kv-row {
+    .history-summary-bar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: var(--sp-2) 0;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      padding: var(--sp-2) var(--sp-3);
+      background: var(--surface-subtle);
       border-bottom: 1px solid var(--border);
-      font-size: 0.88rem;
-      gap: var(--sp-2);
     }
 
-    .kv-key {
+    .history-stats {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      font-size: 0.86rem;
       color: var(--ink-secondary);
     }
 
-    .kv-val {
+    .history-stats strong {
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
-      font-weight: 600;
       color: var(--ink);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      border: 1px solid var(--border-control);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: var(--sp-2) var(--sp-3);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      background: #e5e7eb;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.65;
     }
 
     .table-wrap {
@@ -398,6 +493,18 @@
 
     tr:last-child td {
       border-bottom: none;
+    }
+
+    .table-state-cell {
+      text-align: center;
+      color: var(--ink-secondary);
+      padding: var(--sp-4) var(--sp-3);
+      white-space: normal;
+    }
+
+    .table-state-cell.error {
+      color: var(--fail-ink);
+      background: var(--fail-bg);
     }
 
     .mono {
@@ -556,9 +663,12 @@
         margin: 0 var(--sp-1);
       }
 
-      .details-grid,
-      .manual-grid {
-        grid-template-columns: 1fr;
+      .live-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .live-summary-grid .verdict {
+        grid-column: 1 / -1;
       }
     }
 
@@ -582,6 +692,7 @@
         justify-content: center;
       }
 
+      .live-summary-grid,
       .compare-grid {
         grid-template-columns: 1fr;
       }
@@ -602,8 +713,11 @@
         <button type="button" class="nav-item active" id="navLive" aria-current="page" onclick="switchMenu('live')">
           <span>Live ESP32-CAM</span>
         </button>
-        <button type="button" class="nav-item" id="navManual" onclick="switchMenu('manual')">
+        <button type="button" class="nav-item" id="navManual" aria-current="false" onclick="switchMenu('manual')">
           <span>Manual Check</span>
+        </button>
+        <button type="button" class="nav-item" id="navHistory" aria-current="false" onclick="switchMenu('history')">
+          <span>Riwayat Scan</span>
         </button>
         <hr class="nav-divider" />
         <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer">
@@ -625,6 +739,35 @@
 
         <!-- MENU 1: LIVE ESP32-CAM -->
         <section id="viewLive" class="view active" aria-labelledby="pageTitle">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Hasil Deteksi</h2>
+              <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="liveScanId">Scan #0</span>
+            </div>
+            <div class="panel-body">
+              <div class="live-summary-grid">
+                <div id="liveVerdict" class="verdict wait">
+                  <div id="liveVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
+                </div>
+
+                <div class="conf-block">
+                  <div class="conf-top">
+                    <span class="conf-label">Confidence</span>
+                    <span class="conf-num" id="liveConfText">0.00%</span>
+                  </div>
+                  <div class="meter-track" aria-hidden="true">
+                    <div class="meter-fill" id="liveConfBar"></div>
+                  </div>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Inference Time</span>
+                  <span class="metric-val" id="liveLatency">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="compare-grid">
             <div class="panel">
               <div class="panel-head">
@@ -654,48 +797,94 @@
               </div>
             </div>
           </div>
+        </section>
 
-          <div class="details-grid">
+        <!-- MENU 2: MANUAL CHECK -->
+        <section id="viewManual" class="view" aria-labelledby="pageTitle">
+          <div id="manualUploadSection" class="manual-stage active">
+            <div class="manual-upload-wrap">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 class="panel-title">Upload Gambar Uji</h2>
+                </div>
+                <div class="panel-body">
+                  <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
+                    <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik file gambar</span>
+                    <span class="dropzone-sub">JPG, PNG, atau WEBP</span>
+                  </label>
+                  <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
+
+                  <div class="viewport" id="manualLocalViewport">
+                    <img id="manualLocalPreview" width="640" height="480" alt="Preview gambar yang akan diuji" style="display:none;" />
+                    <div id="manualLocalPlaceholder" class="empty-state">
+                      Pilih file gambar di atas untuk melihat preview sebelum dikirim.
+                    </div>
+                  </div>
+
+                  <div id="manualUploadFeedback" class="manual-feedback" role="alert"></div>
+
+                  <button type="button" class="btn-primary" id="manualRunBtn" disabled onclick="runManualCheck()">
+                    Analisis Gambar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="manualResultSection" class="manual-stage">
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Hasil Deteksi</h2>
-                <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="liveScanId">Scan #0</span>
+                <div class="panel-actions">
+                  <h2 class="panel-title">Hasil Deteksi</h2>
+                  <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="manualMeta">-</span>
+                </div>
+                <button type="button" class="btn-secondary" id="manualResetBtn" onclick="resetManualCheck()">
+                  Uji Gambar Lain
+                </button>
               </div>
               <div class="panel-body">
-                <div id="liveVerdict" class="verdict wait">
-                  <div id="liveVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
-                </div>
+                <div class="live-summary-grid">
+                  <div id="manualVerdict" class="verdict wait">
+                    <div id="manualVerdictText" class="verdict-text">Siap Menguji Gambar</div>
+                  </div>
 
-                <div class="conf-block">
-                  <div class="conf-top">
-                    <span class="conf-label">Keyakinan</span>
-                    <span class="conf-num" id="liveConfText">0.00%</span>
+                  <div class="conf-block">
+                    <div class="conf-top">
+                      <span class="conf-label">Confidence</span>
+                      <span class="conf-num" id="manualConfText">0.00%</span>
+                    </div>
+                    <div class="meter-track" aria-hidden="true">
+                      <div class="meter-fill" id="manualConfBar"></div>
+                    </div>
                   </div>
-                  <div class="meter-track" aria-hidden="true">
-                    <div class="meter-fill" id="liveConfBar"></div>
+
+                  <div class="metric-cell">
+                    <span class="metric-label">Inference Time</span>
+                    <span class="metric-val" id="manualLatency">-</span>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <div class="kv-list">
-                  <div class="kv-row">
-                    <span class="kv-key">Waktu AI</span>
-                    <span class="kv-val" id="liveLatency">-</span>
+            <div class="compare-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 class="panel-title">Foto Asli</h2>
+                </div>
+                <div class="panel-body">
+                  <div class="viewport has-media" id="manualResultRawViewport">
+                    <img id="manualResultRawImg" width="640" height="480" alt="Foto asli yang diuji" />
                   </div>
-                  <div class="kv-row">
-                    <span class="kv-key">Terakhir Update</span>
-                    <span class="kv-val" id="liveLastUpdated">-</span>
-                  </div>
-                  <div class="kv-row">
-                    <span class="kv-key">Total Scan</span>
-                    <span class="kv-val" id="statTotal">0</span>
-                  </div>
-                  <div class="kv-row">
-                    <span class="kv-key">Botol</span>
-                    <span class="kv-val" style="color: var(--pass-ink);" id="statBottle">0</span>
-                  </div>
-                  <div class="kv-row">
-                    <span class="kv-key">Non-Botol</span>
-                    <span class="kv-val" style="color: var(--fail-ink);" id="statNonBottle">0</span>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 class="panel-title">Hasil Bounding Box</h2>
+                </div>
+                <div class="panel-body">
+                  <div class="viewport has-media" id="manualResultViewport">
+                    <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" />
                   </div>
                 </div>
               </div>
@@ -703,85 +892,55 @@
 
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Riwayat</h2>
+                <h2 class="panel-title">Respons JSON</h2>
               </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Scan</th>
-                      <th>Waktu</th>
-                      <th>Hasil</th>
-                      <th>Keyakinan</th>
-                      <th>Waktu AI</th>
-                    </tr>
-                  </thead>
-                  <tbody id="historyBody">
-                    <tr>
-                      <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
-                        Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div class="panel-body">
+                <pre class="json-box" id="manualJsonBox">{
+  "status": "-",
+  "is_bottle": null,
+  "confidence": 0.0
+}</pre>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- MENU 2: MANUAL CHECK -->
-        <section id="viewManual" class="view" aria-labelledby="pageTitle">
-          <div class="manual-grid">
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Foto Asli (Uji)</h2>
-              </div>
-              <div class="panel-body">
-                <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
-                  <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik file gambar</span>
-                  <span class="dropzone-sub">JPG, PNG, atau WEBP</span>
-                </label>
-                <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
-
-                <div class="viewport" id="manualLocalViewport">
-                  <img id="manualLocalPreview" width="640" height="480" alt="Preview gambar yang akan diuji" style="display:none;" />
-                  <div id="manualLocalPlaceholder" class="empty-state">
-                    Pilih file gambar di atas untuk melihat preview sebelum dikirim.
-                  </div>
-                </div>
-
-                <button type="button" class="btn-primary" id="manualRunBtn" disabled onclick="runManualCheck()">
-                  Analisis Gambar
-                </button>
-              </div>
+        <!-- MENU 3: RIWAYAT SCAN -->
+        <section id="viewHistory" class="view" aria-labelledby="pageTitle">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">10 Scan Terakhir</h2>
+              <button type="button" class="btn-secondary" id="historyRefreshBtn" onclick="manualRefreshHistory()">
+                Muat Ulang Riwayat
+              </button>
             </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Hasil Bounding Box</h2>
-                <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="manualMeta">-</span>
+            <div class="history-summary-bar">
+              <div class="history-stats">
+                <span>Total Scan: <strong id="historyStatTotal">0</strong></span>
+                <span>Botol: <strong style="color: var(--pass-ink);" id="historyStatBottle">0</strong></span>
+                <span>Non-Botol: <strong style="color: var(--fail-ink);" id="historyStatNonBottle">0</strong></span>
               </div>
-              <div class="panel-body">
-                <div id="manualVerdict" class="verdict wait">
-                  <div id="manualVerdictText" class="verdict-text">Siap Menguji Gambar</div>
-                </div>
-
-                <div class="viewport" id="manualResultViewport">
-                  <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" style="display:none;" />
-                  <div id="manualResultPlaceholder" class="empty-state">
-                    Hasil gambar dengan bounding box akan tampil di sini setelah analisis selesai.
-                  </div>
-                </div>
-
-                <div>
-                  <div class="json-label">Respons JSON</div>
-                  <pre class="json-box" id="manualJsonBox">{
-  "status": "-",
-  "is_bottle": null,
-  "confidence": 0.0
-}</pre>
-                </div>
-              </div>
+              <span class="mono" style="font-size: 0.8rem; color: var(--ink-secondary);" id="historyLastSync">Menunggu sinkronisasi...</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scan</th>
+                    <th>Waktu</th>
+                    <th>Hasil</th>
+                    <th>Confidence</th>
+                    <th>Inference Time</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr>
+                    <td colspan="5" class="table-state-cell">
+                      Memuat riwayat deteksi dari server...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -793,22 +952,31 @@
     let lastKnownScanId = -1;
     let lastHasResult = false;
     let lastHasRaw = false;
+    let lastInferenceMs = 0;
+    let hasLoadedOnce = false;
     let selectedFile = null;
     let localPreviewUrl = null;
 
+    const MENU_CONFIG = {
+      live: { navId: "navLive", viewId: "viewLive", title: "Live ESP32-CAM" },
+      manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
+      history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
+    };
+
     function switchMenu(menu) {
-      const isLive = menu === "live";
-      const navLive = document.getElementById("navLive");
-      const navManual = document.getElementById("navManual");
+      const target = MENU_CONFIG[menu] ? menu : "live";
 
-      navLive.classList.toggle("active", isLive);
-      navManual.classList.toggle("active", !isLive);
-      navLive.setAttribute("aria-current", isLive ? "page" : "false");
-      navManual.setAttribute("aria-current", !isLive ? "page" : "false");
+      Object.entries(MENU_CONFIG).forEach(([key, cfg]) => {
+        const isCurrent = key === target;
+        const navEl = document.getElementById(cfg.navId);
+        const viewEl = document.getElementById(cfg.viewId);
 
-      document.getElementById("viewLive").classList.toggle("active", isLive);
-      document.getElementById("viewManual").classList.toggle("active", !isLive);
-      document.getElementById("pageTitle").textContent = isLive ? "Live ESP32-CAM" : "Manual Check";
+        navEl.classList.toggle("active", isCurrent);
+        navEl.setAttribute("aria-current", isCurrent ? "page" : "false");
+        viewEl.classList.toggle("active", isCurrent);
+      });
+
+      document.getElementById("pageTitle").textContent = MENU_CONFIG[target].title;
     }
 
     function updateImageSlot(imgId, placeholderId, viewportId, endpoint, available, force = false) {
@@ -857,9 +1025,10 @@
       lastKnownScanId = data.scan_id;
       lastHasResult = data.has_result_image;
       lastHasRaw = data.has_raw_image;
+      lastInferenceMs = data.inference_ms || 0;
+      hasLoadedOnce = true;
 
       document.getElementById("liveScanId").textContent = `Scan #${data.scan_id}`;
-      document.getElementById("liveLastUpdated").textContent = data.last_updated || "-";
 
       const verdict = document.getElementById("liveVerdict");
       const verdictText = document.getElementById("liveVerdictText");
@@ -886,16 +1055,22 @@
       document.getElementById("liveLatency").textContent =
         data.inference_ms > 0 ? `${data.inference_ms.toFixed(1)} ms` : "-";
 
-      document.getElementById("statTotal").textContent = data.stats?.total_scans ?? 0;
-      document.getElementById("statBottle").textContent = data.stats?.bottle_count ?? 0;
-      document.getElementById("statNonBottle").textContent = data.stats?.non_bottle_count ?? 0;
+      const totalScans = data.stats?.total_scans ?? 0;
+      const bottleCount = data.stats?.bottle_count ?? 0;
+      const nonBottleCount = data.stats?.non_bottle_count ?? 0;
+
+      document.getElementById("historyStatTotal").textContent = totalScans;
+      document.getElementById("historyStatBottle").textContent = bottleCount;
+      document.getElementById("historyStatNonBottle").textContent = nonBottleCount;
+      document.getElementById("historyLastSync").textContent =
+        data.last_updated ? `Update terakhir: ${data.last_updated}` : "Terhubung ke server";
 
       const historyBody = document.getElementById("historyBody");
       const history = data.history || [];
       if (history.length === 0) {
         historyBody.innerHTML = `
           <tr>
-            <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
+            <td colspan="5" class="table-state-cell">
               Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
             </td>
           </tr>`;
@@ -920,12 +1095,25 @@
       }
     }
 
+    function renderHistoryError() {
+      document.getElementById("historyLastSync").textContent = "Koneksi ke server terputus";
+      if (!hasLoadedOnce) {
+        document.getElementById("historyBody").innerHTML = `
+          <tr>
+            <td colspan="5" class="table-state-cell error">
+              Gagal memuat riwayat karena server tidak merespons. Jalankan uvicorn lalu klik Muat Ulang Riwayat.
+            </td>
+          </tr>`;
+      }
+    }
+
     async function fetchStatus() {
       const banner = document.getElementById("offlineBanner");
       try {
         const res = await fetch("/api/status", { cache: "no-store" });
         if (!res.ok) {
           banner.classList.add("visible");
+          renderHistoryError();
           return;
         }
         const data = await res.json();
@@ -933,12 +1121,28 @@
         renderLiveStatus(data);
       } catch (_err) {
         banner.classList.add("visible");
+        renderHistoryError();
+      }
+    }
+
+    async function manualRefreshHistory() {
+      const btn = document.getElementById("historyRefreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Memuat...";
+      try {
+        await fetchStatus();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Muat Ulang Riwayat";
       }
     }
 
     function selectManualFile(file) {
       if (!file) return;
       selectedFile = file;
+      const feedback = document.getElementById("manualUploadFeedback");
+      feedback.textContent = "";
+      feedback.classList.remove("visible");
       document.getElementById("dropzoneTitle").textContent = file.name;
       document.getElementById("manualRunBtn").disabled = false;
 
@@ -987,19 +1191,40 @@
       }
     });
 
+    function resetManualCheck() {
+      selectedFile = null;
+      fileInput.value = "";
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+        localPreviewUrl = null;
+      }
+      document.getElementById("dropzoneTitle").textContent = "Pilih atau tarik file gambar";
+      document.getElementById("manualRunBtn").disabled = true;
+      const preview = document.getElementById("manualLocalPreview");
+      preview.removeAttribute("src");
+      preview.style.display = "none";
+      document.getElementById("manualLocalPlaceholder").style.display = "block";
+      document.getElementById("manualLocalViewport").classList.remove("has-media");
+
+      const feedback = document.getElementById("manualUploadFeedback");
+      feedback.textContent = "";
+      feedback.classList.remove("visible");
+
+      document.getElementById("manualResultSection").classList.remove("active");
+      document.getElementById("manualUploadSection").classList.add("active");
+      dropzone.focus();
+    }
+
     async function runManualCheck() {
       if (!selectedFile) return;
 
       const btn = document.getElementById("manualRunBtn");
-      const verdict = document.getElementById("manualVerdict");
-      const verdictText = document.getElementById("manualVerdictText");
-      const jsonBox = document.getElementById("manualJsonBox");
-      const meta = document.getElementById("manualMeta");
+      const feedback = document.getElementById("manualUploadFeedback");
 
       btn.disabled = true;
       btn.textContent = "Memproses...";
-      verdict.className = "verdict wait";
-      verdictText.textContent = "Mengirim gambar ke server...";
+      feedback.textContent = "";
+      feedback.classList.remove("visible");
 
       const startedAt = performance.now();
       try {
@@ -1013,29 +1238,38 @@
         const roundTripMs = performance.now() - startedAt;
 
         if (!res.ok) {
-          verdict.className = "verdict fail";
-          verdictText.textContent = `Gagal: ${payload.detail || `HTTP ${res.status}`}`;
-          jsonBox.textContent = JSON.stringify({ error: payload.detail || `HTTP ${res.status}` }, null, 2);
+          feedback.textContent = `Gagal memproses gambar: ${payload.detail || `HTTP ${res.status}`}`;
+          feedback.classList.add("visible");
           return;
         }
 
-        jsonBox.textContent = JSON.stringify(payload, null, 2);
-        meta.textContent = `${(payload.confidence * 100).toFixed(2)}% | ${roundTripMs.toFixed(0)} ms`;
+        await fetchStatus();
 
+        const verdict = document.getElementById("manualVerdict");
+        const verdictText = document.getElementById("manualVerdictText");
         verdict.className = `verdict ${payload.is_bottle ? "pass" : "fail"}`;
         verdictText.textContent = payload.is_bottle ? "Botol Plastik Terdeteksi" : "Bukan Botol";
 
-        const resultImg = document.getElementById("manualResultImg");
-        resultImg.src = `/api/image/result?t=${Date.now()}`;
-        resultImg.style.display = "block";
-        document.getElementById("manualResultPlaceholder").style.display = "none";
-        document.getElementById("manualResultViewport").classList.add("has-media");
+        const confPct = Math.max(0, Math.min(100, (payload.confidence || 0) * 100));
+        document.getElementById("manualConfText").textContent = `${confPct.toFixed(2)}%`;
+        const confBar = document.getElementById("manualConfBar");
+        confBar.style.width = `${confPct}%`;
+        confBar.style.backgroundColor = payload.is_bottle ? "var(--pass-ink)" : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
 
-        await fetchStatus();
+        const displayMs = lastInferenceMs > 0 ? lastInferenceMs : roundTripMs;
+        document.getElementById("manualLatency").textContent = `${displayMs.toFixed(1)} ms`;
+        document.getElementById("manualMeta").textContent = `Scan #${lastKnownScanId} | ${selectedFile.name}`;
+
+        document.getElementById("manualResultRawImg").src = localPreviewUrl || `/api/image/raw?t=${Date.now()}`;
+        document.getElementById("manualResultImg").src = `/api/image/result?t=${Date.now()}`;
+        document.getElementById("manualJsonBox").textContent = JSON.stringify(payload, null, 2);
+
+        document.getElementById("manualUploadSection").classList.remove("active");
+        document.getElementById("manualResultSection").classList.add("active");
+
       } catch (err) {
-        verdict.className = "verdict fail";
-        verdictText.textContent = `Gagal terhubung ke server: ${err.message}`;
-        jsonBox.textContent = JSON.stringify({ error: err.message }, null, 2);
+        feedback.textContent = `Gagal terhubung ke server: ${err.message}`;
+        feedback.classList.add("visible");
       } finally {
         btn.disabled = false;
         btn.textContent = "Analisis Gambar";
