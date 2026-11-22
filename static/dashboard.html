@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PBL AI Engine: Monitor Deteksi Botol</title>
+  <title>Lorenk Squad - YOLO Diagnostic Tools</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -85,6 +85,7 @@
     .brand-title {
       font-size: 1rem;
       font-weight: 700;
+      line-height: 1.35;
       letter-spacing: -0.01em;
       color: var(--ink);
       padding: 0 var(--sp-2);
@@ -624,6 +625,61 @@
       color: var(--fail-ink);
     }
 
+    .cell-sub {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .diag-note {
+      white-space: normal;
+      min-width: 180px;
+      max-width: 300px;
+      color: var(--ink);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--sp-3);
+      z-index: 50;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 980px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2) var(--sp-4);
+      padding: var(--sp-2) var(--sp-3);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    .modal-meta strong {
+      color: var(--ink);
+    }
+
     .dropzone {
       border: 1px dashed var(--border-control);
       border-radius: 6px;
@@ -804,7 +860,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand-title">PBL AI Engine</div>
+      <div class="brand-title">Lorenk Squad - YOLO Diagnostic Tools</div>
       <nav class="nav-group" aria-label="Menu utama">
         <button type="button" class="nav-item active" id="navLive" aria-current="page" onclick="switchMenu('live')">
           <span>Live ESP32-CAM</span>
@@ -1008,7 +1064,7 @@
         <section id="viewHistory" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">10 Scan Terakhir</h2>
+              <h2 class="panel-title">Riwayat Scan &amp; Diagnostic Log</h2>
               <div class="panel-actions">
                 <button type="button" class="btn-secondary" id="historyRefreshBtn" onclick="manualRefreshHistory()">
                   Muat Ulang Riwayat
@@ -1023,6 +1079,7 @@
                 <span>Total Scan: <strong id="historyStatTotal">0</strong></span>
                 <span>Botol: <strong style="color: var(--pass-ink);" id="historyStatBottle">0</strong></span>
                 <span>Non-Botol: <strong style="color: var(--fail-ink);" id="historyStatNonBottle">0</strong></span>
+                <span>Error: <strong style="color: var(--wait-ink);" id="historyStatError">0</strong></span>
               </div>
               <span class="mono" style="font-size: 0.8rem; color: var(--ink-secondary);" id="historyLastSync">Menunggu sinkronisasi...</span>
             </div>
@@ -1032,14 +1089,17 @@
                   <tr>
                     <th>Scan</th>
                     <th>Waktu</th>
+                    <th>Sumber &amp; IP</th>
                     <th>Hasil</th>
-                    <th>Confidence</th>
-                    <th>Inference Time</th>
+                    <th>Conf / Time</th>
+                    <th>Frame</th>
+                    <th>Diagnostik YOLO</th>
+                    <th>Snapshot</th>
                   </tr>
                 </thead>
                 <tbody id="historyBody">
                   <tr>
-                    <td colspan="5" class="table-state-cell">
+                    <td colspan="8" class="table-state-cell">
                       Memuat riwayat deteksi dari server...
                     </td>
                   </tr>
@@ -1131,6 +1191,48 @@
     </main>
   </div>
 
+  <div id="snapshotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" hidden>
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 class="panel-title" id="snapshotModalTitle">Snapshot Scan</h2>
+        <button type="button" class="btn-secondary" id="snapshotModalCloseBtn" onclick="closeSnapshotModal()">
+          Tutup
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="modal-meta" id="snapshotModalMeta"></div>
+        <div class="compare-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">Foto Asli</h3>
+            </div>
+            <div class="panel-body">
+              <div class="viewport has-media" id="snapshotModalRawViewport">
+                <img id="snapshotModalRawImg" width="640" height="480" alt="Snapshot foto asli dari riwayat scan" />
+                <div id="snapshotModalRawEmpty" class="empty-state" style="display:none;">
+                  Snapshot foto asli tidak ditemukan di server.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">Hasil Bounding Box</h3>
+            </div>
+            <div class="panel-body">
+              <div class="viewport has-media" id="snapshotModalResultViewport">
+                <img id="snapshotModalResultImg" width="640" height="480" alt="Snapshot hasil bounding box dari riwayat scan" />
+                <div id="snapshotModalResultEmpty" class="empty-state" style="display:none;">
+                  Snapshot hasil bounding box tidak ditemukan di server.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let lastKnownScanId = -1;
     let lastHasResult = false;
@@ -1141,6 +1243,9 @@
     let localPreviewUrl = null;
     let networkData = null;
     let selectedNetworkIp = null;
+    let historyItemsMap = new Map();
+    let lastHistorySignature = "";
+    let lastModalTriggerEl = null;
 
     const MENU_CONFIG = {
       live: { navId: "navLive", viewId: "viewLive", title: "Live ESP32-CAM" },
@@ -1248,37 +1353,63 @@
       const totalScans = data.stats?.total_scans ?? 0;
       const bottleCount = data.stats?.bottle_count ?? 0;
       const nonBottleCount = data.stats?.non_bottle_count ?? 0;
+      const errorCount = data.stats?.error_count ?? 0;
 
       document.getElementById("historyStatTotal").textContent = totalScans;
       document.getElementById("historyStatBottle").textContent = bottleCount;
       document.getElementById("historyStatNonBottle").textContent = nonBottleCount;
+      document.getElementById("historyStatError").textContent = errorCount;
       document.getElementById("historyLastSync").textContent =
         data.last_updated ? `Update terakhir: ${data.last_updated}` : "Terhubung ke server";
 
       const historyBody = document.getElementById("historyBody");
       const history = data.history || [];
+      historyItemsMap = new Map(history.map((item) => [item.scan_id, item]));
       document.getElementById("historyClearBtn").disabled = history.length === 0 && totalScans === 0;
-      if (history.length === 0) {
-        historyBody.innerHTML = `
-          <tr>
-            <td colspan="5" class="table-state-cell">
-              Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
-            </td>
-          </tr>`;
-      } else {
-        historyBody.innerHTML = history.map((item) => `
-          <tr>
-            <td class="mono">#${item.scan_id}</td>
-            <td class="mono">${item.timestamp}</td>
-            <td>
-              <span class="badge ${item.is_bottle ? "pass" : "fail"}">
-                ${item.is_bottle ? "Botol Plastik" : "Bukan Botol"}
-              </span>
-            </td>
-            <td class="mono">${(item.confidence * 100).toFixed(2)}%</td>
-            <td class="mono">${item.inference_ms.toFixed(1)} ms</td>
-          </tr>
-        `).join("");
+
+      const historySignature = history.length > 0
+        ? `${history.length}:${history[0].scan_id}:${history[history.length - 1].scan_id}:${totalScans}`
+        : `0:${totalScans}`;
+
+      if (historySignature !== lastHistorySignature) {
+        lastHistorySignature = historySignature;
+        if (history.length === 0) {
+          historyBody.innerHTML = `
+            <tr>
+              <td colspan="8" class="table-state-cell">
+                Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
+              </td>
+            </tr>`;
+        } else {
+          historyBody.innerHTML = history.map((item) => {
+            const isError = item.status === "error";
+            const badgeClass = item.status === "success" ? "pass" : (isError ? "wait" : "fail");
+            const badgeLabel = item.status === "success" ? "Botol Plastik" : (isError ? "Error JPEG" : "Bukan Botol");
+            const timeText = item.time_short || item.timestamp || "-";
+            const sourceText = escapeHtml(item.source || "API / Lainnya");
+            const ipText = escapeHtml(item.client_ip || "-");
+            const confText = isError ? "-" : `${(Number(item.confidence || 0) * 100).toFixed(2)}%`;
+            const msText = isError ? "-" : `${Number(item.inference_ms || 0).toFixed(1)} ms`;
+            const resText = escapeHtml(item.resolution || "-");
+            const sizeText = item.size_kb !== undefined && item.size_kb !== null ? `${Number(item.size_kb).toFixed(1)} KB` : "-";
+            const noteText = escapeHtml(item.note || "-");
+            const snapBtn = item.has_snapshot
+              ? `<button type="button" class="btn-secondary" onclick="openSnapshotModal(${Number(item.scan_id)}, this)">Lihat Foto</button>`
+              : `<button type="button" class="btn-secondary" disabled>Tidak Ada</button>`;
+
+            return `
+              <tr>
+                <td class="mono">#${Number(item.scan_id)}</td>
+                <td class="mono">${escapeHtml(timeText)}<span class="cell-sub">${escapeHtml(item.timestamp || "-")}</span></td>
+                <td>${sourceText}<span class="cell-sub mono">${ipText}</span></td>
+                <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
+                <td class="mono">${confText}<span class="cell-sub">${msText}</span></td>
+                <td class="mono">${resText}<span class="cell-sub">${sizeText}</span></td>
+                <td class="diag-note">${noteText}</td>
+                <td>${snapBtn}</td>
+              </tr>`;
+          }).join("");
+        }
       }
 
       if (scanChanged) {
@@ -1291,7 +1422,7 @@
       if (!hasLoadedOnce) {
         document.getElementById("historyBody").innerHTML = `
           <tr>
-            <td colspan="5" class="table-state-cell error">
+            <td colspan="8" class="table-state-cell error">
               Gagal memuat riwayat karena server tidak merespons. Jalankan uvicorn lalu klik Muat Ulang Riwayat.
             </td>
           </tr>`;
@@ -1444,7 +1575,10 @@
         const bytes = await selectedFile.arrayBuffer();
         const res = await fetch("/upload", {
           method: "POST",
-          headers: { "Content-Type": selectedFile.type || "application/octet-stream" },
+          headers: {
+            "Content-Type": selectedFile.type || "application/octet-stream",
+            "X-Scan-Source": "manual",
+          },
           body: bytes,
         });
         const payload = await res.json();
@@ -1694,6 +1828,74 @@
       if (!activeEntry) return;
       copyTextValue(`String serverName = "${activeEntry.upload_url}";`, "Baris serverName tersalin");
     }
+
+    function setModalImageState(imgId, emptyId, viewportId, srcUrl) {
+      const img = document.getElementById(imgId);
+      const empty = document.getElementById(emptyId);
+      const viewport = document.getElementById(viewportId);
+      img.style.display = "block";
+      empty.style.display = "none";
+      viewport.classList.add("has-media");
+      img.src = srcUrl;
+    }
+
+    document.getElementById("snapshotModalRawImg").addEventListener("error", () => {
+      document.getElementById("snapshotModalRawImg").style.display = "none";
+      document.getElementById("snapshotModalRawEmpty").style.display = "block";
+      document.getElementById("snapshotModalRawViewport").classList.remove("has-media");
+    });
+
+    document.getElementById("snapshotModalResultImg").addEventListener("error", () => {
+      document.getElementById("snapshotModalResultImg").style.display = "none";
+      document.getElementById("snapshotModalResultEmpty").style.display = "block";
+      document.getElementById("snapshotModalResultViewport").classList.remove("has-media");
+    });
+
+    function openSnapshotModal(scanId, triggerEl) {
+      const item = historyItemsMap.get(scanId);
+      if (!item) return;
+      lastModalTriggerEl = triggerEl || document.activeElement;
+
+      document.getElementById("snapshotModalTitle").textContent =
+        `Snapshot Scan #${item.scan_id} (${item.source || "-"})`;
+
+      document.getElementById("snapshotModalMeta").innerHTML = `
+        <span>Waktu: <strong>${escapeHtml(item.timestamp || "-")}</strong></span>
+        <span>IP: <strong class="mono">${escapeHtml(item.client_ip || "-")}</strong></span>
+        <span>Frame: <strong class="mono">${escapeHtml(item.resolution || "-")} (${Number(item.size_kb || 0).toFixed(1)} KB)</strong></span>
+        <span>Inference Time: <strong class="mono">${Number(item.inference_ms || 0).toFixed(1)} ms</strong></span>
+        <span>Diagnostik: <strong>${escapeHtml(item.note || "-")}</strong></span>
+      `;
+
+      const cacheBust = Date.now();
+      setModalImageState("snapshotModalRawImg", "snapshotModalRawEmpty", "snapshotModalRawViewport", `/api/history/${scanId}/image/raw?t=${cacheBust}`);
+      setModalImageState("snapshotModalResultImg", "snapshotModalResultEmpty", "snapshotModalResultViewport", `/api/history/${scanId}/image/result?t=${cacheBust}`);
+
+      document.getElementById("snapshotModal").hidden = false;
+      document.getElementById("snapshotModalCloseBtn").focus();
+    }
+
+    function closeSnapshotModal() {
+      const modal = document.getElementById("snapshotModal");
+      if (modal.hidden) return;
+      modal.hidden = true;
+      if (lastModalTriggerEl && document.contains(lastModalTriggerEl)) {
+        lastModalTriggerEl.focus();
+      }
+      lastModalTriggerEl = null;
+    }
+
+    document.getElementById("snapshotModal").addEventListener("click", (e) => {
+      if (e.target.id === "snapshotModal") {
+        closeSnapshotModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeSnapshotModal();
+      }
+    });
 
     fetchStatus();
     fetchNetworkInfo();

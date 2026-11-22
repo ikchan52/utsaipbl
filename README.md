@@ -1,4 +1,4 @@
-# PBL AI Engine: Backend & Monitor Deteksi Botol (RVM Aquahub)
+# Lorenk Squad - YOLO Diagnostic Tools (RVM Aquahub)
 
 Dokumentasi teknis proyek `pbl-aiengine` untuk arsitektur sistem **RVM Aquahub** (ESP32 Utama + ESP32-CAM + FastAPI + YOLOv8 + Web Dashboard).
 
@@ -61,6 +61,9 @@ pbl-aiengine/
 │   └── esp32cam_image.jpg           # Foto raw terbaru yang diterima server
 ├── results/
 │   └── cek_esp32cam_image.jpg       # Foto hasil deteksi lengkap dengan bounding box
+├── logs/
+│   ├── diagnostic.jsonl             # Log persisten seluruh riwayat scan & error request
+│   └── snapshots/                   # Arsip snapshot foto raw & hasil bounding box tiap scan_id
 ├── requirements.txt                 # Daftar dependensi Python
 ├── CARA_JALANKAN.md                 # Panduan menjalankan server, URL, & catatan .venv
 ├── .gitignore                       # Daftar file lokal yang diabaikan Git
@@ -85,9 +88,9 @@ pbl-aiengine/
 
 ### A. Backend AI (`server.py`)
 - **Lifespan & Model Lock:** `yolov8n.pt` dimuat sekali saat server start melalui `lifespan` dan `get_model()` sehingga tidak dimuat ulang di tiap request.
-- **Penerimaan Payload (`POST /upload`):** Membaca raw binary JPEG bytes dari `await request.body()`, memvalidasi bahwa payload tidak kosong dan valid saat di-decode oleh `cv2.imdecode`, lalu menjalankan proses tulis file & inferensi AI pada threadpool (`run_in_threadpool`).
-- **Filter Kelas Botol (`cls == 39`):** Pada dataset COCO standar `yolov8n.pt`, Class ID `39` adalah `bottle`. Server mencari deteksi dengan `conf >= 0.6` (`CONFIDENCE_THRESHOLD`) dan mengambil nilai confidence tertinggi.
-- **State Sesi & Riwayat:** Setiap request memperbarui `scan_id`, waktu update, `inference_ms`, statistik sesi (`total_scans`, `bottle_count`, `non_bottle_count`), dan 10 riwayat terakhir di memori (`deque(maxlen=10)`).
+- **Penerimaan Payload (`POST /upload`):** Membaca raw binary JPEG bytes dari `await request.body()`, memvalidasi bahwa payload tidak kosong dan valid saat di-decode oleh `cv2.imdecode` (payload korup/kosong dicatat ke log sebagai error `400`), lalu menjalankan inferensi AI terlebih dahulu di RAM dan menyimpan kedua gambar serta log secara berurutan setelah YOLO selesai.
+- **Filter Kelas Botol (`cls == 39`):** Pada dataset COCO standar `yolov8n.pt`, Class ID `39` adalah `bottle`. Keputusan lulus & visualisasi bounding box tetap menggunakan `conf >= 0.6` (`CONFIDENCE_THRESHOLD`), sementara rentang `0.25..0.59` atau objek lain dicatat sebagai catatan diagnostik.
+- **Log Persisten & Snapshot:** Setiap scan memperbarui `scan_id` monotonik, `stats` (termasuk `error_count`), `logs/diagnostic.jsonl`, dan pasangan snapshot permanen di `logs/snapshots/`. State aktif dipulihkan kembali saat server start.
 
 ### B. Controller Utama (`esp/main.ino`)
 - **Validasi Fisik di Posisi `V`:** Load cell `HX711` memastikan berat benda stabil antara `9.0 g` (`BERAT_MIN_G`) hingga `50.0 g` (`BERAT_MAX_G`) sebelum drum boleh bergerak ke posisi potret (`L`).
@@ -104,8 +107,10 @@ pbl-aiengine/
 | :--- | :--- | :--- |
 | `POST` | `/upload` | Menerima raw JPEG bytes dari ESP32-CAM atau Manual Check, mengembalikan `{status, is_bottle, confidence}` |
 | `GET` | `/` | Menyajikan halaman Web Dashboard (`static/dashboard.html`) |
-| `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan 10 riwayat terakhir |
-| `DELETE` | `/api/history` | Menghapus daftar riwayat scan dan mereset statistik sesi |
+| `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan riwayat diagnostic log aktif |
+| `DELETE` | `/api/history` | Mengosongkan daftar riwayat & statistik di dashboard dengan marker clear (arsip `logs/` tetap tersimpan) |
+| `GET` | `/api/history/{scan_id}/image/raw` | Mengirim snapshot foto asli untuk `scan_id` tertentu (`Cache-Control: no-store`) |
+| `GET` | `/api/history/{scan_id}/image/result` | Mengirim snapshot hasil bounding box untuk `scan_id` tertentu (`Cache-Control: no-store`) |
 | `GET` | `/api/network` | Mendeteksi IPv4 laptop, port aktif, dan menghasilkan URL `/upload` serta snippet `serverName` untuk ESP32-CAM |
 | `GET` | `/api/image/result` | Mengirim gambar hasil bounding box terbaru (`Cache-Control: no-store`) |
 | `GET` | `/api/image/raw` | Mengirim gambar mentah terbaru sebelum dianotasi (`Cache-Control: no-store`) |

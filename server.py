@@ -2,8 +2,9 @@ from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
 import ipaddress
+import json
+from pathlib import Path
 import socket
 import threading
 import time
@@ -20,18 +21,24 @@ BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 RESULT_DIR = BASE_DIR / "results"
 STATIC_DIR = BASE_DIR / "static"
+LOG_DIR = BASE_DIR / "logs"
+SNAPSHOT_DIR = LOG_DIR / "snapshots"
 
 UPLOAD_PATH = UPLOAD_DIR / "esp32cam_image.jpg"
 RESULT_PATH = RESULT_DIR / "cek_esp32cam_image.jpg"
 DASHBOARD_PATH = STATIC_DIR / "dashboard.html"
+DIAGNOSTIC_LOG_PATH = LOG_DIR / "diagnostic.jsonl"
 MODEL_PATH = BASE_DIR / "yolov8n.pt"
 
 CONFIDENCE_THRESHOLD = 0.6
+DIAGNOSTIC_CONF_THRESHOLD = 0.25
 BOTTLE_CLASS_ID = 39  # COCO class 39 = bottle
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -39,6 +46,7 @@ class ScanStats:
     total_scans: int = 0
     bottle_count: int = 0
     non_bottle_count: int = 0
+    error_count: int = 0
 
 
 @dataclass
@@ -52,11 +60,12 @@ class AppState:
     threshold: float = CONFIDENCE_THRESHOLD
     inference_ms: float = 0.0
     stats: ScanStats = field(default_factory=ScanStats)
-    history: deque[dict] = field(default_factory=lambda: deque(maxlen=10))
+    history: deque[dict] = field(default_factory=deque)
 
 
 _model: YOLO | None = None
 _model_lock = threading.Lock()
+_inference_lock = threading.Lock()
 _state_lock = threading.Lock()
 _state = AppState()
 
@@ -69,13 +78,107 @@ def get_model() -> YOLO:
         return _model
 
 
+def _append_log_record(record: dict) -> None:
+    DIAGNOSTIC_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with DIAGNOSTIC_LOG_PATH.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def _snapshot_paths(scan_id: int) -> tuple[Path, Path]:
+    return (
+        SNAPSHOT_DIR / f"scan_{scan_id}_raw.jpg",
+        SNAPSHOT_DIR / f"scan_{scan_id}_result.jpg",
+    )
+
+
+def _restore_state_from_log() -> None:
+    if not DIAGNOSTIC_LOG_PATH.exists():
+        return
+
+    max_scan_id = 0
+    restored_stats = ScanStats()
+    restored_history: deque[dict] = deque()
+    latest_valid: dict | None = None
+
+    with DIAGNOSTIC_LOG_PATH.open("r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+
+            if not isinstance(entry, dict):
+                continue
+
+            if entry.get("event") == "clear":
+                restored_stats = ScanStats()
+                restored_history.clear()
+                latest_valid = None
+                continue
+
+            scan_id = int(entry.get("scan_id") or 0)
+            if scan_id > max_scan_id:
+                max_scan_id = scan_id
+
+            status = entry.get("status", "failed")
+            restored_stats.total_scans += 1
+            if status == "success":
+                restored_stats.bottle_count += 1
+            elif status == "error":
+                restored_stats.error_count += 1
+            else:
+                restored_stats.non_bottle_count += 1
+
+            raw_snap, result_snap = _snapshot_paths(scan_id)
+            has_snapshot = bool(
+                scan_id > 0 and raw_snap.exists() and result_snap.exists()
+            )
+
+            normalized = {
+                "scan_id": scan_id,
+                "timestamp": entry.get("timestamp", "-"),
+                "time_short": entry.get("time_short")
+                or str(entry.get("timestamp", "-"))[-8:],
+                "source": entry.get("source", "API / Lainnya"),
+                "client_ip": entry.get("client_ip", "-"),
+                "status": status,
+                "detected_item": entry.get("detected_item", "Tidak ada"),
+                "is_bottle": bool(entry.get("is_bottle", False)),
+                "confidence": float(entry.get("confidence", 0.0)),
+                "inference_ms": float(entry.get("inference_ms", 0.0)),
+                "size_kb": float(entry.get("size_kb", 0.0)),
+                "resolution": entry.get("resolution", "-"),
+                "note": entry.get("note", "-"),
+                "has_snapshot": has_snapshot,
+            }
+            restored_history.appendleft(normalized)
+            if status in ("success", "failed"):
+                latest_valid = normalized
+
+    with _state_lock:
+        _state.scan_id = max_scan_id
+        _state.stats = restored_stats
+        _state.history = restored_history
+        if latest_valid is not None:
+            _state.last_updated = latest_valid["timestamp"]
+            _state.status = latest_valid["status"]
+            _state.is_bottle = latest_valid["is_bottle"]
+            _state.detected_item = latest_valid["detected_item"]
+            _state.confidence = latest_valid["confidence"]
+            _state.inference_ms = latest_valid["inference_ms"]
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    _restore_state_from_log()
     get_model()
     yield
 
 
-app = FastAPI(title="PBL AI Engine", lifespan=lifespan)
+app = FastAPI(title="Lorenk Squad - YOLO Diagnostic Tools", lifespan=lifespan)
 
 
 class UploadResponse(BaseModel):
@@ -84,47 +187,169 @@ class UploadResponse(BaseModel):
     confidence: float
 
 
-def _run_inference(raw_bytes: bytes, image: np.ndarray) -> UploadResponse:
-    # Simpan raw bytes ke uploads/esp32cam_image.jpg untuk inspeksi/preview
-    UPLOAD_PATH.write_bytes(raw_bytes)
+def _detect_source(request: Request) -> tuple[str, str]:
+    client_ip = request.client.host if request.client and request.client.host else "-"
+    scan_source = (request.headers.get("x-scan-source") or "").strip().lower()
+    user_agent = (request.headers.get("user-agent") or "").lower()
 
-    print("\n[SERVER] Foto diterima! Memproses dengan AI...")
-    model = get_model()
+    if scan_source == "manual":
+        source = "Manual Check"
+    elif "esp32" in user_agent:
+        source = "ESP32-CAM"
+    else:
+        source = "API / Lainnya"
 
-    start_time = time.perf_counter()
-    results = model.predict(image, conf=CONFIDENCE_THRESHOLD)
-    inference_ms = (time.perf_counter() - start_time) * 1000.0
+    return source, client_ip
 
-    detected_item = "Tidak ada"
-    highest_conf = 0.0
 
-    for r in results:
-        im_array = r.plot()
-        cv2.imwrite(str(RESULT_PATH), im_array)
-        if r.boxes is None:
-            continue
-        for box in r.boxes:
-            cls = int(box.cls[0])
-            conf = float(box.conf[0])
-
-            # Cek botol (COCO class 39)
-            if cls == BOTTLE_CLASS_ID and conf > highest_conf:
-                detected_item = "Botol Plastik"
-                highest_conf = conf
-
-    is_bottle = detected_item == "Botol Plastik"
-    status = "success" if is_bottle else "failed"
-
-    print(
-        f"[AI RESULT] Status: {detected_item}, "
-        f"Confidence: {highest_conf * 100:.2f}%, Time: {inference_ms:.1f} ms"
-    )
-
+def _record_error_scan(
+    source: str, client_ip: str, size_bytes: int, note: str
+) -> None:
     now = datetime.now()
+    timestamp_full = now.strftime("%Y-%m-%d %H:%M:%S")
+    time_short = now.strftime("%H:%M:%S")
+    size_kb = round(size_bytes / 1024.0, 1)
+
     with _state_lock:
         _state.scan_id += 1
         scan_id = _state.scan_id
-        _state.last_updated = now.strftime("%Y-%m-%d %H:%M:%S")
+        _state.stats.total_scans += 1
+        _state.stats.error_count += 1
+
+        entry = {
+            "scan_id": scan_id,
+            "timestamp": timestamp_full,
+            "time_short": time_short,
+            "source": source,
+            "client_ip": client_ip,
+            "status": "error",
+            "detected_item": "Error JPEG",
+            "is_bottle": False,
+            "confidence": 0.0,
+            "inference_ms": 0.0,
+            "size_kb": size_kb,
+            "resolution": "-",
+            "note": note,
+            "has_snapshot": False,
+        }
+        _append_log_record({"event": "scan", **entry})
+        _state.history.appendleft(entry)
+
+
+def _build_diagnostic_note(
+    highest_bottle_pass: float,
+    total_boxes_pass: int,
+    highest_bottle_below: float,
+    other_objects: list[tuple[float, str]],
+) -> str:
+    if highest_bottle_pass > 0:
+        return (
+            f"Botol {highest_bottle_pass * 100:.1f}% "
+            f"({total_boxes_pass} objek >= 60%)"
+        )
+    if highest_bottle_below > 0:
+        return f"Botol di bawah threshold ({highest_bottle_below * 100:.1f}% < 60%)"
+    if other_objects:
+        seen_names: set[str] = set()
+        top_items: list[str] = []
+        for conf, name in sorted(other_objects, key=lambda item: item[0], reverse=True):
+            if name in seen_names:
+                continue
+            seen_names.add(name)
+            top_items.append(f"{name} ({conf * 100:.1f}%)")
+            if len(top_items) == 2:
+                break
+        return f"Objek lain: {', '.join(top_items)}"
+    return "Tidak ada objek terdeteksi (>= 25%)"
+
+
+def _run_inference(
+    raw_bytes: bytes,
+    image: np.ndarray,
+    source: str,
+    client_ip: str,
+) -> UploadResponse:
+    height, width = image.shape[:2]
+    resolution = f"{width}x{height}"
+    size_kb = round(len(raw_bytes) / 1024.0, 1)
+
+    print(
+        f"\n[SERVER] Foto diterima dari {source} ({client_ip}, {resolution}, {size_kb} KB). Memproses dengan AI..."
+    )
+    model = get_model()
+
+    # 1. Inferensi YOLO dan plot bounding box sepenuhnya di RAM sebelum menyentuh file disk
+    with _inference_lock:
+        start_time = time.perf_counter()
+        results = model.predict(image, conf=DIAGNOSTIC_CONF_THRESHOLD, verbose=False)
+        inference_ms = (time.perf_counter() - start_time) * 1000.0
+
+    highest_bottle_pass = 0.0
+    highest_bottle_below = 0.0
+    total_boxes_pass = 0
+    other_objects: list[tuple[float, str]] = []
+    annotated_image = image
+
+    for r in results:
+        if r.boxes is None:
+            annotated_image = r.plot()
+            continue
+
+        mask = r.boxes.conf >= CONFIDENCE_THRESHOLD
+        annotated_image = r[mask].plot()
+
+        names = r.names if isinstance(r.names, dict) else {}
+        for box in r.boxes:
+            cls = int(box.cls[0])
+            conf = float(box.conf[0])
+            label = str(names.get(cls, f"class_{cls}"))
+
+            if conf >= CONFIDENCE_THRESHOLD:
+                total_boxes_pass += 1
+
+            if cls == BOTTLE_CLASS_ID:
+                if conf >= CONFIDENCE_THRESHOLD and conf > highest_bottle_pass:
+                    highest_bottle_pass = conf
+                elif conf < CONFIDENCE_THRESHOLD and conf > highest_bottle_below:
+                    highest_bottle_below = conf
+            else:
+                other_objects.append((conf, label))
+
+    is_bottle = highest_bottle_pass >= CONFIDENCE_THRESHOLD
+    detected_item = "Botol Plastik" if is_bottle else "Tidak ada"
+    highest_conf = highest_bottle_pass if is_bottle else 0.0
+    status = "success" if is_bottle else "failed"
+    note = _build_diagnostic_note(
+        highest_bottle_pass=highest_bottle_pass,
+        total_boxes_pass=total_boxes_pass,
+        highest_bottle_below=highest_bottle_below,
+        other_objects=other_objects,
+    )
+
+    encoded_ok, encoded_buf = cv2.imencode(".jpg", annotated_image)
+    result_bytes = encoded_buf.tobytes() if encoded_ok else raw_bytes
+
+    print(
+        f"[AI RESULT] Status: {detected_item}, "
+        f"Confidence: {highest_conf * 100:.2f}%, Time: {inference_ms:.1f} ms, Note: {note}"
+    )
+
+    now = datetime.now()
+    timestamp_full = now.strftime("%Y-%m-%d %H:%M:%S")
+    time_short = now.strftime("%H:%M:%S")
+
+    # 2. Simpan kedua jenis gambar, tulis log persisten, dan perbarui state setelah YOLO selesai
+    with _state_lock:
+        _state.scan_id += 1
+        scan_id = _state.scan_id
+        raw_snap_path, result_snap_path = _snapshot_paths(scan_id)
+
+        UPLOAD_PATH.write_bytes(raw_bytes)
+        raw_snap_path.write_bytes(raw_bytes)
+        RESULT_PATH.write_bytes(result_bytes)
+        result_snap_path.write_bytes(result_bytes)
+
+        _state.last_updated = timestamp_full
         _state.status = status
         _state.is_bottle = is_bottle
         _state.detected_item = detected_item
@@ -135,34 +360,47 @@ def _run_inference(raw_bytes: bytes, image: np.ndarray) -> UploadResponse:
             _state.stats.bottle_count += 1
         else:
             _state.stats.non_bottle_count += 1
-        _state.history.appendleft(
-            {
-                "scan_id": scan_id,
-                "timestamp": now.strftime("%H:%M:%S"),
-                "detected_item": detected_item,
-                "is_bottle": is_bottle,
-                "confidence": highest_conf,
-                "inference_ms": round(inference_ms, 2),
-            }
-        )
+
+        entry = {
+            "scan_id": scan_id,
+            "timestamp": timestamp_full,
+            "time_short": time_short,
+            "source": source,
+            "client_ip": client_ip,
+            "status": status,
+            "detected_item": detected_item,
+            "is_bottle": is_bottle,
+            "confidence": highest_conf,
+            "inference_ms": round(inference_ms, 2),
+            "size_kb": size_kb,
+            "resolution": resolution,
+            "note": note,
+            "has_snapshot": True,
+        }
+        _append_log_record({"event": "scan", **entry})
+        _state.history.appendleft(entry)
 
     return UploadResponse(status=status, is_bottle=is_bottle, confidence=highest_conf)
 
 
 @app.post("/upload", response_model=UploadResponse)
 async def receive_image(request: Request):
-    # 1. Terima raw bytes JPEG dari ESP32-CAM
+    source, client_ip = _detect_source(request)
+
+    # 1. Terima raw bytes JPEG dari ESP32-CAM atau Manual Check
     body = await request.body()
     if not body:
+        _record_error_scan(source, client_ip, 0, "Payload gambar kosong")
         raise HTTPException(status_code=400, detail="Payload gambar kosong.")
 
     np_buffer = np.frombuffer(body, dtype=np.uint8)
     image = cv2.imdecode(np_buffer, cv2.IMREAD_COLOR)
     if image is None:
+        _record_error_scan(source, client_ip, len(body), "Payload bukan gambar JPEG valid")
         raise HTTPException(status_code=400, detail="Payload bukan gambar valid.")
 
-    # 2. Jalankan I/O dan inferensi AI di threadpool agar event loop tidak terblokir
-    return await run_in_threadpool(_run_inference, body, image)
+    # 2. Jalankan inferensi AI dulu, lalu simpan kedua gambar & log di threadpool
+    return await run_in_threadpool(_run_inference, body, image, source, client_ip)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -190,6 +428,7 @@ async def get_status():
                 "total_scans": _state.stats.total_scans,
                 "bottle_count": _state.stats.bottle_count,
                 "non_bottle_count": _state.stats.non_bottle_count,
+                "error_count": _state.stats.error_count,
             },
             "history": list(_state.history),
         }
@@ -200,7 +439,37 @@ async def clear_history():
     with _state_lock:
         _state.stats = ScanStats()
         _state.history.clear()
+        _append_log_record(
+            {
+                "event": "clear",
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
     return {"status": "cleared"}
+
+
+@app.get("/api/history/{scan_id}/image/raw")
+async def get_history_raw_image(scan_id: int):
+    raw_path, _ = _snapshot_paths(scan_id)
+    if not raw_path.exists():
+        raise HTTPException(status_code=404, detail="Snapshot foto asli tidak ditemukan.")
+    return FileResponse(
+        raw_path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/history/{scan_id}/image/result")
+async def get_history_result_image(scan_id: int):
+    _, result_path = _snapshot_paths(scan_id)
+    if not result_path.exists():
+        raise HTTPException(status_code=404, detail="Snapshot hasil deteksi tidak ditemukan.")
+    return FileResponse(
+        result_path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def _detect_primary_ip() -> str | None:
