@@ -7,7 +7,7 @@ Dokumentasi teknis proyek `pbl-aiengine` untuk arsitektur sistem **RVM Aquahub**
 ## 1. Gambaran Umum Sistem
 
 Sistem terdiri dari 3 komponen utama yang bekerja berurutan:
-1. **ESP32 Utama (`esp/esp.ino`):** Mengendalikan motor drum, 4 limit switch (`V` standby/timbang, `L` potret, `B` buang, `C` cegat salah arah), sensor berat Load Cell (`HX711`), dan sensor Infrared (`IR_PIN 32`).
+1. **ESP32 Utama (`esp/main.ino`):** Mengendalikan motor drum, 4 limit switch (`V` standby/timbang, `L` potret, `B` buang, `C` cegat salah arah), sensor berat Load Cell (`HX711`), dan sensor Infrared (`IR_PIN 32`).
 2. **ESP32-CAM (firmware terpisah):** Terhubung ke ESP32 Utama melalui UART (`Serial2` 115200 baud). Saat menerima perintah `CEK_BOTOL`, kamera mengambil hingga 5x foto dan mengirimkannya melalui HTTP `POST /upload` ke server FastAPI.
 3. **FastAPI + YOLOv8 (`server.py` & `static/dashboard.html`):** Menerima raw JPEG bytes dari ESP32-CAM, menjalankan deteksi objek `yolov8n.pt` (COCO class `39` = `bottle`), membalas hasil JSON ke ESP32-CAM, serta menyajikan Web Dashboard untuk pemantauan real-time dan uji manual.
 
@@ -53,7 +53,7 @@ sequenceDiagram
 pbl-aiengine/
 ├── server.py                        # Aplikasi FastAPI, inferensi YOLOv8, & endpoint dashboard
 ├── static/
-│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, Riwayat Scan, link Swagger Docs)
+│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, Riwayat Scan, Cek IP Laptop, link Swagger Docs)
 ├── esp/
 │   └── esp.ino                      # Program ESP32 Utama (RVM drum, HX711, IR, & UART kamera)
 ├── yolov8n.pt                       # Bobot model pretrained YOLOv8 Nano (COCO 80 kelas)
@@ -89,7 +89,7 @@ pbl-aiengine/
 - **Filter Kelas Botol (`cls == 39`):** Pada dataset COCO standar `yolov8n.pt`, Class ID `39` adalah `bottle`. Server mencari deteksi dengan `conf >= 0.6` (`CONFIDENCE_THRESHOLD`) dan mengambil nilai confidence tertinggi.
 - **State Sesi & Riwayat:** Setiap request memperbarui `scan_id`, waktu update, `inference_ms`, statistik sesi (`total_scans`, `bottle_count`, `non_bottle_count`), dan 10 riwayat terakhir di memori (`deque(maxlen=10)`).
 
-### B. Controller Utama (`esp/esp.ino`)
+### B. Controller Utama (`esp/main.ino`)
 - **Validasi Fisik di Posisi `V`:** Load cell `HX711` memastikan berat benda stabil antara `9.0 g` (`BERAT_MIN_G`) hingga `50.0 g` (`BERAT_MAX_G`) sebelum drum boleh bergerak ke posisi potret (`L`).
 - **Proteksi Salah Arah (`SW_CEGAT`):** Jika arah putar dinamo menyimpang menuju `SW_C`/`SW_B`, daya relay diputus dan diulang hingga maksimal `6` percobaan (`MAX_COBA`).
 - **Protokol UART (`Serial2` RX=GPIO 4, TX=GPIO 5, 115200 baud):**
@@ -106,6 +106,7 @@ pbl-aiengine/
 | `GET` | `/` | Menyajikan halaman Web Dashboard (`static/dashboard.html`) |
 | `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan 10 riwayat terakhir |
 | `DELETE` | `/api/history` | Menghapus daftar riwayat scan dan mereset statistik sesi |
+| `GET` | `/api/network` | Mendeteksi IPv4 laptop, port aktif, dan menghasilkan URL `/upload` serta snippet `serverName` untuk ESP32-CAM |
 | `GET` | `/api/image/result` | Mengirim gambar hasil bounding box terbaru (`Cache-Control: no-store`) |
 | `GET` | `/api/image/raw` | Mengirim gambar mentah terbaru sebelum dianotasi (`Cache-Control: no-store`) |
 | `GET` | `/docs` | Swagger UI bawaan FastAPI untuk inspeksi API interaktif |

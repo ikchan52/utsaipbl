@@ -557,6 +557,73 @@
       border-color: var(--fail-border);
     }
 
+    .badge.info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #bfdbfe;
+    }
+
+    .badge.wait {
+      background: var(--wait-bg);
+      color: var(--wait-ink);
+      border-color: var(--wait-border);
+    }
+
+    .network-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-3);
+      align-items: stretch;
+    }
+
+    .network-note {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .network-note code {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+
+    .network-banner {
+      display: none;
+      border-radius: 6px;
+      padding: var(--sp-2) var(--sp-3);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .network-banner.visible {
+      display: block;
+    }
+
+    .network-banner.warn {
+      background: var(--wait-bg);
+      border-color: var(--wait-border);
+      color: var(--wait-ink);
+    }
+
+    .network-banner.error {
+      background: var(--fail-bg);
+      border-color: var(--fail-border);
+      color: var(--fail-ink);
+    }
+
+    .copy-feedback {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--pass-ink);
+    }
+
+    .copy-feedback.error {
+      color: var(--fail-ink);
+    }
+
     .dropzone {
       border: 1px dashed var(--border-control);
       border-radius: 6px;
@@ -691,6 +758,10 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
+      .network-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
       .live-summary-grid .verdict {
         grid-column: 1 / -1;
       }
@@ -717,7 +788,8 @@
       }
 
       .live-summary-grid,
-      .compare-grid {
+      .compare-grid,
+      .network-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -742,6 +814,9 @@
         </button>
         <button type="button" class="nav-item" id="navHistory" aria-current="false" onclick="switchMenu('history')">
           <span>Riwayat Scan</span>
+        </button>
+        <button type="button" class="nav-item" id="navNetwork" aria-current="false" onclick="switchMenu('network')">
+          <span>Cek IP Laptop</span>
         </button>
         <hr class="nav-divider" />
         <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer">
@@ -973,6 +1048,85 @@
             </div>
           </div>
         </section>
+
+        <!-- MENU 4: CEK IP LAPTOP -->
+        <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Alamat IP Laptop &amp; Endpoint ESP32-CAM</h2>
+              <div class="panel-actions">
+                <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+                <button type="button" class="btn-secondary" id="networkCopyUrlBtn" disabled onclick="copySelectedUploadUrl()">
+                  Salin URL Upload
+                </button>
+                <button type="button" class="btn-secondary" id="networkRefreshBtn" onclick="fetchNetworkInfo()">
+                  Deteksi Ulang IP
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="networkStatusBanner" class="network-banner" role="status"></div>
+              <div class="network-grid">
+                <div class="metric-cell">
+                  <span class="metric-label">IPv4 Laptop Dipilih</span>
+                  <span class="metric-val" id="networkPrimaryIp">-</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">URL Upload ESP32-CAM</span>
+                  <span class="metric-val" id="networkUploadUrl">-</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Port Server &amp; Hostname</span>
+                  <span class="metric-val" id="networkHostPort">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Konfigurasi untuk esp32cam.ino</h2>
+              <button type="button" class="btn-secondary" id="networkCopySnippetBtn" disabled onclick="copyEspSnippet()">
+                Salin Baris serverName
+              </button>
+            </div>
+            <div class="panel-body">
+              <p class="network-note">
+                Jika IP laptop berubah dari <code>192.168.1.11</code>, salin baris di bawah ke file <code>esp/esp32cam.ino</code>. Pastikan laptop dan ESP32-CAM berada di jaringan Wi-Fi yang sama dan server dijalankan dengan <code>--host 0.0.0.0</code>.
+              </p>
+              <div id="networkBrowserHostNote" class="network-banner"></div>
+              <pre class="json-box" id="networkSnippetBox">Mendeteksi konfigurasi jaringan...</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Daftar IPv4 Terdeteksi di Laptop</h2>
+            </div>
+            <div class="history-summary-bar">
+              <span class="network-note">Jika ada beberapa adapter (misalnya Wi-Fi, Hotspot, atau virtual adapter), pilih IP jaringan yang terhubung ke ESP32-CAM.</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Alamat IPv4</th>
+                    <th>Tipe</th>
+                    <th>URL Upload</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="networkTableBody">
+                  <tr>
+                    <td colspan="4" class="table-state-cell">
+                      Mendeteksi daftar IP laptop dari server...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -985,11 +1139,14 @@
     let hasLoadedOnce = false;
     let selectedFile = null;
     let localPreviewUrl = null;
+    let networkData = null;
+    let selectedNetworkIp = null;
 
     const MENU_CONFIG = {
       live: { navId: "navLive", viewId: "viewLive", title: "Live ESP32-CAM" },
       manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
       history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
+      network: { navId: "navNetwork", viewId: "viewNetwork", title: "Cek IP Laptop" },
     };
 
     function switchMenu(menu) {
@@ -1006,6 +1163,10 @@
       });
 
       document.getElementById("pageTitle").textContent = MENU_CONFIG[target].title;
+
+      if (target === "network") {
+        fetchNetworkInfo();
+      }
     }
 
     function updateImageSlot(imgId, placeholderId, viewportId, endpoint, available, force = false) {
@@ -1328,7 +1489,214 @@
       }
     }
 
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setNetworkBanner(text, variant = "") {
+      const banner = document.getElementById("networkStatusBanner");
+      banner.className = "network-banner";
+      if (!text) {
+        banner.textContent = "";
+        return;
+      }
+      if (variant) {
+        banner.classList.add(variant);
+      }
+      banner.classList.add("visible");
+      banner.textContent = text;
+    }
+
+    function setCopyFeedback(text, isError = false) {
+      const el = document.getElementById("networkCopyFeedback");
+      el.textContent = text;
+      el.classList.toggle("error", isError);
+    }
+
+    function selectNetworkIp(ip) {
+      selectedNetworkIp = ip;
+      setCopyFeedback("");
+      renderNetworkInfo();
+    }
+
+    function getActiveNetworkEntry() {
+      if (!networkData || !Array.isArray(networkData.addresses) || networkData.addresses.length === 0) {
+        return null;
+      }
+      const found = networkData.addresses.find((item) => item.ip === selectedNetworkIp);
+      if (found) return found;
+      const primary = networkData.addresses.find((item) => item.is_primary);
+      return primary || networkData.addresses[0];
+    }
+
+    function renderNetworkInfo() {
+      if (!networkData) return;
+
+      const hostLabel = networkData.hostname || "-";
+      document.getElementById("networkHostPort").textContent = `Port ${networkData.port} | ${hostLabel}`;
+
+      const browserNote = document.getElementById("networkBrowserHostNote");
+      if (networkData.browser_host === "localhost" || networkData.browser_host === "127.0.0.1") {
+        browserNote.textContent = `Dashboard dibuka lewat ${networkData.browser_host}. ESP32-CAM tidak bisa mengakses ${networkData.browser_host} dan harus memakai IPv4 LAN laptop di bawah.`;
+        browserNote.className = "network-banner visible";
+      } else {
+        browserNote.textContent = "";
+        browserNote.className = "network-banner";
+      }
+
+      const addresses = Array.isArray(networkData.addresses) ? networkData.addresses : [];
+      const activeEntry = getActiveNetworkEntry();
+      const tableBody = document.getElementById("networkTableBody");
+
+      if (!activeEntry) {
+        selectedNetworkIp = null;
+        document.getElementById("networkPrimaryIp").textContent = "-";
+        document.getElementById("networkUploadUrl").textContent = "-";
+        document.getElementById("networkSnippetBox").textContent =
+          "// Tidak ada IPv4 LAN yang terdeteksi.\n// Hubungkan laptop ke Wi-Fi/hotspot lalu klik Deteksi Ulang IP.";
+        document.getElementById("networkCopyUrlBtn").disabled = true;
+        document.getElementById("networkCopySnippetBtn").disabled = true;
+        setNetworkBanner(
+          "Tidak ada alamat IPv4 LAN yang terdeteksi. Hubungkan laptop ke hotspot/Wi-Fi yang sama dengan ESP32-CAM, lalu klik Deteksi Ulang IP.",
+          "warn"
+        );
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="table-state-cell">
+              Belum ada IPv4 non-loopback yang aktif. Sambungkan Wi-Fi atau hotspot terlebih dahulu.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      selectedNetworkIp = activeEntry.ip;
+      const snippet = `String serverName = "${activeEntry.upload_url}";`;
+
+      document.getElementById("networkPrimaryIp").textContent = activeEntry.ip;
+      document.getElementById("networkUploadUrl").textContent = activeEntry.upload_url;
+      document.getElementById("networkSnippetBox").textContent = snippet;
+      document.getElementById("networkCopyUrlBtn").disabled = false;
+      document.getElementById("networkCopySnippetBtn").disabled = false;
+
+      if (activeEntry.scope === "Link-Local") {
+        setNetworkBanner(
+          "IP yang terpilih bertipe Link-Local (169.254.x.x). Pastikan laptop sudah mendapat IP dari router atau hotspot.",
+          "warn"
+        );
+      } else {
+        setNetworkBanner("");
+      }
+
+      tableBody.innerHTML = addresses.map((item) => {
+        const isSelected = item.ip === activeEntry.ip;
+        const scopeBadgeClass = item.scope === "Link-Local" ? "wait" : "info";
+        const badges = [];
+        if (item.is_primary) {
+          badges.push('<span class="badge pass">Utama</span>');
+        }
+        if (isSelected) {
+          badges.push('<span class="badge info">Dipilih</span>');
+        }
+        return `
+          <tr>
+            <td class="mono">${escapeHtml(item.ip)} ${badges.join(" ")}</td>
+            <td><span class="badge ${scopeBadgeClass}">${escapeHtml(item.scope)}</span></td>
+            <td class="mono">${escapeHtml(item.upload_url)}</td>
+            <td>
+              <div class="panel-actions">
+                <button type="button" class="btn-secondary" ${isSelected ? "disabled" : ""} onclick="selectNetworkIp('${escapeHtml(item.ip)}')">
+                  ${isSelected ? "Sedang Dipilih" : "Gunakan IP"}
+                </button>
+                <button type="button" class="btn-secondary" onclick="copyTextValue('${escapeHtml(item.upload_url)}', 'URL tersalin')">
+                  Salin URL
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function fetchNetworkInfo() {
+      const btn = document.getElementById("networkRefreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Mendeteksi...";
+      setCopyFeedback("");
+      setNetworkBanner("Mendeteksi alamat IP laptop...", "");
+
+      try {
+        const res = await fetch("/api/network", { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        networkData = await res.json();
+        renderNetworkInfo();
+      } catch (_err) {
+        networkData = null;
+        document.getElementById("networkPrimaryIp").textContent = "-";
+        document.getElementById("networkUploadUrl").textContent = "-";
+        document.getElementById("networkHostPort").textContent = "-";
+        document.getElementById("networkSnippetBox").textContent =
+          "// Gagal memuat informasi jaringan dari server.";
+        document.getElementById("networkCopyUrlBtn").disabled = true;
+        document.getElementById("networkCopySnippetBtn").disabled = true;
+        setNetworkBanner(
+          "Gagal mendeteksi IP dari server. Pastikan uvicorn berjalan, lalu klik Deteksi Ulang IP.",
+          "error"
+        );
+        document.getElementById("networkTableBody").innerHTML = `
+          <tr>
+            <td colspan="4" class="table-state-cell error">
+              Gagal memuat daftar IP laptop karena server tidak merespons.
+            </td>
+          </tr>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Deteksi Ulang IP";
+      }
+    }
+
+    async function copyTextValue(text, successLabel) {
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (!ok) throw new Error("copy failed");
+        }
+        setCopyFeedback(successLabel, false);
+      } catch (_err) {
+        setCopyFeedback("Gagal menyalin otomatis. Salin manual dari kotak teks.", true);
+      }
+    }
+
+    function copySelectedUploadUrl() {
+      const activeEntry = getActiveNetworkEntry();
+      if (!activeEntry) return;
+      copyTextValue(activeEntry.upload_url, "URL upload tersalin");
+    }
+
+    function copyEspSnippet() {
+      const activeEntry = getActiveNetworkEntry();
+      if (!activeEntry) return;
+      copyTextValue(`String serverName = "${activeEntry.upload_url}";`, "Baris serverName tersalin");
+    }
+
     fetchStatus();
+    fetchNetworkInfo();
     setInterval(fetchStatus, 1500);
   </script>
 </body>
