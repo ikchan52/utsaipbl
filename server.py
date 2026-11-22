@@ -2,6 +2,8 @@ from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
+import csv
+import io
 import ipaddress
 import json
 from pathlib import Path
@@ -12,7 +14,7 @@ import time
 import cv2
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 import numpy as np
 from pydantic import BaseModel
 from ultralytics import YOLO
@@ -446,6 +448,90 @@ async def clear_history():
             }
         )
     return {"status": "cleared"}
+
+
+def _load_all_scan_records() -> list[dict]:
+    if not DIAGNOSTIC_LOG_PATH.exists():
+        return []
+    records: list[dict] = []
+    with DIAGNOSTIC_LOG_PATH.open("r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(entry, dict) or entry.get("event") == "clear":
+                continue
+            records.append(entry)
+    return records
+
+
+@app.get("/api/history/export")
+async def export_history_csv(scope: str = "active"):
+    if scope == "all":
+        with _state_lock:
+            rows = _load_all_scan_records()
+    else:
+        with _state_lock:
+            rows = list(reversed(_state.history))
+
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(
+        [
+            "Scan ID",
+            "Waktu",
+            "Sumber",
+            "IP Pengirim",
+            "Status",
+            "Hasil Deteksi",
+            "Confidence (%)",
+            "Inference Time (ms)",
+            "Resolusi",
+            "Ukuran (KB)",
+            "Diagnostik YOLO",
+        ]
+    )
+
+    for item in rows:
+        status = item.get("status", "failed")
+        is_error = status == "error"
+        hasil_label = (
+            "Botol Plastik"
+            if status == "success"
+            else ("Error JPEG" if is_error else "Bukan Botol")
+        )
+        conf_val = "" if is_error else f"{float(item.get('confidence', 0.0)) * 100:.2f}"
+        ms_val = "" if is_error else f"{float(item.get('inference_ms', 0.0)):.2f}"
+        writer.writerow(
+            [
+                item.get("scan_id", ""),
+                item.get("timestamp", ""),
+                item.get("source", ""),
+                item.get("client_ip", ""),
+                status,
+                hasil_label,
+                conf_val,
+                ms_val,
+                item.get("resolution", "-"),
+                f"{float(item.get('size_kb', 0.0)):.1f}",
+                item.get("note", "-"),
+            ]
+        )
+
+    filename = f"diagnostic_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    return Response(
+        content=output.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.get("/api/history/{scan_id}/image/raw")

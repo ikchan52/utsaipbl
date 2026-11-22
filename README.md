@@ -109,6 +109,7 @@ pbl-aiengine/
 | `GET` | `/` | Menyajikan halaman Web Dashboard (`static/dashboard.html`) |
 | `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan riwayat diagnostic log aktif |
 | `DELETE` | `/api/history` | Mengosongkan daftar riwayat & statistik di dashboard dengan marker clear (arsip `logs/` tetap tersimpan) |
+| `GET` | `/api/history/export` | Mengekspor diagnostic log ke file `.csv` (UTF-8 BOM, siap buka di Excel) |
 | `GET` | `/api/history/{scan_id}/image/raw` | Mengirim snapshot foto asli untuk `scan_id` tertentu (`Cache-Control: no-store`) |
 | `GET` | `/api/history/{scan_id}/image/result` | Mengirim snapshot hasil bounding box untuk `scan_id` tertentu (`Cache-Control: no-store`) |
 | `GET` | `/api/network` | Mendeteksi IPv4 laptop, port aktif, dan menghasilkan URL `/upload` serta snippet `serverName` untuk ESP32-CAM |
