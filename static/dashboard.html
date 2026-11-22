@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PBL AI Engine: Monitor Deteksi Botol</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f5;
+      --border: #d8dde6;
+      --border-control: #64748b;
+      --ink: #111827;
+      --ink-secondary: #4b5563;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --pass-ink: #15803d;
+      --pass-bg: #f0fdf4;
+      --pass-border: #86efac;
+      --fail-ink: #b91c1c;
+      --fail-bg: #fef2f2;
+      --fail-border: #fca5a5;
+      --wait-ink: #854d0e;
+      --wait-bg: #fefce8;
+      --wait-border: #fde047;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 16px;
+      --sp-4: 24px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a[href],
+    button:not(:disabled),
+    label[for],
+    [role="button"] {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: var(--sp-4) var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      padding: 0 var(--sp-2);
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .nav-item {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      text-decoration: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: var(--sp-2) var(--sp-3);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+    }
+
+    .nav-item:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .nav-item:active {
+      background: #e5e7eb;
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .nav-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: var(--sp-1) 0;
+    }
+
+    .ext-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: var(--sp-4);
+    }
+
+    .main-inner {
+      width: 100%;
+      max-width: 1320px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+      padding-bottom: var(--sp-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .offline-banner {
+      display: none;
+      background: var(--fail-bg);
+      color: var(--fail-ink);
+      border: 1px solid var(--fail-border);
+      border-radius: 6px;
+      padding: var(--sp-2) var(--sp-3);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .offline-banner.visible {
+      display: block;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    .live-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+      gap: var(--sp-3);
+      align-items: start;
+    }
+
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-3);
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: var(--sp-2) var(--sp-3);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+      min-height: 52px;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .panel-body {
+      padding: var(--sp-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-control);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      padding: 2px;
+      gap: var(--sp-1);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: var(--sp-2) var(--sp-3);
+      border-radius: 4px;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
+    }
+
+    .viewport {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .viewport.has-media {
+      aspect-ratio: 4 / 3;
+    }
+
+    .viewport img {
+      width: 100%;
+      height: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--ink-secondary);
+      font-size: 0.88rem;
+      padding: var(--sp-4) var(--sp-3);
+      max-width: 380px;
+    }
+
+    .verdict {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: var(--sp-3);
+      background: var(--surface-subtle);
+    }
+
+    .verdict.pass {
+      background: var(--pass-bg);
+      border-color: var(--pass-border);
+      color: var(--pass-ink);
+    }
+
+    .verdict.fail {
+      background: var(--fail-bg);
+      border-color: var(--fail-border);
+      color: var(--fail-ink);
+    }
+
+    .verdict.wait {
+      background: var(--wait-bg);
+      border-color: var(--wait-border);
+      color: var(--wait-ink);
+    }
+
+    .verdict-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .conf-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+    }
+
+    .conf-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--sp-2);
+    }
+
+    .conf-label {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .conf-num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .meter-track {
+      height: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0;
+      background: var(--ink-secondary);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .kv-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--sp-2) 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      gap: var(--sp-2);
+    }
+
+    .kv-key {
+      color: var(--ink-secondary);
+    }
+
+    .kv-val {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: var(--sp-2) var(--sp-3);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px var(--sp-2);
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge.pass {
+      background: var(--pass-bg);
+      color: var(--pass-ink);
+      border-color: var(--pass-border);
+    }
+
+    .badge.fail {
+      background: var(--fail-bg);
+      color: var(--fail-ink);
+      border-color: var(--fail-border);
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-control);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      padding: var(--sp-3);
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: var(--sp-1);
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .dropzone-sub {
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+    }
+
+    .hidden-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: var(--sp-2) var(--sp-3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      background: #1e3a8a;
+    }
+
+    .btn-primary:disabled {
+      background: #9ca3af;
+      color: #111827;
+      opacity: 0.7;
+    }
+
+    .json-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: var(--sp-2);
+    }
+
+    .json-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: var(--sp-3);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: var(--sp-3);
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--sp-3);
+      }
+
+      .brand-title {
+        padding: 0;
+      }
+
+      .nav-group {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sp-2);
+      }
+
+      .nav-item {
+        width: auto;
+      }
+
+      .nav-divider {
+        width: 1px;
+        height: 24px;
+        border-top: none;
+        border-left: 1px solid var(--border);
+        margin: 0 var(--sp-1);
+      }
+
+      .live-grid,
+      .manual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .main-area {
+        padding: var(--sp-3);
+      }
+
+      .sidebar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--sp-2);
+      }
+
+      .nav-divider {
+        display: none;
+      }
+
+      .nav-item {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .meter-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-title">PBL AI Engine</div>
+      <nav class="nav-group" aria-label="Menu utama">
+        <button type="button" class="nav-item active" id="navLive" aria-current="page" onclick="switchMenu('live')">
+          <span>Live ESP32-CAM</span>
+        </button>
+        <button type="button" class="nav-item" id="navManual" onclick="switchMenu('manual')">
+          <span>Manual Check</span>
+        </button>
+        <hr class="nav-divider" />
+        <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer">
+          <span>Swagger Docs</span>
+          <span class="ext-tag">/docs</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main-area">
+      <div class="main-inner">
+        <header class="page-header">
+          <h1 class="page-title" id="pageTitle">Live ESP32-CAM</h1>
+        </header>
+
+        <div id="offlineBanner" class="offline-banner" role="alert">
+          Server tidak merespons. Pastikan uvicorn sedang berjalan di port 8000, lalu muat ulang halaman.
+        </div>
+
+        <!-- MENU 1: LIVE ESP32-CAM -->
+        <section id="viewLive" class="view active" aria-labelledby="pageTitle">
+          <div class="live-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Gambar</h2>
+                <div class="seg-group" role="group" aria-label="Pilih mode gambar">
+                  <button type="button" class="seg-btn active" id="tabResult" aria-pressed="true" onclick="setImageMode('result')">
+                    Hasil AI
+                  </button>
+                  <button type="button" class="seg-btn" id="tabRaw" aria-pressed="false" onclick="setImageMode('raw')">
+                    Foto Mentah
+                  </button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="viewport" id="liveViewport">
+                  <img id="livePreviewImg" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi botol" style="display:none;" />
+                  <div id="livePlaceholder" class="empty-state">
+                    Belum ada foto di server. Kirim gambar dari ESP32-CAM atau uji lewat menu Manual Check.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Hasil Deteksi</h2>
+                <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="liveScanId">Scan #0</span>
+              </div>
+              <div class="panel-body">
+                <div id="liveVerdict" class="verdict wait">
+                  <div id="liveVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
+                </div>
+
+                <div class="conf-block">
+                  <div class="conf-top">
+                    <span class="conf-label">Keyakinan</span>
+                    <span class="conf-num" id="liveConfText">0.00%</span>
+                  </div>
+                  <div class="meter-track" aria-hidden="true">
+                    <div class="meter-fill" id="liveConfBar"></div>
+                  </div>
+                </div>
+
+                <div class="kv-list">
+                  <div class="kv-row">
+                    <span class="kv-key">Waktu AI</span>
+                    <span class="kv-val" id="liveLatency">-</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Terakhir Update</span>
+                    <span class="kv-val" id="liveLastUpdated">-</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Total Scan</span>
+                    <span class="kv-val" id="statTotal">0</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Botol</span>
+                    <span class="kv-val" style="color: var(--pass-ink);" id="statBottle">0</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Non-Botol</span>
+                    <span class="kv-val" style="color: var(--fail-ink);" id="statNonBottle">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Riwayat</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scan</th>
+                    <th>Waktu</th>
+                    <th>Hasil</th>
+                    <th>Keyakinan</th>
+                    <th>Waktu AI</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
+                      Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 2: MANUAL CHECK -->
+        <section id="viewManual" class="view" aria-labelledby="pageTitle">
+          <div class="manual-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Gambar Uji</h2>
+              </div>
+              <div class="panel-body">
+                <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
+                  <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik file gambar</span>
+                  <span class="dropzone-sub">JPG, PNG, atau WEBP</span>
+                </label>
+                <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
+
+                <div class="viewport" id="manualLocalViewport">
+                  <img id="manualLocalPreview" width="640" height="480" alt="Preview gambar yang akan diuji" style="display:none;" />
+                  <div id="manualLocalPlaceholder" class="empty-state">
+                    Pilih file gambar di atas untuk melihat preview sebelum dikirim.
+                  </div>
+                </div>
+
+                <button type="button" class="btn-primary" id="manualRunBtn" disabled onclick="runManualCheck()">
+                  Analisis Gambar
+                </button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Hasil Analisis</h2>
+                <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="manualMeta">-</span>
+              </div>
+              <div class="panel-body">
+                <div id="manualVerdict" class="verdict wait">
+                  <div id="manualVerdictText" class="verdict-text">Siap Menguji Gambar</div>
+                </div>
+
+                <div class="viewport" id="manualResultViewport">
+                  <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" style="display:none;" />
+                  <div id="manualResultPlaceholder" class="empty-state">
+                    Hasil gambar dengan bounding box akan tampil di sini setelah analisis selesai.
+                  </div>
+                </div>
+
+                <div>
+                  <div class="json-label">Respons JSON</div>
+                  <pre class="json-box" id="manualJsonBox">{
+  "status": "-",
+  "is_bottle": null,
+  "confidence": 0.0
+}</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let imageMode = "result";
+    let lastKnownScanId = -1;
+    let lastHasResult = false;
+    let lastHasRaw = false;
+    let selectedFile = null;
+    let localPreviewUrl = null;
+
+    function switchMenu(menu) {
+      const isLive = menu === "live";
+      const navLive = document.getElementById("navLive");
+      const navManual = document.getElementById("navManual");
+
+      navLive.classList.toggle("active", isLive);
+      navManual.classList.toggle("active", !isLive);
+      navLive.setAttribute("aria-current", isLive ? "page" : "false");
+      navManual.setAttribute("aria-current", !isLive ? "page" : "false");
+
+      document.getElementById("viewLive").classList.toggle("active", isLive);
+      document.getElementById("viewManual").classList.toggle("active", !isLive);
+      document.getElementById("pageTitle").textContent = isLive ? "Live ESP32-CAM" : "Manual Check";
+    }
+
+    function setImageMode(mode) {
+      imageMode = mode;
+      const isResult = mode === "result";
+      document.getElementById("tabResult").classList.toggle("active", isResult);
+      document.getElementById("tabRaw").classList.toggle("active", !isResult);
+      document.getElementById("tabResult").setAttribute("aria-pressed", String(isResult));
+      document.getElementById("tabRaw").setAttribute("aria-pressed", String(!isResult));
+      refreshLiveImage(true);
+    }
+
+    function refreshLiveImage(force = false) {
+      const img = document.getElementById("livePreviewImg");
+      const placeholder = document.getElementById("livePlaceholder");
+      const viewport = document.getElementById("liveViewport");
+      const available = imageMode === "result" ? lastHasResult : lastHasRaw;
+
+      if (!available) {
+        img.style.display = "none";
+        placeholder.style.display = "block";
+        viewport.classList.remove("has-media");
+        return;
+      }
+
+      const endpoint = imageMode === "result" ? "/api/image/result" : "/api/image/raw";
+      if (force || img.dataset.scanId !== String(lastKnownScanId) || img.dataset.mode !== imageMode) {
+        img.dataset.scanId = String(lastKnownScanId);
+        img.dataset.mode = imageMode;
+        img.src = `${endpoint}?v=${lastKnownScanId}&t=${Date.now()}`;
+        img.style.display = "block";
+        placeholder.style.display = "none";
+        viewport.classList.add("has-media");
+      }
+    }
+
+    document.getElementById("livePreviewImg").addEventListener("error", () => {
+      document.getElementById("livePreviewImg").style.display = "none";
+      document.getElementById("livePlaceholder").style.display = "block";
+      document.getElementById("liveViewport").classList.remove("has-media");
+    });
+
+    function renderLiveStatus(data) {
+      const scanChanged = data.scan_id !== lastKnownScanId
+        || data.has_result_image !== lastHasResult
+        || data.has_raw_image !== lastHasRaw;
+
+      lastKnownScanId = data.scan_id;
+      lastHasResult = data.has_result_image;
+      lastHasRaw = data.has_raw_image;
+
+      document.getElementById("liveScanId").textContent = `Scan #${data.scan_id}`;
+      document.getElementById("liveLastUpdated").textContent = data.last_updated || "-";
+
+      const verdict = document.getElementById("liveVerdict");
+      const verdictText = document.getElementById("liveVerdictText");
+      verdict.className = "verdict";
+
+      if (data.status === "success") {
+        verdict.classList.add("pass");
+        verdictText.textContent = "Botol Plastik Terdeteksi";
+      } else if (data.status === "failed") {
+        verdict.classList.add("fail");
+        verdictText.textContent = "Bukan Botol";
+      } else {
+        verdict.classList.add("wait");
+        verdictText.textContent = "Menunggu Foto Masuk";
+      }
+
+      const confPct = Math.max(0, Math.min(100, (data.confidence || 0) * 100));
+      document.getElementById("liveConfText").textContent = `${confPct.toFixed(2)}%`;
+
+      const bar = document.getElementById("liveConfBar");
+      bar.style.width = `${confPct}%`;
+      bar.style.backgroundColor = data.is_bottle ? "var(--pass-ink)" : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
+
+      document.getElementById("liveLatency").textContent =
+        data.inference_ms > 0 ? `${data.inference_ms.toFixed(1)} ms` : "-";
+
+      document.getElementById("statTotal").textContent = data.stats?.total_scans ?? 0;
+      document.getElementById("statBottle").textContent = data.stats?.bottle_count ?? 0;
+      document.getElementById("statNonBottle").textContent = data.stats?.non_bottle_count ?? 0;
+
+      const historyBody = document.getElementById("historyBody");
+      const history = data.history || [];
+      if (history.length === 0) {
+        historyBody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
+              Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
+            </td>
+          </tr>`;
+      } else {
+        historyBody.innerHTML = history.map((item) => `
+          <tr>
+            <td class="mono">#${item.scan_id}</td>
+            <td class="mono">${item.timestamp}</td>
+            <td>
+              <span class="badge ${item.is_bottle ? "pass" : "fail"}">
+                ${item.is_bottle ? "Botol Plastik" : "Bukan Botol"}
+              </span>
+            </td>
+            <td class="mono">${(item.confidence * 100).toFixed(2)}%</td>
+            <td class="mono">${item.inference_ms.toFixed(1)} ms</td>
+          </tr>
+        `).join("");
+      }
+
+      if (scanChanged) {
+        refreshLiveImage(true);
+      }
+    }
+
+    async function fetchStatus() {
+      const banner = document.getElementById("offlineBanner");
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) {
+          banner.classList.add("visible");
+          return;
+        }
+        const data = await res.json();
+        banner.classList.remove("visible");
+        renderLiveStatus(data);
+      } catch (_err) {
+        banner.classList.add("visible");
+      }
+    }
+
+    function selectManualFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById("dropzoneTitle").textContent = file.name;
+      document.getElementById("manualRunBtn").disabled = false;
+
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+      localPreviewUrl = URL.createObjectURL(file);
+
+      const preview = document.getElementById("manualLocalPreview");
+      preview.src = localPreviewUrl;
+      preview.style.display = "block";
+      document.getElementById("manualLocalPlaceholder").style.display = "none";
+      document.getElementById("manualLocalViewport").classList.add("has-media");
+    }
+
+    const fileInput = document.getElementById("manualFileInput");
+    const dropzone = document.getElementById("dropzone");
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        selectManualFile(e.target.files[0]);
+      }
+    });
+
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        selectManualFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    async function runManualCheck() {
+      if (!selectedFile) return;
+
+      const btn = document.getElementById("manualRunBtn");
+      const verdict = document.getElementById("manualVerdict");
+      const verdictText = document.getElementById("manualVerdictText");
+      const jsonBox = document.getElementById("manualJsonBox");
+      const meta = document.getElementById("manualMeta");
+
+      btn.disabled = true;
+      btn.textContent = "Memproses...";
+      verdict.className = "verdict wait";
+      verdictText.textContent = "Mengirim gambar ke server...";
+
+      const startedAt = performance.now();
+      try {
+        const bytes = await selectedFile.arrayBuffer();
+        const res = await fetch("/upload", {
+          method: "POST",
+          headers: { "Content-Type": selectedFile.type || "application/octet-stream" },
+          body: bytes,
+        });
+        const payload = await res.json();
+        const roundTripMs = performance.now() - startedAt;
+
+        if (!res.ok) {
+          verdict.className = "verdict fail";
+          verdictText.textContent = `Gagal: ${payload.detail || `HTTP ${res.status}`}`;
+          jsonBox.textContent = JSON.stringify({ error: payload.detail || `HTTP ${res.status}` }, null, 2);
+          return;
+        }
+
+        jsonBox.textContent = JSON.stringify(payload, null, 2);
+        meta.textContent = `${(payload.confidence * 100).toFixed(2)}% | ${roundTripMs.toFixed(0)} ms`;
+
+        verdict.className = `verdict ${payload.is_bottle ? "pass" : "fail"}`;
+        verdictText.textContent = payload.is_bottle ? "Botol Plastik Terdeteksi" : "Bukan Botol";
+
+        const resultImg = document.getElementById("manualResultImg");
+        resultImg.src = `/api/image/result?t=${Date.now()}`;
+        resultImg.style.display = "block";
+        document.getElementById("manualResultPlaceholder").style.display = "none";
+        document.getElementById("manualResultViewport").classList.add("has-media");
+
+        await fetchStatus();
+      } catch (err) {
+        verdict.className = "verdict fail";
+        verdictText.textContent = `Gagal terhubung ke server: ${err.message}`;
+        jsonBox.textContent = JSON.stringify({ error: err.message }, null, 2);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analisis Gambar";
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 1500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Python & virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE & local tooling files
+.idea/
+.vscode/
+.agents/
+AGENTS.md
+implementation.md
+
+# OS files
+.DS_Store
+Thumbs.db
