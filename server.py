@@ -193,6 +193,14 @@ async def get_status():
         }
 
 
+@app.delete("/api/history")
+async def clear_history():
+    with _state_lock:
+        _state.stats = ScanStats()
+        _state.history.clear()
+    return {"status": "cleared"}
+
+
 @app.get("/api/image/result")
 async def get_result_image():
     if not RESULT_PATH.exists():

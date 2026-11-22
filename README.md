@@ -105,6 +105,7 @@ pbl-aiengine/
 | `POST` | `/upload` | Menerima raw JPEG bytes dari ESP32-CAM atau Manual Check, mengembalikan `{status, is_bottle, confidence}` |
 | `GET` | `/` | Menyajikan halaman Web Dashboard (`static/dashboard.html`) |
 | `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan 10 riwayat terakhir |
+| `DELETE` | `/api/history` | Menghapus daftar riwayat scan dan mereset statistik sesi |
 | `GET` | `/api/image/result` | Mengirim gambar hasil bounding box terbaru (`Cache-Control: no-store`) |
 | `GET` | `/api/image/raw` | Mengirim gambar mentah terbaru sebelum dianotasi (`Cache-Control: no-store`) |
 | `GET` | `/docs` | Swagger UI bawaan FastAPI untuk inspeksi API interaktif |

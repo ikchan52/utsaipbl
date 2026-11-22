@@ -466,6 +466,30 @@
       opacity: 0.65;
     }
 
+    .btn-danger {
+      min-height: 44px;
+      border: 1px solid var(--fail-ink);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--fail-ink);
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: var(--sp-2) var(--sp-3);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--fail-bg);
+    }
+
+    .btn-danger:active:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-danger:disabled {
+      opacity: 0.55;
+    }
+
     .table-wrap {
       overflow-x: auto;
     }
@@ -910,9 +934,14 @@
           <div class="panel">
             <div class="panel-head">
               <h2 class="panel-title">10 Scan Terakhir</h2>
-              <button type="button" class="btn-secondary" id="historyRefreshBtn" onclick="manualRefreshHistory()">
-                Muat Ulang Riwayat
-              </button>
+              <div class="panel-actions">
+                <button type="button" class="btn-secondary" id="historyRefreshBtn" onclick="manualRefreshHistory()">
+                  Muat Ulang Riwayat
+                </button>
+                <button type="button" class="btn-danger" id="historyClearBtn" disabled onclick="clearHistory()">
+                  Hapus Riwayat
+                </button>
+              </div>
             </div>
             <div class="history-summary-bar">
               <div class="history-stats">
@@ -1067,6 +1096,7 @@
 
       const historyBody = document.getElementById("historyBody");
       const history = data.history || [];
+      document.getElementById("historyClearBtn").disabled = history.length === 0 && totalScans === 0;
       if (history.length === 0) {
         historyBody.innerHTML = `
           <tr>
@@ -1134,6 +1164,28 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "Muat Ulang Riwayat";
+      }
+    }
+
+    async function clearHistory() {
+      const btn = document.getElementById("historyClearBtn");
+      btn.disabled = true;
+      btn.textContent = "Menghapus...";
+      try {
+        const res = await fetch("/api/history", { method: "DELETE" });
+        if (!res.ok) {
+          document.getElementById("offlineBanner").classList.add("visible");
+          document.getElementById("historyLastSync").textContent = "Gagal menghapus riwayat";
+          btn.disabled = false;
+          return;
+        }
+        await fetchStatus();
+      } catch (_err) {
+        document.getElementById("offlineBanner").classList.add("visible");
+        document.getElementById("historyLastSync").textContent = "Gagal menghapus riwayat";
+        btn.disabled = false;
+      } finally {
+        btn.textContent = "Hapus Riwayat";
       }
     }
 
