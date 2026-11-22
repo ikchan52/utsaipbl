@@ -197,16 +197,17 @@
       display: flex;
     }
 
-    .live-grid {
+    .compare-grid,
+    .manual-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--sp-3);
       align-items: start;
     }
 
-    .manual-grid {
+    .details-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr);
       gap: var(--sp-3);
       align-items: start;
     }
@@ -226,7 +227,7 @@
       justify-content: space-between;
       gap: var(--sp-2);
       flex-wrap: wrap;
-      min-height: 52px;
+      min-height: 48px;
     }
 
     .panel-title {
@@ -240,37 +241,6 @@
       display: flex;
       flex-direction: column;
       gap: var(--sp-3);
-    }
-
-    .seg-group {
-      display: inline-flex;
-      border: 1px solid var(--border-control);
-      border-radius: 6px;
-      background: var(--surface-subtle);
-      padding: 2px;
-      gap: var(--sp-1);
-    }
-
-    .seg-btn {
-      min-height: 44px;
-      border: none;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-family: var(--sans);
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: var(--sp-2) var(--sp-3);
-      border-radius: 4px;
-    }
-
-    .seg-btn:hover {
-      color: var(--ink);
-    }
-
-    .seg-btn.active {
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
     }
 
     .viewport {
@@ -291,7 +261,7 @@
     .viewport img {
       width: 100%;
       height: 100%;
-      max-height: 480px;
+      max-height: 460px;
       object-fit: contain;
       display: block;
     }
@@ -301,7 +271,7 @@
       color: var(--ink-secondary);
       font-size: 0.88rem;
       padding: var(--sp-4) var(--sp-3);
-      max-width: 380px;
+      max-width: 360px;
     }
 
     .verdict {
@@ -586,7 +556,7 @@
         margin: 0 var(--sp-1);
       }
 
-      .live-grid,
+      .details-grid,
       .manual-grid {
         grid-template-columns: 1fr;
       }
@@ -610,6 +580,10 @@
       .nav-item {
         flex: 1 1 auto;
         justify-content: center;
+      }
+
+      .compare-grid {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -651,29 +625,37 @@
 
         <!-- MENU 1: LIVE ESP32-CAM -->
         <section id="viewLive" class="view active" aria-labelledby="pageTitle">
-          <div class="live-grid">
+          <div class="compare-grid">
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Gambar</h2>
-                <div class="seg-group" role="group" aria-label="Pilih mode gambar">
-                  <button type="button" class="seg-btn active" id="tabResult" aria-pressed="true" onclick="setImageMode('result')">
-                    Hasil AI
-                  </button>
-                  <button type="button" class="seg-btn" id="tabRaw" aria-pressed="false" onclick="setImageMode('raw')">
-                    Foto Mentah
-                  </button>
-                </div>
+                <h2 class="panel-title">Foto Asli</h2>
               </div>
               <div class="panel-body">
-                <div class="viewport" id="liveViewport">
-                  <img id="livePreviewImg" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi botol" style="display:none;" />
-                  <div id="livePlaceholder" class="empty-state">
-                    Belum ada foto di server. Kirim gambar dari ESP32-CAM atau uji lewat menu Manual Check.
+                <div class="viewport" id="liveRawViewport">
+                  <img id="liveRawImg" width="640" height="480" alt="Foto asli terbaru dari kamera" style="display:none;" />
+                  <div id="liveRawPlaceholder" class="empty-state">
+                    Belum ada foto asli di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
                   </div>
                 </div>
               </div>
             </div>
 
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Hasil Bounding Box</h2>
+              </div>
+              <div class="panel-body">
+                <div class="viewport" id="liveResultViewport">
+                  <img id="liveResultImg" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi bounding box" style="display:none;" />
+                  <div id="liveResultPlaceholder" class="empty-state">
+                    Belum ada hasil deteksi di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="details-grid">
             <div class="panel">
               <div class="panel-head">
                 <h2 class="panel-title">Hasil Deteksi</h2>
@@ -718,31 +700,31 @@
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Riwayat</h2>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Scan</th>
-                    <th>Waktu</th>
-                    <th>Hasil</th>
-                    <th>Keyakinan</th>
-                    <th>Waktu AI</th>
-                  </tr>
-                </thead>
-                <tbody id="historyBody">
-                  <tr>
-                    <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
-                      Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Riwayat</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scan</th>
+                      <th>Waktu</th>
+                      <th>Hasil</th>
+                      <th>Keyakinan</th>
+                      <th>Waktu AI</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyBody">
+                    <tr>
+                      <td colspan="5" style="text-align: center; color: var(--ink-secondary); padding: 16px;">
+                        Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -752,7 +734,7 @@
           <div class="manual-grid">
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Gambar Uji</h2>
+                <h2 class="panel-title">Foto Asli (Uji)</h2>
               </div>
               <div class="panel-body">
                 <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
@@ -776,7 +758,7 @@
 
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Hasil Analisis</h2>
+                <h2 class="panel-title">Hasil Bounding Box</h2>
                 <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="manualMeta">-</span>
               </div>
               <div class="panel-body">
@@ -808,7 +790,6 @@
   </div>
 
   <script>
-    let imageMode = "result";
     let lastKnownScanId = -1;
     let lastHasResult = false;
     let lastHasRaw = false;
@@ -830,21 +811,10 @@
       document.getElementById("pageTitle").textContent = isLive ? "Live ESP32-CAM" : "Manual Check";
     }
 
-    function setImageMode(mode) {
-      imageMode = mode;
-      const isResult = mode === "result";
-      document.getElementById("tabResult").classList.toggle("active", isResult);
-      document.getElementById("tabRaw").classList.toggle("active", !isResult);
-      document.getElementById("tabResult").setAttribute("aria-pressed", String(isResult));
-      document.getElementById("tabRaw").setAttribute("aria-pressed", String(!isResult));
-      refreshLiveImage(true);
-    }
-
-    function refreshLiveImage(force = false) {
-      const img = document.getElementById("livePreviewImg");
-      const placeholder = document.getElementById("livePlaceholder");
-      const viewport = document.getElementById("liveViewport");
-      const available = imageMode === "result" ? lastHasResult : lastHasRaw;
+    function updateImageSlot(imgId, placeholderId, viewportId, endpoint, available, force = false) {
+      const img = document.getElementById(imgId);
+      const placeholder = document.getElementById(placeholderId);
+      const viewport = document.getElementById(viewportId);
 
       if (!available) {
         img.style.display = "none";
@@ -853,10 +823,8 @@
         return;
       }
 
-      const endpoint = imageMode === "result" ? "/api/image/result" : "/api/image/raw";
-      if (force || img.dataset.scanId !== String(lastKnownScanId) || img.dataset.mode !== imageMode) {
+      if (force || img.dataset.scanId !== String(lastKnownScanId)) {
         img.dataset.scanId = String(lastKnownScanId);
-        img.dataset.mode = imageMode;
         img.src = `${endpoint}?v=${lastKnownScanId}&t=${Date.now()}`;
         img.style.display = "block";
         placeholder.style.display = "none";
@@ -864,10 +832,21 @@
       }
     }
 
-    document.getElementById("livePreviewImg").addEventListener("error", () => {
-      document.getElementById("livePreviewImg").style.display = "none";
-      document.getElementById("livePlaceholder").style.display = "block";
-      document.getElementById("liveViewport").classList.remove("has-media");
+    function refreshLiveImages(force = false) {
+      updateImageSlot("liveRawImg", "liveRawPlaceholder", "liveRawViewport", "/api/image/raw", lastHasRaw, force);
+      updateImageSlot("liveResultImg", "liveResultPlaceholder", "liveResultViewport", "/api/image/result", lastHasResult, force);
+    }
+
+    document.getElementById("liveRawImg").addEventListener("error", () => {
+      document.getElementById("liveRawImg").style.display = "none";
+      document.getElementById("liveRawPlaceholder").style.display = "block";
+      document.getElementById("liveRawViewport").classList.remove("has-media");
+    });
+
+    document.getElementById("liveResultImg").addEventListener("error", () => {
+      document.getElementById("liveResultImg").style.display = "none";
+      document.getElementById("liveResultPlaceholder").style.display = "block";
+      document.getElementById("liveResultViewport").classList.remove("has-media");
     });
 
     function renderLiveStatus(data) {
@@ -937,7 +916,7 @@
       }
 
       if (scanChanged) {
-        refreshLiveImage(true);
+        refreshLiveImages(true);
       }
     }
 
