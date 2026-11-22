@@ -1,32 +1,48 @@
-# PBL AI Engine — Backend Deteksi Botol (ESP32-CAM + FastAPI + YOLOv8)
+# PBL AI Engine: Backend & Monitor Deteksi Botol (RVM Aquahub)
 
-Dokumentasi ini disusun berdasarkan analisis langsung terhadap source code dan environment proyek `pbl-aiengine` untuk memudahkan pemahaman arsitektur, alur kerja, endpoint API, serta persiapan evaluasi/UTS.
+Dokumentasi teknis proyek `pbl-aiengine` untuk arsitektur sistem **RVM Aquahub** (ESP32 Utama + ESP32-CAM + FastAPI + YOLOv8 + Web Dashboard).
 
 ---
 
 ## 1. Gambaran Umum Sistem
 
-**PBL AI Engine** adalah layanan backend berbasis **FastAPI** yang menerima gambar dari perangkat **ESP32-CAM**, melakukan deteksi objek menggunakan model **YOLOv8 (`yolov8n.pt`)**, menyimpan gambar hasil anotasi menggunakan **OpenCV**, dan mengembalikan hasil deteksi dalam format **JSON**.
+Sistem terdiri dari 3 komponen utama yang bekerja berurutan:
+1. **ESP32 Utama (`esp/esp.ino`):** Mengendalikan motor drum, 4 limit switch (`V` standby/timbang, `L` potret, `B` buang, `C` cegat salah arah), sensor berat Load Cell (`HX711`), dan sensor Infrared (`IR_PIN 32`).
+2. **ESP32-CAM (firmware terpisah):** Terhubung ke ESP32 Utama melalui UART (`Serial2` 115200 baud). Saat menerima perintah `CEK_BOTOL`, kamera mengambil hingga 5x foto dan mengirimkannya melalui HTTP `POST /upload` ke server FastAPI.
+3. **FastAPI + YOLOv8 (`server.py` & `static/dashboard.html`):** Menerima raw JPEG bytes dari ESP32-CAM, menjalankan deteksi objek `yolov8n.pt` (COCO class `39` = `bottle`), membalas hasil JSON ke ESP32-CAM, serta menyajikan Web Dashboard untuk pemantauan real-time dan uji manual.
 
-> **Catatan Penting Mengenai Arah Komunikasi (Push vs Pull):**
-> Berdasarkan implementasi pada `server.py`, server FastAPI **tidak menarik (pull)** gambar dari ESP32-CAM. Sebaliknya, **ESP32-CAM yang mengirimkan (push)** data gambar melalui HTTP `POST` ke endpoint `/upload` pada server FastAPI.
+> **Arah Komunikasi:**
+> Server FastAPI tidak menarik (*pull*) video/foto dari kamera dan ESP32-CAM tidak melakukan *open stream*. Pengiriman gambar bersifat *snapshot on-demand*: ESP32-CAM mengirim (`push`) foto ke `POST /upload` hanya ketika dipicu oleh sensor IR dan perintah UART `CEK_BOTOL` dari ESP32 Utama.
 
 ### Alur Kerja End-to-End
 
 ```mermaid
 sequenceDiagram
-    participant ESP as ESP32-CAM (Client)
-    participant API as FastAPI Server (/upload)
-    participant FS as Penyimpanan Lokal (uploads/ & results/)
+    participant USER as Pengguna / Botol
+    participant MCU as ESP32 Utama (esp/esp.ino)
+    participant CAM as ESP32-CAM (UART + Wi-Fi)
+    participant API as FastAPI Server (server.py)
     participant AI as YOLOv8n (yolov8n.pt)
+    participant WEB as Web Dashboard (Browser)
 
-    ESP->>API: HTTP POST /upload (Raw JPEG bytes)
-    API->>FS: Simpan bytes ke uploads/esp32cam_image.jpg
-    API->>AI: Jalankan inferensi (conf >= 0.6)
-    AI-->>API: Daftar bounding box & confidence score
-    API->>FS: Simpan visualisasi box ke results/cek_esp32cam_image.jpg
-    API->>API: Cek apakah ada class ID 39 (COCO: bottle)
-    API-->>ESP: JSON Response (status, is_bottle, confidence)
+    USER->>MCU: Masukkan botol di posisi V
+    MCU->>MCU: Validasi berat HX711 (9.0 g - 50.0 g)
+    MCU->>MCU: Putar drum V -> L & cek sensor IR (GPIO 32)
+    MCU->>CAM: UART "CEK_BOTOL"
+    CAM-->>MCU: UART "ACK_CEK" (mulai 5x potret AI)
+    CAM->>API: HTTP POST /upload (Raw JPEG bytes)
+    API->>AI: Inferensi YOLOv8n (conf >= 0.6, class 39)
+    AI-->>API: Bounding box & confidence tertinggi
+    API-->>CAM: JSON {status, is_bottle, confidence}
+    alt Botol terkonfirmasi
+        CAM-->>MCU: UART "HASIL:BOTOL"
+        MCU->>MCU: Putar drum ke B (buang), tunggu 2.5 dtk, balik ke V
+    else Bukan botol
+        CAM-->>MCU: UART "HASIL:BUKAN"
+        MCU->>MCU: Putar drum balik ke V (ambil kembali)
+    end
+    WEB->>API: Polling GET /api/status (tiap 1.5 dtk)
+    API-->>WEB: Status terbaru, riwayat, & gambar hasil (/api/image/result)
 ```
 
 ---
@@ -35,12 +51,19 @@ sequenceDiagram
 
 ```text
 pbl-aiengine/
-├── server.py                        # Aplikasi utama FastAPI & logika inferensi YOLOv8
+├── server.py                        # Aplikasi FastAPI, inferensi YOLOv8, & endpoint dashboard
+├── static/
+│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, link Swagger Docs)
+├── esp/
+│   └── esp.ino                      # Program ESP32 Utama (RVM drum, HX711, IR, & UART kamera)
 ├── yolov8n.pt                       # Bobot model pretrained YOLOv8 Nano (COCO 80 kelas)
 ├── uploads/
-│   └── esp32cam_image.jpg           # Gambar raw terbaru yang dikirim oleh ESP32-CAM
+│   └── esp32cam_image.jpg           # Foto raw terbaru yang diterima server
 ├── results/
-│   └── cek_esp32cam_image.jpg       # Gambar hasil deteksi lengkap dengan bounding box
+│   └── cek_esp32cam_image.jpg       # Foto hasil deteksi lengkap dengan bounding box
+├── requirements.txt                 # Daftar dependensi Python
+├── CARA_JALANKAN.md                 # Panduan menjalankan server, URL, & catatan .venv
+├── .gitignore                       # Daftar file lokal yang diabaikan Git
 └── .venv/                           # Virtual environment Python 3.14.3
 ```
 
@@ -48,121 +71,74 @@ pbl-aiengine/
 
 ## 3. Tech Stack & Environment
 
-Berdasarkan inspeksi virtual environment (`.venv/`):
-
 | Komponen | Paket / Versi | Fungsi dalam Proyek |
 | :--- | :--- | :--- |
-| Bahasa | Python `3.14.3` | Runtime backend |
-| Web Framework | `fastapi` (`0.165.0`), `starlette` (`1.10.0`) | Menyediakan REST API endpoint `/upload` |
+| Bahasa Backend | Python `3.14.3` | Runtime backend |
+| Web & ASGI Server | `fastapi` (`0.165.0`), `uvicorn` (`0.54.0`) | Menyediakan REST API & menyajikan halaman web |
 | Object Detection | `ultralytics` (`8.4.215`), `torch` (`2.15.0`) | Memuat dan menjalankan model `yolov8n.pt` |
-| Image Processing | `opencv-python` (`5.1.0.95`) | Menyimpan gambar hasil anotasi ke disk (`cv2.imwrite`) |
-
-> **Catatan Environment:** Paket `uvicorn` belum terpasang di `.venv` saat ini. Jika ingin menjalankan server dengan `uvicorn`, pasang terlebih dahulu menggunakan `pip install uvicorn`.
+| Image Processing | `opencv-python` (`5.1.0.95`), `numpy` (`2.5.5`) | Decode bytes gambar & simpan anotasi bounding box |
+| Firmware Controller | Arduino ESP32 (`HX711`, `Preferences`) | Kontrol mekanik drum, timbangan, IR, & UART ESP32-CAM |
 
 ---
 
-## 4. Penjelasan Detail `server.py`
+## 4. Penjelasan Alur Teknis
 
-### A. Inisialisasi & Konfigurasi Awal (Baris 1–13)
-- **`app = FastAPI()`**: Membuat instance aplikasi web FastAPI.
-- **`os.makedirs("uploads", exist_ok=True)` & `os.makedirs("results", exist_ok=True)`**: Memastikan folder input dan output tersedia sebelum server menerima request.
-- **`model = YOLO('yolov8n.pt')`**: Model YOLOv8 Nano dimuat **satu kali** saat aplikasi start (level modul). Ini mencegah model dimuat ulang di setiap request sehingga waktu respons lebih cepat.
+### A. Backend AI (`server.py`)
+- **Lifespan & Model Lock:** `yolov8n.pt` dimuat sekali saat server start melalui `lifespan` dan `get_model()` sehingga tidak dimuat ulang di tiap request.
+- **Penerimaan Payload (`POST /upload`):** Membaca raw binary JPEG bytes dari `await request.body()`, memvalidasi bahwa payload tidak kosong dan valid saat di-decode oleh `cv2.imdecode`, lalu menjalankan proses tulis file & inferensi AI pada threadpool (`run_in_threadpool`).
+- **Filter Kelas Botol (`cls == 39`):** Pada dataset COCO standar `yolov8n.pt`, Class ID `39` adalah `bottle`. Server mencari deteksi dengan `conf >= 0.6` (`CONFIDENCE_THRESHOLD`) dan mengambil nilai confidence tertinggi.
+- **State Sesi & Riwayat:** Setiap request memperbarui `scan_id`, waktu update, `inference_ms`, statistik sesi (`total_scans`, `bottle_count`, `non_bottle_count`), dan 10 riwayat terakhir di memori (`deque(maxlen=10)`).
 
-### B. Penerimaan Gambar dari ESP32-CAM (Baris 15–23)
-- Endpoint **`@app.post("/upload")`** menggunakan `request: Request` untuk membaca body request secara mentah:
-  ```python
-  body = await request.body()
-  ```
-- Artinya, pengirim (ESP32-CAM) mengirimkan **raw binary JPEG bytes** langsung di HTTP request body, bukan format `multipart/form-data` (form upload file biasa).
-- Bytes langsung ditulis ke `uploads/esp32cam_image.jpg` (menimpa file sebelumnya).
-
-### C. Inferensi AI & Filter Kelas Botol (Baris 28–45)
-- **`results = model(file_path, conf=0.6)`**: Menjalankan deteksi objek dengan **confidence threshold `0.6` (60%)**. Objek dengan keyakinan di bawah 60% otomatis disaring.
-- **`r.plot()` & `cv2.imwrite(result_path, im_array)`**: Menggambar seluruh bounding box yang terdeteksi (meskipun bukan botol) dan menyimpannya ke `results/cek_esp32cam_image.jpg`.
-- **Logika Pengecekan Botol (`cls == 39`)**:
-  - Pada dataset **COCO** (standar `yolov8n.pt`), **Class ID `39`** adalah **`bottle`**.
-  - Kode mencari deteksi dengan `cls == 39` dan mengambil nilai `confidence` paling tinggi jika terdapat lebih dari satu botol dalam satu frame (`conf > highest_conf`).
-  - Jika ditemukan, `detected_item` diset menjadi `"Botol Plastik"`.
-
-### D. Respons ke Client (Baris 48–51)
-- Mengembalikan JSON dengan field `status`, `is_bottle`, dan `confidence`.
+### B. Controller Utama (`esp/esp.ino`)
+- **Validasi Fisik di Posisi `V`:** Load cell `HX711` memastikan berat benda stabil antara `9.0 g` (`BERAT_MIN_G`) hingga `50.0 g` (`BERAT_MAX_G`) sebelum drum boleh bergerak ke posisi potret (`L`).
+- **Proteksi Salah Arah (`SW_CEGAT`):** Jika arah putar dinamo menyimpang menuju `SW_C`/`SW_B`, daya relay diputus dan diulang hingga maksimal `6` percobaan (`MAX_COBA`).
+- **Protokol UART (`Serial2` RX=GPIO 4, TX=GPIO 5, 115200 baud):**
+  - ESP32 Utama -> ESP32-CAM: `CEK_BOTOL` (diulang tiap 2 detik sampai menerima `ACK_CEK`).
+  - ESP32-CAM -> ESP32 Utama: `ACK_CEK`, `STATUS:...` (opsional log), `HASIL:BOTOL` (lanjut buang ke `B`), atau `HASIL:BUKAN` (kembalikan ke `V`).
 
 ---
 
 ## 5. Spesifikasi API
 
-### `POST /upload`
+| Method | Path | Fungsi |
+| :--- | :--- | :--- |
+| `POST` | `/upload` | Menerima raw JPEG bytes dari ESP32-CAM atau Manual Check, mengembalikan `{status, is_bottle, confidence}` |
+| `GET` | `/` | Menyajikan halaman Web Dashboard (`static/dashboard.html`) |
+| `GET` | `/api/status` | Mengembalikan status deteksi terbaru, `scan_id`, `inference_ms`, statistik sesi, dan 10 riwayat terakhir |
+| `GET` | `/api/image/result` | Mengirim gambar hasil bounding box terbaru (`Cache-Control: no-store`) |
+| `GET` | `/api/image/raw` | Mengirim gambar mentah terbaru sebelum dianotasi (`Cache-Control: no-store`) |
+| `GET` | `/docs` | Swagger UI bawaan FastAPI untuk inspeksi API interaktif |
 
-Menerima raw bytes gambar JPEG, memproses deteksi objek, dan mengembalikan status apakah botol terdeteksi.
+### Detail `POST /upload`
 
-- **URL:** `/upload`
-- **Method:** `POST`
 - **Request Body:** Raw binary image (`.jpg` / JPEG bytes)
-
-#### Contoh Respons — Botol Terdeteksi (`conf >= 0.6`)
-```json
-{
-  "status": "success",
-  "is_bottle": true,
-  "confidence": 0.8745123147964478
-}
-```
-
-#### Contoh Respons — Botol Tidak Terdeteksi
-```json
-{
-  "status": "failed",
-  "is_bottle": false,
-  "confidence": 0.0
-}
-```
-
-#### Contoh Pengujian Tanpa ESP32-CAM (Menggunakan `curl`)
-Anda bisa menguji endpoint ini langsung dari laptop/PC menggunakan file gambar sampel yang sudah ada:
-
-```powershell
-curl.exe -X POST "http://127.0.0.1:8000/upload" --data-binary "@uploads/esp32cam_image.jpg" -H "Content-Type: image/jpeg"
-```
+- **Respons jika botol terdeteksi (`conf >= 0.6`):**
+  ```json
+  {
+    "status": "success",
+    "is_bottle": true,
+    "confidence": 0.8745
+  }
+  ```
+- **Respons jika tidak terdeteksi:**
+  ```json
+  {
+    "status": "failed",
+    "is_bottle": false,
+    "confidence": 0.0
+  }
+  ```
+- **Respons jika payload kosong / bukan gambar valid:** HTTP `400 Bad Request`
 
 ---
 
-## 6. Cara Menjalankan Server
+## 6. Cara Menjalankan Server & Web
 
-1. Aktifkan virtual environment di root proyek:
+1. Jalankan server FastAPI dari folder root proyek:
    ```powershell
-   .\.venv\Scripts\Activate.ps1
+   .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000
    ```
-2. Pastikan `uvicorn` tersedia (pasang jika belum ada):
-   ```powershell
-   pip install uvicorn
-   ```
-3. Jalankan server FastAPI agar dapat diakses oleh ESP32-CAM di jaringan lokal (LAN/Wi-Fi yang sama):
-   ```powershell
-   uvicorn server:app --host 0.0.0.0 --port 8000 --reload
-   ```
-   - `--host 0.0.0.0` wajib dipakai agar ESP32-CAM bisa mengakses server lewat IP lokal laptop/PC (bukan hanya `127.0.0.1`).
-   - Dokumentasi interaktif bawaan FastAPI (Swagger UI) dapat dibuka di browser: `http://127.0.0.1:8000/docs`.
+2. Buka Web Dashboard di browser: `http://127.0.0.1:8000`
+3. Buka dokumentasi API interaktif (Swagger UI): `http://127.0.0.1:8000/docs`
 
----
-
-## 7. Analisis Teknis, Temuan Sampel, & Keterbatasan (Bahan Persiapan UTS)
-
-Berikut adalah beberapa poin kritis yang sangat berguna jika ditanyakan saat presentasi atau UTS:
-
-1. **Observasi dari Data Sampel (`uploads/` & `results/`)**
-   - Foto sampel `uploads/esp32cam_image.jpg` berisi objek kaleng minuman di atas meja.
-   - Hasil pada `results/cek_esp32cam_image.jpg` mendeteksi `chair` (0.77) di latar belakang, sementara kalengnya **tidak terdeteksi** sebagai `bottle` (`cls == 39`).
-   - Hal ini menunjukkan bahwa model bawaan (`yolov8n.pt` pretrained COCO) hanya mengenali kategori umum `bottle`, bukan spesifik membedakan material (plastik vs kaleng/kaca).
-
-2. **Overwrite File Tunggal (`esp32cam_image.jpg`)**
-   - Setiap request menimpa file yang sama di `uploads/` dan `results/`. Jika ada dua request bersamaan (*concurrent*), data bisa tertimpa (*race condition*), dan tidak ada riwayat/logging gambar per waktu.
-   - *Solusi pengembangan:* Gunakan timestamp atau UUID pada nama file, atau proses gambar langsung dari memory (`cv2.imdecode` / `PIL.Image`) tanpa harus selalu menyimpan ke disk.
-
-3. **Operasi Synchronous di Dalam `async def`**
-   - Fungsi `receive_image` memakai `async def`, tetapi pemanggilan `model(file_path)` dan `cv2.imwrite(...)` bersifat *blocking*. Jika hanya melayani satu ESP32-CAM hal ini masih aman, tetapi untuk multi-kamera sebaiknya gunakan fungsi `def` biasa (agar dijalankan FastAPI di threadpool) atau `run_in_threadpool`.
-
-4. **Belum Ada Validasi Payload**
-   - Jika ESP32-CAM mengirim body kosong atau gambar korup, `model(file_path)` berpotensi memunculkan error HTTP `500 Internal Server Error`. Perlu pengecekan `if not body:` atau validasi decode gambar terlebih dahulu.
-
-5. **Kesesuaian Label `"Botol Plastik"` vs Class COCO `39`**
-   - Model `yolov8n.pt` melabeli semua jenis botol (plastik, kaca, tumbler) sebagai class `39` (`bottle`). Jika target proyek harus membedakan botol plastik dengan objek lain secara akurat, langkah lanjutannya adalah melatih model custom (*custom dataset training*) dengan YOLOv8.
+Panduan lengkap perintah run, uji cepat `curl.exe`, serta setup `.venv` saat pindah laptop/OS tersedia di [CARA_JALANKAN.md](CARA_JALANKAN.md).
