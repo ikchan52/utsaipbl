@@ -1,1140 +1,16 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="light" data-sidebar="expanded">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lorenk Squad - YOLO Diagnostic Tools</title>
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem("lorenk_theme");
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-      } catch (_e) {}
-    })();
-  </script>
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f4f5f7;
-      --surface: #ffffff;
-      --surface-subtle: #eef1f5;
-      --surface-hover: #e5e9f0;
-      --border: #d5dbe3;
-      --border-control: #526071;
-      --ink: #0f172a;
-      --ink-secondary: #475569;
-
-      --accent: #0f766e;
-      --accent-hover: #115e59;
-      --accent-active: #134e4a;
-      --accent-ink-on: #ffffff;
-      --accent-text: #0f766e;
-      --accent-soft: #f0fdfa;
-      --accent-border: #99f6e4;
-
-      --pass-ink: #15803d;
-      --pass-bg: #f0fdf4;
-      --pass-border: #86efac;
-
-      --fail-ink: #b91c1c;
-      --fail-bg: #fef2f2;
-      --fail-border: #fca5a5;
-
-      --wait-ink: #854d0e;
-      --wait-bg: #fefce8;
-      --wait-border: #fde047;
-
-      --info-ink: #1d4ed8;
-      --info-bg: #eff6ff;
-      --info-border: #bfdbfe;
-
-      --disabled-bg: #cbd5e1;
-      --disabled-ink: #1e293b;
-      --scrim: rgba(15, 23, 42, 0.58);
-      --panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --modal-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
-
-      --sp-1: 4px;
-      --sp-2: 8px;
-      --sp-3: 16px;
-      --sp-4: 24px;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 12px;
-
-      --mono: "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-    }
-
-    html[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #0b1118;
-      --surface: #131b24;
-      --surface-subtle: #1a2430;
-      --surface-hover: #233040;
-      --border: #2a3644;
-      --border-control: #7d8da1;
-      --ink: #f1f5f9;
-      --ink-secondary: #cbd5e1;
-
-      --accent: #2dd4bf;
-      --accent-hover: #14b8a6;
-      --accent-active: #0d9488;
-      --accent-ink-on: #042f2e;
-      --accent-text: #5eead4;
-      --accent-soft: #112a2e;
-      --accent-border: #115e59;
-
-      --pass-ink: #86efac;
-      --pass-bg: #0d2818;
-      --pass-border: #166534;
-
-      --fail-ink: #fca5a5;
-      --fail-bg: #2d1215;
-      --fail-border: #991b1b;
-
-      --wait-ink: #fde047;
-      --wait-bg: #2b210b;
-      --wait-border: #854d0e;
-
-      --info-ink: #93c5fd;
-      --info-bg: #11223a;
-      --info-border: #1e40af;
-
-      --disabled-bg: #273444;
-      --disabled-ink: #94a3b8;
-      --scrim: rgba(2, 6, 23, 0.72);
-      --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --modal-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a[href],
-    button:not(:disabled),
-    label[for],
-    [role="button"] {
-      cursor: pointer;
-    }
-
-    button:disabled {
-      cursor: not-allowed;
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* Sidebar */
-    .sidebar {
-      width: 256px;
-      flex-shrink: 0;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      padding: var(--sp-4) var(--sp-3);
-      display: flex;
-      flex-direction: column;
-      gap: var(--sp-3);
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-    }
-
-    .sidebar-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--sp-2);
-    }
-
-    .brand-block {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--sp-2);
-      min-width: 0;
-    }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
-      border-radius: var(--radius-sm);
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 2px;
-    }
-
-    .brand-text {
-      min-width: 0;
-    }
-
-    .brand-title {
-      font-size: 0.96rem;
-      font-weight: 700;
-      line-height: 1.3;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-    }
-
-    .mobile-actions {
-      display: none;
-      align-items: center;
-      gap: var(--sp-2);
-      flex-shrink: 0;
-    }
-
-    .nav-shell {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      gap: var(--sp-3);
-    }
-
-    .nav-group {
-      display: flex;
-      flex-direction: column;
-      gap: var(--sp-1);
-    }
-
-    .nav-item {
-      width: 100%;
-      min-height: 44px;
-      text-align: left;
-      text-decoration: none;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-secondary);
-      font-family: var(--sans);
-      font-size: 0.9rem;
-      font-weight: 600;
-      padding: var(--sp-2) var(--sp-3);
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-2);
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .nav-item-main {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--sp-2);
-      min-width: 0;
-    }
-
-    .nav-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
-    .nav-item:hover {
-      background: var(--surface-subtle);
-      color: var(--ink);
-    }
-
-    .nav-item:active {
-      background: var(--surface-hover);
-    }
-
-    .nav-item.active {
-      background: var(--accent-soft);
-      color: var(--accent-text);
-      border-color: var(--accent-border);
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
-
-    .sidebar-footer {
-      margin-top: auto;
-      padding-top: var(--sp-3);
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: var(--sp-2);
-    }
-
-    .ext-tag {
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--ink-secondary);
-    }
-
-    .theme-btn {
-      width: 100%;
-      min-height: 44px;
-      border: 1px solid var(--border-control);
-      border-radius: var(--radius-sm);
-      background: var(--surface-subtle);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-size: 0.86rem;
-      font-weight: 600;
-      padding: var(--sp-2) var(--sp-3);
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-2);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .theme-btn:hover {
-      background: var(--surface-hover);
-    }
-
-    .theme-btn:active {
-      background: var(--border);
-    }
-
-    .theme-btn-compact {
-      width: auto;
-      padding: var(--sp-2) var(--sp-3);
-    }
-
-    /* Main Content */
-    .main-area {
-      flex: 1;
-      min-width: 0;
-      padding: var(--sp-4);
-    }
-
-    .main-inner {
-      width: 100%;
-      max-width: 1320px;
-      display: flex;
-      flex-direction: column;
-      gap: var(--sp-3);
-    }
-
-    .page-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-3);
-      flex-wrap: wrap;
-      padding-bottom: var(--sp-3);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .page-title {
-      font-size: clamp(1.2rem, 1.5vw, 1.45rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-    }
-
-    .header-meta {
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      color: var(--ink-secondary);
-    }
-
-    .offline-banner {
-      display: none;
-      background: var(--fail-bg);
-      color: var(--fail-ink);
-      border: 1px solid var(--fail-border);
-      border-radius: var(--radius-sm);
-      padding: var(--sp-2) var(--sp-3);
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .offline-banner.visible {
-      display: block;
-    }
-
-    .view {
-      display: none;
-      flex-direction: column;
-      gap: var(--sp-3);
-    }
-
-    .view.active {
-      display: flex;
-    }
-
-    /* Grids */
-    .live-summary-grid {
-      display: grid;
-      grid-template-columns: minmax(240px, 1.25fr) minmax(220px, 1fr) minmax(170px, 0.7fr);
-      gap: var(--sp-3);
-      align-items: stretch;
-    }
-
-    .compare-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--sp-3);
-      align-items: start;
-    }
-
-    .network-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--sp-3);
-      align-items: stretch;
-    }
-
-    .manual-upload-wrap {
-      width: 100%;
-      max-width: 780px;
-    }
-
-    .manual-stage {
-      display: none;
-      flex-direction: column;
-      gap: var(--sp-3);
-    }
-
-    .manual-stage.active {
-      display: flex;
-    }
-
-    .manual-feedback {
-      display: none;
-      border-radius: var(--radius-sm);
-      padding: var(--sp-2) var(--sp-3);
-      font-size: 0.88rem;
-      font-weight: 600;
-      border: 1px solid var(--fail-border);
-      background: var(--fail-bg);
-      color: var(--fail-ink);
-    }
-
-    .manual-feedback.visible {
-      display: block;
-    }
-
-    .panel-actions {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-2);
-      flex-wrap: wrap;
-    }
-
-    /* Panels & Readouts */
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--panel-shadow);
-      overflow: hidden;
-    }
-
-    .panel-head {
-      padding: var(--sp-2) var(--sp-3);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-2);
-      flex-wrap: wrap;
-      min-height: 52px;
-    }
-
-    .panel-title {
-      font-size: 0.94rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .panel-body {
-      padding: var(--sp-3);
-      display: flex;
-      flex-direction: column;
-      gap: var(--sp-3);
-    }
-
-    .verdict {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: var(--sp-3);
-      background: var(--surface-subtle);
-      display: flex;
-      align-items: center;
-      gap: var(--sp-3);
-      min-width: 0;
-    }
-
-    .verdict.pass {
-      background: var(--pass-bg);
-      border-color: var(--pass-border);
-      color: var(--pass-ink);
-    }
-
-    .verdict.fail {
-      background: var(--fail-bg);
-      border-color: var(--fail-border);
-      color: var(--fail-ink);
-    }
-
-    .verdict.wait {
-      background: var(--wait-bg);
-      border-color: var(--wait-border);
-      color: var(--wait-ink);
-    }
-
-    .verdict-kicker {
-      font-size: 0.74rem;
-      font-weight: 700;
-      opacity: 0.9;
-    }
-
-    .verdict-text {
-      font-size: 1.12rem;
-      font-weight: 700;
-      line-height: 1.25;
-    }
-
-    .conf-block {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: var(--sp-2) var(--sp-3);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: var(--sp-2);
-      min-width: 0;
-    }
-
-    .conf-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: var(--sp-2);
-    }
-
-    .conf-label {
-      font-size: 0.84rem;
-      color: var(--ink-secondary);
-      font-weight: 600;
-    }
-
-    .conf-num {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .meter-track {
-      height: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 0;
-      background: var(--ink-secondary);
-      transition: width 0.2s ease, background-color 0.2s ease;
-    }
-
-    .metric-cell {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: var(--sp-2) var(--sp-3);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: var(--sp-1);
-      min-width: 0;
-    }
-
-    .metric-label {
-      font-size: 0.78rem;
-      color: var(--ink-secondary);
-      font-weight: 600;
-    }
-
-    .metric-val {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--ink);
-      overflow-wrap: anywhere;
-    }
-
-    /* Camera Viewports with Viewfinder Corner Motif */
-    .viewport {
-      position: relative;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      min-height: 210px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .viewport.has-media {
-      aspect-ratio: 4 / 3;
-    }
-
-    .viewport::before,
-    .viewport::after {
-      content: "";
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      pointer-events: none;
-      border-color: var(--accent);
-      opacity: 0.75;
-    }
-
-    .viewport::before {
-      top: 8px;
-      left: 8px;
-      border-top: 2px solid var(--accent);
-      border-left: 2px solid var(--accent);
-    }
-
-    .viewport::after {
-      bottom: 8px;
-      right: 8px;
-      border-bottom: 2px solid var(--accent);
-      border-right: 2px solid var(--accent);
-    }
-
-    .viewport img {
-      width: 100%;
-      height: 100%;
-      max-height: 440px;
-      object-fit: contain;
-      display: block;
-    }
-
-    .empty-state {
-      text-align: center;
-      color: var(--ink-secondary);
-      font-size: 0.88rem;
-      padding: var(--sp-4) var(--sp-3);
-      max-width: 360px;
-    }
-
-    /* Buttons */
-    .btn-primary {
-      width: 100%;
-      min-height: 44px;
-      border: none;
-      border-radius: var(--radius-sm);
-      background: var(--accent);
-      color: var(--accent-ink-on);
-      font-family: var(--sans);
-      font-size: 0.92rem;
-      font-weight: 700;
-      padding: var(--sp-2) var(--sp-3);
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn-primary:active:not(:disabled) {
-      background: var(--accent-active);
-    }
-
-    .btn-primary:disabled {
-      background: var(--disabled-bg);
-      color: var(--disabled-ink);
-    }
-
-    .btn-secondary {
-      min-height: 44px;
-      border: 1px solid var(--border-control);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-size: 0.86rem;
-      font-weight: 600;
-      padding: var(--sp-2) var(--sp-3);
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-subtle);
-    }
-
-    .btn-secondary:active:not(:disabled) {
-      background: var(--surface-hover);
-    }
-
-    .btn-secondary:disabled {
-      opacity: 0.6;
-    }
-
-    .btn-danger {
-      min-height: 44px;
-      border: 1px solid var(--fail-ink);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--fail-ink);
-      font-family: var(--sans);
-      font-size: 0.86rem;
-      font-weight: 600;
-      padding: var(--sp-2) var(--sp-3);
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background: var(--fail-bg);
-    }
-
-    .btn-danger:active:not(:disabled) {
-      background: var(--fail-border);
-    }
-
-    .btn-danger:disabled {
-      opacity: 0.55;
-    }
-
-    /* Dropzone */
-    .dropzone {
-      border: 1.5px dashed var(--border-control);
-      border-radius: var(--radius-sm);
-      background: var(--surface-subtle);
-      padding: var(--sp-4) var(--sp-3);
-      min-height: 92px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      gap: var(--sp-1);
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .dropzone-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--ink);
-      word-break: break-word;
-    }
-
-    .dropzone-sub {
-      font-size: 0.82rem;
-      color: var(--ink-secondary);
-    }
-
-    .hidden-input {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    /* History, Tables & Badges */
-    .history-summary-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-3);
-      flex-wrap: wrap;
-      padding: var(--sp-2) var(--sp-3);
-      background: var(--surface-subtle);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .history-stats {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-3);
-      flex-wrap: wrap;
-      font-size: 0.86rem;
-      color: var(--ink-secondary);
-    }
-
-    .history-stats strong {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-
-    th,
-    td {
-      text-align: left;
-      padding: var(--sp-2) var(--sp-3);
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-      vertical-align: middle;
-    }
-
-    th {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--ink-secondary);
-      background: var(--surface-subtle);
-    }
-
-    tbody tr:hover {
-      background: var(--surface-subtle);
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-    }
-
-    .table-state-cell {
-      text-align: center;
-      color: var(--ink-secondary);
-      padding: var(--sp-4) var(--sp-3);
-      white-space: normal;
-    }
-
-    .table-state-cell.error {
-      color: var(--fail-ink);
-      background: var(--fail-bg);
-    }
-
-    .mono {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .cell-sub {
-      display: block;
-      font-size: 0.76rem;
-      color: var(--ink-secondary);
-      margin-top: 2px;
-    }
-
-    .diag-note {
-      white-space: normal;
-      min-width: 180px;
-      max-width: 300px;
-      color: var(--ink);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px var(--sp-2);
-      border-radius: 4px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid transparent;
-    }
-
-    .badge.pass {
-      background: var(--pass-bg);
-      color: var(--pass-ink);
-      border-color: var(--pass-border);
-    }
-
-    .badge.fail {
-      background: var(--fail-bg);
-      color: var(--fail-ink);
-      border-color: var(--fail-border);
-    }
-
-    .badge.wait {
-      background: var(--wait-bg);
-      color: var(--wait-ink);
-      border-color: var(--wait-border);
-    }
-
-    .badge.info {
-      background: var(--info-bg);
-      color: var(--info-ink);
-      border-color: var(--info-border);
-    }
-
-    .json-box {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: var(--sp-3);
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      color: var(--ink);
-      overflow-x: auto;
-      white-space: pre;
-    }
-
-    /* Network view helpers */
-    .network-note {
-      font-size: 0.88rem;
-      color: var(--ink-secondary);
-    }
-
-    .network-note code {
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      color: var(--ink);
-      background: var(--surface-subtle);
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-
-    .network-banner {
-      display: none;
-      border-radius: var(--radius-sm);
-      padding: var(--sp-2) var(--sp-3);
-      font-size: 0.88rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--ink);
-    }
-
-    .network-banner.visible {
-      display: block;
-    }
-
-    .network-banner.warn {
-      background: var(--wait-bg);
-      border-color: var(--wait-border);
-      color: var(--wait-ink);
-    }
-
-    .network-banner.error {
-      background: var(--fail-bg);
-      border-color: var(--fail-border);
-      color: var(--fail-ink);
-    }
-
-    .copy-feedback {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--pass-ink);
-    }
-
-    .copy-feedback.error {
-      color: var(--fail-ink);
-    }
-
-    /* Snapshot Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: var(--scrim);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: var(--sp-3);
-      z-index: 50;
-    }
-
-    .modal-backdrop[hidden] {
-      display: none;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 980px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--modal-shadow);
-    }
-
-    .modal-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2) var(--sp-4);
-      padding: var(--sp-2) var(--sp-3);
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      font-size: 0.84rem;
-      color: var(--ink-secondary);
-    }
-
-    .modal-meta strong {
-      color: var(--ink);
-    }
-
-    /* Tablet Breakpoint */
-    @media (max-width: 1024px) {
-      .app-shell {
-        flex-direction: column;
-      }
-
-      .sidebar {
-        width: 100%;
-        height: auto;
-        position: static;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-        padding: var(--sp-3);
-        gap: var(--sp-3);
-      }
-
-      .sidebar-top {
-        align-items: center;
-        flex-wrap: wrap;
-      }
-
-      .nav-shell {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--sp-2);
-      }
-
-      .nav-group {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: var(--sp-2);
-      }
-
-      .nav-item {
-        width: auto;
-      }
-
-      .nav-item.active {
-        box-shadow: none;
-      }
-
-      .sidebar-footer {
-        margin-top: 0;
-        padding-top: 0;
-        border-top: none;
-        flex-direction: row;
-        align-items: center;
-        flex-wrap: wrap;
-      }
-
-      .sidebar-footer .theme-btn {
-        width: auto;
-      }
-
-      .live-summary-grid,
-      .network-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .live-summary-grid .verdict {
-        grid-column: 1 / -1;
-      }
-    }
-
-    /* Mobile Breakpoint */
-    @media (max-width: 640px) {
-      .main-area {
-        padding: var(--sp-3);
-      }
-
-      .sidebar {
-        padding: var(--sp-2) var(--sp-3);
-        gap: var(--sp-2);
-      }
-
-      .mobile-actions {
-        display: flex;
-      }
-
-      .nav-shell {
-        display: none;
-        flex-direction: column;
-        align-items: stretch;
-        padding-top: var(--sp-2);
-        border-top: 1px solid var(--border);
-      }
-
-      .nav-shell.open {
-        display: flex;
-      }
-
-      .nav-group {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .nav-item {
-        width: 100%;
-      }
-
-      .sidebar-footer {
-        flex-direction: column;
-        align-items: stretch;
-        padding-top: var(--sp-2);
-        border-top: 1px solid var(--border);
-      }
-
-      #themeToggleBtn {
-        display: none;
-      }
-
-      .live-summary-grid,
-      .compare-grid,
-      .network-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .meter-fill,
-      .nav-item,
-      .theme-btn,
-      .btn-primary,
-      .btn-secondary,
-      .btn-danger,
-      .dropzone {
-        transition: none;
-      }
-    }
-  </style>
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="Navigasi utama">
       <div class="sidebar-top">
         <div class="brand-block">
           <span class="brand-mark" aria-hidden="true">
@@ -1151,11 +27,17 @@
           </div>
         </div>
 
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-expanded="true" aria-label="Perkecil sidebar" title="Perkecil sidebar">
+          <svg class="sidebar-toggle-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+
         <div class="mobile-actions">
-          <button type="button" class="theme-btn theme-btn-compact" id="mobileThemeToggleBtn" aria-pressed="false" aria-label="Ganti tema tampilan" onclick="toggleTheme()">
+          <button type="button" class="theme-btn theme-btn-compact" id="mobileThemeToggleBtn" aria-pressed="false" aria-label="Ganti tema tampilan">
             <span id="mobileThemeLabel">Gelap</span>
           </button>
-          <button type="button" class="btn-secondary" id="mobileMenuBtn" aria-expanded="false" aria-controls="sidebarNav" onclick="toggleMobileNav()">
+          <button type="button" class="btn-secondary" id="mobileMenuBtn" aria-expanded="false" aria-controls="sidebarNav">
             Menu
           </button>
         </div>
@@ -1163,71 +45,83 @@
 
       <div id="sidebarNav" class="nav-shell">
         <nav class="nav-group" aria-label="Menu utama">
-            <button type="button" class="nav-item active" id="navLive" aria-current="page" onclick="switchMenu('live')">
-              <span class="nav-item-main">
-                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                  <circle cx="12" cy="13" r="4" />
-                </svg>
-                <span>Live ESP32-CAM</span>
-              </span>
-            </button>
+          <button type="button" class="nav-item active" id="navSummary" data-menu="summary" aria-current="page" title="Summary Menu">
+            <span class="nav-item-main">
+              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              <span class="nav-label">Summary Menu</span>
+            </span>
+          </button>
 
-            <button type="button" class="nav-item" id="navManual" aria-current="false" onclick="switchMenu('manual')">
-              <span class="nav-item-main">
-                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span>Manual Check</span>
-              </span>
-            </button>
+          <button type="button" class="nav-item" id="navEsp" data-menu="esp" aria-current="false" title="ESP Telemetry">
+            <span class="nav-item-main">
+              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span class="nav-label">ESP Telemetry</span>
+            </span>
+          </button>
 
-            <button type="button" class="nav-item" id="navHistory" aria-current="false" onclick="switchMenu('history')">
-              <span class="nav-item-main">
-                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="8" y1="13" x2="16" y2="13" />
-                  <line x1="8" y1="17" x2="13" y2="17" />
-                </svg>
-                <span>Riwayat Scan</span>
-              </span>
-            </button>
+          <button type="button" class="nav-item" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
+            <span class="nav-item-main">
+              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span class="nav-label">Manual Check</span>
+            </span>
+          </button>
 
-            <button type="button" class="nav-item" id="navNetwork" aria-current="false" onclick="switchMenu('network')">
-              <span class="nav-item-main">
-                <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-                <span>Cek IP Laptop</span>
-              </span>
-            </button>
-          </nav>
+          <button type="button" class="nav-item" id="navHistory" data-menu="history" aria-current="false" title="Riwayat Scan">
+            <span class="nav-item-main">
+              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <span class="nav-label">Riwayat Scan</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" id="navNetwork" data-menu="network" aria-current="false" title="Check IP Laptop">
+            <span class="nav-item-main">
+              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              <span class="nav-label">Check IP Laptop</span>
+            </span>
+          </button>
+        </nav>
 
         <div class="sidebar-footer">
-          <button type="button" class="theme-btn" id="themeToggleBtn" aria-pressed="false" onclick="toggleTheme()">
+          <button type="button" class="theme-btn" id="themeToggleBtn" aria-pressed="false" title="Ganti tema tampilan">
             <span class="nav-item-main">
               <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
               </svg>
-              <span id="themeToggleLabel">Mode Gelap</span>
+              <span class="nav-label" id="themeToggleLabel">Mode Gelap</span>
             </span>
             <span class="ext-tag" id="themeStateBadge">Light</span>
           </button>
 
-          <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer">
+          <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer" title="Swagger Docs (/docs)" aria-label="Swagger Docs">
             <span class="nav-item-main">
               <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                 <polyline points="15 3 21 3 21 9" />
                 <line x1="10" y1="14" x2="21" y2="3" />
               </svg>
-              <span>Swagger Docs</span>
+              <span class="nav-label">Swagger Docs</span>
             </span>
             <span class="ext-tag">/docs</span>
           </a>
@@ -1238,7 +132,7 @@
     <main class="main-area">
       <div class="main-inner">
         <header class="page-header">
-          <h1 class="page-title" id="pageTitle">Live ESP32-CAM</h1>
+          <h1 class="page-title" id="pageTitle">Summary Menu</h1>
           <span class="header-meta" id="headerSyncTime">Polling: 1.5s</span>
         </header>
 
@@ -1246,12 +140,104 @@
           Server tidak merespons. Pastikan uvicorn sedang berjalan di port 8000, lalu muat ulang halaman.
         </div>
 
-        <!-- MENU 1: LIVE ESP32-CAM -->
-        <section id="viewLive" class="view active" aria-labelledby="pageTitle">
+        <!-- MENU 1: SUMMARY MENU -->
+        <section id="viewSummary" class="view active" aria-labelledby="pageTitle">
+          <div class="summary-kpi-grid">
+            <div class="metric-cell">
+              <span class="metric-label">AI Engine</span>
+              <span class="metric-val" id="sumEngineModel">yolov8n.pt</span>
+              <span class="metric-sub" id="sumEngineMeta">Threshold >= 60% | Diag >= 25%</span>
+            </div>
+
+            <div class="metric-cell">
+              <span class="metric-label">Koneksi ESP32-CAM</span>
+              <span class="metric-val stat-wait" id="sumEspStatus">Belum Established</span>
+              <span class="metric-sub" id="sumEspMeta">Menunggu request pertama dari ESP32-CAM</span>
+            </div>
+
+            <div class="metric-cell">
+              <span class="metric-label">Rasio Botol Sesi</span>
+              <span class="metric-val" id="sumBottleRate">0.0%</span>
+              <span class="metric-sub" id="sumStatsMix">0 Botol | 0 Non-Botol | 0 Error</span>
+            </div>
+
+            <div class="metric-cell">
+              <span class="metric-label">Rata-rata Inference</span>
+              <span class="metric-val" id="sumAvgLatency">-</span>
+              <span class="metric-sub" id="sumLastLatency">Terakhir: - | Total: 0 scan</span>
+            </div>
+          </div>
+
+          <div class="summary-split-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-actions">
+                  <h2 class="panel-title">Scan Terakhir</h2>
+                  <span class="mono panel-head-meta" id="sumLastScanBadge">Scan #0</span>
+                </div>
+                <button type="button" class="btn-secondary" data-goto-menu="esp">
+                  Buka ESP Telemetry
+                </button>
+              </div>
+              <div class="panel-body">
+                <div id="sumLatestVerdict" class="verdict wait">
+                  <div>
+                    <div class="verdict-kicker">Status Klasifikasi</div>
+                    <div id="sumLatestVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
+                  </div>
+                </div>
+                <p class="network-note" id="sumLatestMeta">Belum ada scan pada sesi ini.</p>
+                <div class="viewport summary-viewport" id="sumLatestViewport">
+                  <img id="sumLatestImg" class="is-hidden" width="640" height="480" fetchpriority="high" alt="Thumbnail hasil deteksi bounding box terbaru" />
+                  <div id="sumLatestPlaceholder" class="empty-state">
+                    Belum ada hasil deteksi terbaru di server.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="panel-title">5 Aktivitas Terakhir</h2>
+                <div class="panel-actions">
+                  <button type="button" class="btn-secondary" data-goto-menu="manual">
+                    Manual Check
+                  </button>
+                  <button type="button" class="btn-secondary" data-goto-menu="history">
+                    Semua Riwayat
+                  </button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scan</th>
+                      <th>Sumber</th>
+                      <th>Hasil</th>
+                      <th>Conf</th>
+                      <th>Foto</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sumRecentBody">
+                    <tr>
+                      <td colspan="5" class="table-state-cell">
+                        Memuat ringkasan aktivitas dari server...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 2: ESP TELEMETRY -->
+        <section id="viewEsp" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Koneksi ESP32-CAM</h2>
-              <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="espLastSeen">Belum ada request masuk</span>
+              <h2 class="panel-title">Koneksi &amp; Telemetri ESP32-CAM</h2>
+              <span class="mono panel-head-meta" id="espLastSeen">Belum ada request masuk</span>
             </div>
             <div class="panel-body">
               <div class="live-summary-grid">
@@ -1272,6 +258,29 @@
                   <span class="metric-val" id="espIpVal">-</span>
                 </div>
               </div>
+
+              <div class="telemetry-meta-grid">
+                <div class="metric-cell">
+                  <span class="metric-label">Total Request ESP</span>
+                  <span class="metric-val" id="espReqCount">0</span>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Error JPEG ESP</span>
+                  <span class="metric-val" id="espErrorCount">0</span>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Frame ESP Terakhir</span>
+                  <span class="metric-val" id="espLastFrame">-</span>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Diagnostik ESP Terakhir</span>
+                  <span class="metric-sub" id="espLastNote">-</span>
+                </div>
+              </div>
+
               <p class="network-note" id="espConnHint">
                 Status berubah menjadi Established saat ESP32-CAM mengirim request ke <code>/upload</code> pada sesi server ini.
               </p>
@@ -1280,8 +289,8 @@
 
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Hasil Deteksi</h2>
-              <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="liveScanId">Scan #0</span>
+              <h2 class="panel-title">Hasil Deteksi Terbaru</h2>
+              <span class="mono panel-head-meta" id="liveScanId">Scan #0</span>
             </div>
             <div class="panel-body">
               <div class="live-summary-grid">
@@ -1317,7 +326,7 @@
               </div>
               <div class="panel-body">
                 <div class="viewport" id="liveRawViewport">
-                  <img id="liveRawImg" width="640" height="480" alt="Foto asli terbaru dari kamera" style="display:none;" />
+                  <img id="liveRawImg" class="is-hidden" width="640" height="480" alt="Foto asli terbaru dari kamera" />
                   <div id="liveRawPlaceholder" class="empty-state">
                     Belum ada foto asli di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
                   </div>
@@ -1331,7 +340,7 @@
               </div>
               <div class="panel-body">
                 <div class="viewport" id="liveResultViewport">
-                  <img id="liveResultImg" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi bounding box" style="display:none;" />
+                  <img id="liveResultImg" class="is-hidden" width="640" height="480" alt="Gambar terbaru hasil deteksi bounding box" />
                   <div id="liveResultPlaceholder" class="empty-state">
                     Belum ada hasil deteksi di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
                   </div>
@@ -1339,9 +348,38 @@
               </div>
             </div>
           </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">5 Potret ESP32-CAM Terakhir</h2>
+              <span class="network-note">Membantu memantau hasil voting 5x potret berurutan dari ESP32-CAM.</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Scan</th>
+                    <th>Waktu</th>
+                    <th>Hasil</th>
+                    <th>Conf / Time</th>
+                    <th>Frame</th>
+                    <th>Diagnostik YOLO</th>
+                    <th>Snapshot</th>
+                  </tr>
+                </thead>
+                <tbody id="espBurstBody">
+                  <tr>
+                    <td colspan="7" class="table-state-cell">
+                      Belum ada kiriman dari ESP32-CAM pada riwayat aktif.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
-        <!-- MENU 2: MANUAL CHECK -->
+        <!-- MENU 3: MANUAL CHECK -->
         <section id="viewManual" class="view" aria-labelledby="pageTitle">
           <div id="manualUploadSection" class="manual-stage active">
             <div class="manual-upload-wrap">
@@ -1357,7 +395,7 @@
                   <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
 
                   <div class="viewport" id="manualLocalViewport">
-                    <img id="manualLocalPreview" width="640" height="480" alt="Preview gambar yang akan diuji" style="display:none;" />
+                    <img id="manualLocalPreview" class="is-hidden" width="640" height="480" alt="Preview gambar yang akan diuji" />
                     <div id="manualLocalPlaceholder" class="empty-state">
                       Pilih file gambar di atas untuk melihat preview sebelum dikirim.
                     </div>
@@ -1365,7 +403,7 @@
 
                   <div id="manualUploadFeedback" class="manual-feedback" role="alert"></div>
 
-                  <button type="button" class="btn-primary" id="manualRunBtn" disabled onclick="runManualCheck()">
+                  <button type="button" class="btn-primary" id="manualRunBtn" disabled>
                     Analisis Gambar
                   </button>
                 </div>
@@ -1378,9 +416,9 @@
               <div class="panel-head">
                 <div class="panel-actions">
                   <h2 class="panel-title">Hasil Deteksi</h2>
-                  <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="manualMeta">-</span>
+                  <span class="mono panel-head-meta" id="manualMeta">-</span>
                 </div>
-                <button type="button" class="btn-secondary" id="manualResetBtn" onclick="resetManualCheck()">
+                <button type="button" class="btn-secondary" id="manualResetBtn">
                   Uji Gambar Lain
                 </button>
               </div>
@@ -1450,19 +488,19 @@
           </div>
         </section>
 
-        <!-- MENU 3: RIWAYAT SCAN -->
+        <!-- MENU 4: RIWAYAT SCAN -->
         <section id="viewHistory" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
               <h2 class="panel-title">Riwayat Scan &amp; Diagnostic Log</h2>
               <div class="panel-actions">
-                <button type="button" class="btn-secondary" id="historyRefreshBtn" onclick="manualRefreshHistory()">
+                <button type="button" class="btn-secondary" id="historyRefreshBtn">
                   Muat Ulang Riwayat
                 </button>
-                <button type="button" class="btn-secondary" id="historyExportBtn" disabled onclick="exportHistoryCsv()">
+                <button type="button" class="btn-secondary" id="historyExportBtn" disabled>
                   Ekspor CSV
                 </button>
-                <button type="button" class="btn-danger" id="historyClearBtn" disabled onclick="clearHistory()">
+                <button type="button" class="btn-danger" id="historyClearBtn" disabled>
                   Hapus Riwayat
                 </button>
               </div>
@@ -1470,11 +508,35 @@
             <div class="history-summary-bar">
               <div class="history-stats">
                 <span>Total Scan: <strong id="historyStatTotal">0</strong></span>
-                <span>Botol: <strong style="color: var(--pass-ink);" id="historyStatBottle">0</strong></span>
-                <span>Non-Botol: <strong style="color: var(--fail-ink);" id="historyStatNonBottle">0</strong></span>
-                <span>Error: <strong style="color: var(--wait-ink);" id="historyStatError">0</strong></span>
+                <span>Botol: <strong class="stat-pass" id="historyStatBottle">0</strong></span>
+                <span>Non-Botol: <strong class="stat-fail" id="historyStatNonBottle">0</strong></span>
+                <span>Error: <strong class="stat-wait" id="historyStatError">0</strong></span>
               </div>
-              <span class="mono" style="font-size: 0.8rem; color: var(--ink-secondary);" id="historyLastSync">Menunggu sinkronisasi...</span>
+              <span class="mono history-sync-meta" id="historyLastSync">Menunggu sinkronisasi...</span>
+            </div>
+            <div class="filter-bar">
+              <div class="filter-controls">
+                <label class="filter-field" for="historySourceFilter">
+                  <span>Sumber</span>
+                  <select id="historySourceFilter" class="filter-select">
+                    <option value="all">Semua Sumber</option>
+                    <option value="ESP32-CAM">ESP32-CAM</option>
+                    <option value="Manual Check">Manual Check</option>
+                    <option value="API / Lainnya">API / Lainnya</option>
+                  </select>
+                </label>
+
+                <label class="filter-field" for="historyStatusFilter">
+                  <span>Status</span>
+                  <select id="historyStatusFilter" class="filter-select">
+                    <option value="all">Semua Status</option>
+                    <option value="success">Botol Plastik</option>
+                    <option value="failed">Bukan Botol</option>
+                    <option value="error">Error JPEG</option>
+                  </select>
+                </label>
+              </div>
+              <span class="mono history-sync-meta" id="historyFilterCount">0 scan</span>
             </div>
             <div class="table-wrap">
               <table>
@@ -1502,17 +564,17 @@
           </div>
         </section>
 
-        <!-- MENU 4: CEK IP LAPTOP -->
+        <!-- MENU 5: CHECK IP LAPTOP -->
         <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
               <h2 class="panel-title">Alamat IP Laptop &amp; Endpoint ESP32-CAM</h2>
               <div class="panel-actions">
                 <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
-                <button type="button" class="btn-secondary" id="networkCopyUrlBtn" disabled onclick="copySelectedUploadUrl()">
+                <button type="button" class="btn-secondary" id="networkCopyUrlBtn" disabled>
                   Salin URL Upload
                 </button>
-                <button type="button" class="btn-secondary" id="networkRefreshBtn" onclick="fetchNetworkInfo()">
+                <button type="button" class="btn-secondary" id="networkRefreshBtn">
                   Deteksi Ulang IP
                 </button>
               </div>
@@ -1539,7 +601,7 @@
           <div class="panel">
             <div class="panel-head">
               <h2 class="panel-title">Konfigurasi untuk esp32cam.ino</h2>
-              <button type="button" class="btn-secondary" id="networkCopySnippetBtn" disabled onclick="copyEspSnippet()">
+              <button type="button" class="btn-secondary" id="networkCopySnippetBtn" disabled>
                 Salin Baris serverName
               </button>
             </div>
@@ -1588,7 +650,7 @@
     <div class="modal-card">
       <div class="panel-head">
         <h2 class="panel-title" id="snapshotModalTitle">Snapshot Scan</h2>
-        <button type="button" class="btn-secondary" id="snapshotModalCloseBtn" onclick="closeSnapshotModal()">
+        <button type="button" class="btn-secondary" id="snapshotModalCloseBtn">
           Tutup
         </button>
       </div>
@@ -1602,7 +664,7 @@
             <div class="panel-body">
               <div class="viewport has-media" id="snapshotModalRawViewport">
                 <img id="snapshotModalRawImg" width="640" height="480" alt="Snapshot foto asli dari riwayat scan" />
-                <div id="snapshotModalRawEmpty" class="empty-state" style="display:none;">
+                <div id="snapshotModalRawEmpty" class="empty-state is-hidden">
                   Snapshot foto asli tidak ditemukan di server.
                 </div>
               </div>
@@ -1615,7 +677,7 @@
             <div class="panel-body">
               <div class="viewport has-media" id="snapshotModalResultViewport">
                 <img id="snapshotModalResultImg" width="640" height="480" alt="Snapshot hasil bounding box dari riwayat scan" />
-                <div id="snapshotModalResultEmpty" class="empty-state" style="display:none;">
+                <div id="snapshotModalResultEmpty" class="empty-state is-hidden">
                   Snapshot hasil bounding box tidak ditemukan di server.
                 </div>
               </div>
@@ -1626,780 +688,6 @@
     </div>
   </div>
 
-  <script>
-    let lastKnownScanId = -1;
-    let lastHasResult = false;
-    let lastHasRaw = false;
-    let lastInferenceMs = 0;
-    let hasLoadedOnce = false;
-    let selectedFile = null;
-    let localPreviewUrl = null;
-    let networkData = null;
-    let selectedNetworkIp = null;
-    let historyItemsMap = new Map();
-    let lastHistorySignature = "";
-    let lastModalTriggerEl = null;
-
-    const MENU_CONFIG = {
-      live: { navId: "navLive", viewId: "viewLive", title: "Live ESP32-CAM" },
-      manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
-      history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
-      network: { navId: "navNetwork", viewId: "viewNetwork", title: "Cek IP Laptop" },
-    };
-
-    function applyThemeUi(theme) {
-      const isDark = theme === "dark";
-      document.documentElement.setAttribute("data-theme", theme);
-
-      const desktopBtn = document.getElementById("themeToggleBtn");
-      const mobileBtn = document.getElementById("mobileThemeToggleBtn");
-      desktopBtn.setAttribute("aria-pressed", String(isDark));
-      mobileBtn.setAttribute("aria-pressed", String(isDark));
-
-      document.getElementById("themeToggleLabel").textContent = isDark ? "Mode Terang" : "Mode Gelap";
-      document.getElementById("themeStateBadge").textContent = isDark ? "Dark" : "Light";
-      document.getElementById("mobileThemeLabel").textContent = isDark ? "Terang" : "Gelap";
-    }
-
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      const next = current === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("lorenk_theme", next);
-      } catch (_e) {}
-      applyThemeUi(next);
-    }
-
-    function setMobileNavOpen(open) {
-      const nav = document.getElementById("sidebarNav");
-      const btn = document.getElementById("mobileMenuBtn");
-      nav.classList.toggle("open", open);
-      btn.setAttribute("aria-expanded", String(open));
-      btn.textContent = open ? "Tutup" : "Menu";
-    }
-
-    function toggleMobileNav() {
-      const nav = document.getElementById("sidebarNav");
-      setMobileNavOpen(!nav.classList.contains("open"));
-    }
-
-    function switchMenu(menu) {
-      const target = MENU_CONFIG[menu] ? menu : "live";
-
-      Object.entries(MENU_CONFIG).forEach(([key, cfg]) => {
-        const isCurrent = key === target;
-        const navEl = document.getElementById(cfg.navId);
-        const viewEl = document.getElementById(cfg.viewId);
-
-        navEl.classList.toggle("active", isCurrent);
-        navEl.setAttribute("aria-current", isCurrent ? "page" : "false");
-        viewEl.classList.toggle("active", isCurrent);
-      });
-
-      document.getElementById("pageTitle").textContent = MENU_CONFIG[target].title;
-      setMobileNavOpen(false);
-
-      if (target === "network") {
-        fetchNetworkInfo();
-      }
-    }
-
-    function updateImageSlot(imgId, placeholderId, viewportId, endpoint, available, force = false) {
-      const img = document.getElementById(imgId);
-      const placeholder = document.getElementById(placeholderId);
-      const viewport = document.getElementById(viewportId);
-
-      if (!available) {
-        img.style.display = "none";
-        placeholder.style.display = "block";
-        viewport.classList.remove("has-media");
-        return;
-      }
-
-      if (force || img.dataset.scanId !== String(lastKnownScanId)) {
-        img.dataset.scanId = String(lastKnownScanId);
-        img.src = `${endpoint}?v=${lastKnownScanId}&t=${Date.now()}`;
-        img.style.display = "block";
-        placeholder.style.display = "none";
-        viewport.classList.add("has-media");
-      }
-    }
-
-    function refreshLiveImages(force = false) {
-      updateImageSlot("liveRawImg", "liveRawPlaceholder", "liveRawViewport", "/api/image/raw", lastHasRaw, force);
-      updateImageSlot("liveResultImg", "liveResultPlaceholder", "liveResultViewport", "/api/image/result", lastHasResult, force);
-    }
-
-    document.getElementById("liveRawImg").addEventListener("error", () => {
-      document.getElementById("liveRawImg").style.display = "none";
-      document.getElementById("liveRawPlaceholder").style.display = "block";
-      document.getElementById("liveRawViewport").classList.remove("has-media");
-    });
-
-    document.getElementById("liveResultImg").addEventListener("error", () => {
-      document.getElementById("liveResultImg").style.display = "none";
-      document.getElementById("liveResultPlaceholder").style.display = "block";
-      document.getElementById("liveResultViewport").classList.remove("has-media");
-    });
-
-    function renderLiveStatus(data) {
-      const scanChanged = data.scan_id !== lastKnownScanId
-        || data.has_result_image !== lastHasResult
-        || data.has_raw_image !== lastHasRaw;
-
-      lastKnownScanId = data.scan_id;
-      lastHasResult = data.has_result_image;
-      lastHasRaw = data.has_raw_image;
-      lastInferenceMs = data.inference_ms || 0;
-      hasLoadedOnce = true;
-
-      const esp = data.esp || {};
-      const espCard = document.getElementById("espConnCard");
-      const espConnText = document.getElementById("espConnText");
-      const espNameVal = document.getElementById("espNameVal");
-      const espIpVal = document.getElementById("espIpVal");
-      const espLastSeen = document.getElementById("espLastSeen");
-      const espConnHint = document.getElementById("espConnHint");
-
-      espCard.className = "verdict";
-      if (esp.established) {
-        espCard.classList.add("pass");
-        espConnText.textContent = "Established";
-        espNameVal.textContent = esp.name || "ESP32-CAM";
-        espIpVal.textContent = esp.ip || "-";
-        espLastSeen.textContent = esp.last_seen
-          ? `Aktif: ${esp.last_seen} (${esp.request_count || 1}x)`
-          : `Terhubung (${esp.request_count || 1}x)`;
-        espConnHint.textContent = "ESP32-CAM telah terhubung ke server pada sesi aktif ini.";
-      } else {
-        espCard.classList.add("wait");
-        espConnText.textContent = "Belum Established";
-        espNameVal.textContent = "-";
-        espIpVal.textContent = "-";
-        espLastSeen.textContent = "Belum ada request masuk";
-        espConnHint.innerHTML = 'Status berubah menjadi Established saat ESP32-CAM mengirim request ke <code>/upload</code> pada sesi server ini.';
-      }
-
-      document.getElementById("liveScanId").textContent = `Scan #${data.scan_id}`;
-      document.getElementById("headerSyncTime").textContent =
-        data.last_updated ? `Update: ${data.last_updated}` : "Terhubung: siap menerima foto";
-
-      const verdict = document.getElementById("liveVerdict");
-      const verdictText = document.getElementById("liveVerdictText");
-      verdict.className = "verdict";
-
-      if (data.status === "success") {
-        verdict.classList.add("pass");
-        verdictText.textContent = "Botol Plastik Terdeteksi";
-      } else if (data.status === "failed") {
-        verdict.classList.add("fail");
-        verdictText.textContent = "Bukan Botol";
-      } else {
-        verdict.classList.add("wait");
-        verdictText.textContent = "Menunggu Foto Masuk";
-      }
-
-      const confPct = Math.max(0, Math.min(100, (data.confidence || 0) * 100));
-      document.getElementById("liveConfText").textContent = `${confPct.toFixed(2)}%`;
-
-      const bar = document.getElementById("liveConfBar");
-      bar.style.width = `${confPct}%`;
-      bar.style.backgroundColor = data.is_bottle ? "var(--pass-ink)" : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
-
-      document.getElementById("liveLatency").textContent =
-        data.inference_ms > 0 ? `${data.inference_ms.toFixed(1)} ms` : "-";
-
-      const totalScans = data.stats?.total_scans ?? 0;
-      const bottleCount = data.stats?.bottle_count ?? 0;
-      const nonBottleCount = data.stats?.non_bottle_count ?? 0;
-      const errorCount = data.stats?.error_count ?? 0;
-
-      document.getElementById("historyStatTotal").textContent = totalScans;
-      document.getElementById("historyStatBottle").textContent = bottleCount;
-      document.getElementById("historyStatNonBottle").textContent = nonBottleCount;
-      document.getElementById("historyStatError").textContent = errorCount;
-      document.getElementById("historyLastSync").textContent =
-        data.last_updated ? `Update terakhir: ${data.last_updated}` : "Terhubung ke server";
-
-      const historyBody = document.getElementById("historyBody");
-      const history = data.history || [];
-      historyItemsMap = new Map(history.map((item) => [item.scan_id, item]));
-      document.getElementById("historyClearBtn").disabled = history.length === 0 && totalScans === 0;
-      document.getElementById("historyExportBtn").disabled = history.length === 0;
-
-      const historySignature = history.length > 0
-        ? `${history.length}:${history[0].scan_id}:${history[history.length - 1].scan_id}:${totalScans}`
-        : `0:${totalScans}`;
-
-      if (historySignature !== lastHistorySignature) {
-        lastHistorySignature = historySignature;
-        if (history.length === 0) {
-          historyBody.innerHTML = `
-            <tr>
-              <td colspan="8" class="table-state-cell">
-                Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
-              </td>
-            </tr>`;
-        } else {
-          historyBody.innerHTML = history.map((item) => {
-            const isError = item.status === "error";
-            const badgeClass = item.status === "success" ? "pass" : (isError ? "wait" : "fail");
-            const badgeLabel = item.status === "success" ? "Botol Plastik" : (isError ? "Error JPEG" : "Bukan Botol");
-            const timeText = item.time_short || item.timestamp || "-";
-            const sourceText = escapeHtml(item.source || "API / Lainnya");
-            const ipText = escapeHtml(item.client_ip || "-");
-            const confText = isError ? "-" : `${(Number(item.confidence || 0) * 100).toFixed(2)}%`;
-            const msText = isError ? "-" : `${Number(item.inference_ms || 0).toFixed(1)} ms`;
-            const resText = escapeHtml(item.resolution || "-");
-            const sizeText = item.size_kb !== undefined && item.size_kb !== null ? `${Number(item.size_kb).toFixed(1)} KB` : "-";
-            const noteText = escapeHtml(item.note || "-");
-            const snapBtn = item.has_snapshot
-              ? `<button type="button" class="btn-secondary" onclick="openSnapshotModal(${Number(item.scan_id)}, this)">Lihat Foto</button>`
-              : `<button type="button" class="btn-secondary" disabled>Tidak Ada</button>`;
-
-            return `
-              <tr>
-                <td class="mono">#${Number(item.scan_id)}</td>
-                <td class="mono">${escapeHtml(timeText)}<span class="cell-sub">${escapeHtml(item.timestamp || "-")}</span></td>
-                <td>${sourceText}<span class="cell-sub mono">${ipText}</span></td>
-                <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
-                <td class="mono">${confText}<span class="cell-sub">${msText}</span></td>
-                <td class="mono">${resText}<span class="cell-sub">${sizeText}</span></td>
-                <td class="diag-note">${noteText}</td>
-                <td>${snapBtn}</td>
-              </tr>`;
-          }).join("");
-        }
-      }
-
-      if (scanChanged) {
-        refreshLiveImages(true);
-      }
-    }
-
-    function renderHistoryError() {
-      document.getElementById("historyLastSync").textContent = "Koneksi ke server terputus";
-      document.getElementById("headerSyncTime").textContent = "Server offline";
-      if (!hasLoadedOnce) {
-        document.getElementById("historyBody").innerHTML = `
-          <tr>
-            <td colspan="8" class="table-state-cell error">
-              Gagal memuat riwayat karena server tidak merespons. Jalankan uvicorn lalu klik Muat Ulang Riwayat.
-            </td>
-          </tr>`;
-      }
-    }
-
-    async function fetchStatus() {
-      const banner = document.getElementById("offlineBanner");
-      try {
-        const res = await fetch("/api/status", { cache: "no-store" });
-        if (!res.ok) {
-          banner.classList.add("visible");
-          renderHistoryError();
-          return;
-        }
-        const data = await res.json();
-        banner.classList.remove("visible");
-        renderLiveStatus(data);
-      } catch (_err) {
-        banner.classList.add("visible");
-        renderHistoryError();
-      }
-    }
-
-    async function manualRefreshHistory() {
-      const btn = document.getElementById("historyRefreshBtn");
-      btn.disabled = true;
-      btn.textContent = "Memuat...";
-      try {
-        await fetchStatus();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Muat Ulang Riwayat";
-      }
-    }
-
-    async function exportHistoryCsv() {
-      const btn = document.getElementById("historyExportBtn");
-      btn.disabled = true;
-      btn.textContent = "Mengekspor...";
-      try {
-        const res = await fetch("/api/history/export", { cache: "no-store" });
-        if (!res.ok) {
-          document.getElementById("offlineBanner").classList.add("visible");
-          document.getElementById("historyLastSync").textContent = "Gagal mengekspor CSV";
-          return;
-        }
-        const blob = await res.blob();
-        const disposition = res.headers.get("Content-Disposition") || "";
-        const match = disposition.match(/filename="([^"]+)"/);
-        const filename = match ? match[1] : "diagnostic_log.csv";
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-      } catch (_err) {
-        document.getElementById("offlineBanner").classList.add("visible");
-        document.getElementById("historyLastSync").textContent = "Gagal mengekspor CSV";
-      } finally {
-        btn.textContent = "Ekspor CSV";
-        btn.disabled = historyItemsMap.size === 0;
-      }
-    }
-
-    async function clearHistory() {
-      const btn = document.getElementById("historyClearBtn");
-      btn.disabled = true;
-      btn.textContent = "Menghapus...";
-      try {
-        const res = await fetch("/api/history", { method: "DELETE" });
-        if (!res.ok) {
-          document.getElementById("offlineBanner").classList.add("visible");
-          document.getElementById("historyLastSync").textContent = "Gagal menghapus riwayat";
-          btn.disabled = false;
-          return;
-        }
-        await fetchStatus();
-      } catch (_err) {
-        document.getElementById("offlineBanner").classList.add("visible");
-        document.getElementById("historyLastSync").textContent = "Gagal menghapus riwayat";
-        btn.disabled = false;
-      } finally {
-        btn.textContent = "Hapus Riwayat";
-      }
-    }
-
-    function selectManualFile(file) {
-      if (!file) return;
-      selectedFile = file;
-      const feedback = document.getElementById("manualUploadFeedback");
-      feedback.textContent = "";
-      feedback.classList.remove("visible");
-      document.getElementById("dropzoneTitle").textContent = file.name;
-      document.getElementById("manualRunBtn").disabled = false;
-
-      if (localPreviewUrl) {
-        URL.revokeObjectURL(localPreviewUrl);
-      }
-      localPreviewUrl = URL.createObjectURL(file);
-
-      const preview = document.getElementById("manualLocalPreview");
-      preview.src = localPreviewUrl;
-      preview.style.display = "block";
-      document.getElementById("manualLocalPlaceholder").style.display = "none";
-      document.getElementById("manualLocalViewport").classList.add("has-media");
-    }
-
-    const fileInput = document.getElementById("manualFileInput");
-    const dropzone = document.getElementById("dropzone");
-
-    fileInput.addEventListener("change", (e) => {
-      if (e.target.files && e.target.files[0]) {
-        selectManualFile(e.target.files[0]);
-      }
-    });
-
-    dropzone.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        fileInput.click();
-      }
-    });
-
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-
-    dropzone.addEventListener("dragleave", () => {
-      dropzone.classList.remove("dragover");
-    });
-
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        selectManualFile(e.dataTransfer.files[0]);
-      }
-    });
-
-    function resetManualCheck() {
-      selectedFile = null;
-      fileInput.value = "";
-      if (localPreviewUrl) {
-        URL.revokeObjectURL(localPreviewUrl);
-        localPreviewUrl = null;
-      }
-      document.getElementById("dropzoneTitle").textContent = "Pilih atau tarik file gambar";
-      document.getElementById("manualRunBtn").disabled = true;
-      const preview = document.getElementById("manualLocalPreview");
-      preview.removeAttribute("src");
-      preview.style.display = "none";
-      document.getElementById("manualLocalPlaceholder").style.display = "block";
-      document.getElementById("manualLocalViewport").classList.remove("has-media");
-
-      const feedback = document.getElementById("manualUploadFeedback");
-      feedback.textContent = "";
-      feedback.classList.remove("visible");
-
-      document.getElementById("manualResultSection").classList.remove("active");
-      document.getElementById("manualUploadSection").classList.add("active");
-      dropzone.focus();
-    }
-
-    async function runManualCheck() {
-      if (!selectedFile) return;
-
-      const btn = document.getElementById("manualRunBtn");
-      const feedback = document.getElementById("manualUploadFeedback");
-
-      btn.disabled = true;
-      btn.textContent = "Memproses...";
-      feedback.textContent = "";
-      feedback.classList.remove("visible");
-
-      const startedAt = performance.now();
-      try {
-        const bytes = await selectedFile.arrayBuffer();
-        const res = await fetch("/upload", {
-          method: "POST",
-          headers: {
-            "Content-Type": selectedFile.type || "application/octet-stream",
-            "X-Scan-Source": "manual",
-          },
-          body: bytes,
-        });
-        const payload = await res.json();
-        const roundTripMs = performance.now() - startedAt;
-
-        if (!res.ok) {
-          feedback.textContent = `Gagal memproses gambar: ${payload.detail || `HTTP ${res.status}`}`;
-          feedback.classList.add("visible");
-          return;
-        }
-
-        await fetchStatus();
-
-        const verdict = document.getElementById("manualVerdict");
-        const verdictText = document.getElementById("manualVerdictText");
-        verdict.className = `verdict ${payload.is_bottle ? "pass" : "fail"}`;
-        verdictText.textContent = payload.is_bottle ? "Botol Plastik Terdeteksi" : "Bukan Botol";
-
-        const confPct = Math.max(0, Math.min(100, (payload.confidence || 0) * 100));
-        document.getElementById("manualConfText").textContent = `${confPct.toFixed(2)}%`;
-        const confBar = document.getElementById("manualConfBar");
-        confBar.style.width = `${confPct}%`;
-        confBar.style.backgroundColor = payload.is_bottle ? "var(--pass-ink)" : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
-
-        const displayMs = lastInferenceMs > 0 ? lastInferenceMs : roundTripMs;
-        document.getElementById("manualLatency").textContent = `${displayMs.toFixed(1)} ms`;
-        document.getElementById("manualMeta").textContent = `Scan #${lastKnownScanId} | ${selectedFile.name}`;
-
-        document.getElementById("manualResultRawImg").src = localPreviewUrl || `/api/image/raw?t=${Date.now()}`;
-        document.getElementById("manualResultImg").src = `/api/image/result?t=${Date.now()}`;
-        document.getElementById("manualJsonBox").textContent = JSON.stringify(payload, null, 2);
-
-        document.getElementById("manualUploadSection").classList.remove("active");
-        document.getElementById("manualResultSection").classList.add("active");
-
-      } catch (err) {
-        feedback.textContent = `Gagal terhubung ke server: ${err.message}`;
-        feedback.classList.add("visible");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Analisis Gambar";
-      }
-    }
-
-    function escapeHtml(value) {
-      return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function setNetworkBanner(text, variant = "") {
-      const banner = document.getElementById("networkStatusBanner");
-      banner.className = "network-banner";
-      if (!text) {
-        banner.textContent = "";
-        return;
-      }
-      if (variant) {
-        banner.classList.add(variant);
-      }
-      banner.classList.add("visible");
-      banner.textContent = text;
-    }
-
-    function setCopyFeedback(text, isError = false) {
-      const el = document.getElementById("networkCopyFeedback");
-      el.textContent = text;
-      el.classList.toggle("error", isError);
-    }
-
-    function selectNetworkIp(ip) {
-      selectedNetworkIp = ip;
-      setCopyFeedback("");
-      renderNetworkInfo();
-    }
-
-    function getActiveNetworkEntry() {
-      if (!networkData || !Array.isArray(networkData.addresses) || networkData.addresses.length === 0) {
-        return null;
-      }
-      const found = networkData.addresses.find((item) => item.ip === selectedNetworkIp);
-      if (found) return found;
-      const primary = networkData.addresses.find((item) => item.is_primary);
-      return primary || networkData.addresses[0];
-    }
-
-    function renderNetworkInfo() {
-      if (!networkData) return;
-
-      const hostLabel = networkData.hostname || "-";
-      document.getElementById("networkHostPort").textContent = `Port ${networkData.port} | ${hostLabel}`;
-
-      const browserNote = document.getElementById("networkBrowserHostNote");
-      if (networkData.browser_host === "localhost" || networkData.browser_host === "127.0.0.1") {
-        browserNote.textContent = `Dashboard dibuka lewat ${networkData.browser_host}. ESP32-CAM tidak bisa mengakses ${networkData.browser_host} dan harus memakai IPv4 LAN laptop di bawah.`;
-        browserNote.className = "network-banner visible";
-      } else {
-        browserNote.textContent = "";
-        browserNote.className = "network-banner";
-      }
-
-      const addresses = Array.isArray(networkData.addresses) ? networkData.addresses : [];
-      const activeEntry = getActiveNetworkEntry();
-      const tableBody = document.getElementById("networkTableBody");
-
-      if (!activeEntry) {
-        selectedNetworkIp = null;
-        document.getElementById("networkPrimaryIp").textContent = "-";
-        document.getElementById("networkUploadUrl").textContent = "-";
-        document.getElementById("networkSnippetBox").textContent =
-          "// Tidak ada IPv4 LAN yang terdeteksi.\n// Hubungkan laptop ke Wi-Fi/hotspot lalu klik Deteksi Ulang IP.";
-        document.getElementById("networkCopyUrlBtn").disabled = true;
-        document.getElementById("networkCopySnippetBtn").disabled = true;
-        setNetworkBanner(
-          "Tidak ada alamat IPv4 LAN yang terdeteksi. Hubungkan laptop ke hotspot/Wi-Fi yang sama dengan ESP32-CAM, lalu klik Deteksi Ulang IP.",
-          "warn"
-        );
-        tableBody.innerHTML = `
-          <tr>
-            <td colspan="4" class="table-state-cell">
-              Belum ada IPv4 non-loopback yang aktif. Sambungkan Wi-Fi atau hotspot terlebih dahulu.
-            </td>
-          </tr>`;
-        return;
-      }
-
-      selectedNetworkIp = activeEntry.ip;
-      const snippet = `String serverName = "${activeEntry.upload_url}";`;
-
-      document.getElementById("networkPrimaryIp").textContent = activeEntry.ip;
-      document.getElementById("networkUploadUrl").textContent = activeEntry.upload_url;
-      document.getElementById("networkSnippetBox").textContent = snippet;
-      document.getElementById("networkCopyUrlBtn").disabled = false;
-      document.getElementById("networkCopySnippetBtn").disabled = false;
-
-      if (activeEntry.scope === "Link-Local") {
-        setNetworkBanner(
-          "IP yang terpilih bertipe Link-Local (169.254.x.x). Pastikan laptop sudah mendapat IP dari router atau hotspot.",
-          "warn"
-        );
-      } else {
-        setNetworkBanner("");
-      }
-
-      tableBody.innerHTML = addresses.map((item) => {
-        const isSelected = item.ip === activeEntry.ip;
-        const scopeBadgeClass = item.scope === "Link-Local" ? "wait" : "info";
-        const badges = [];
-        if (item.is_primary) {
-          badges.push('<span class="badge pass">Utama</span>');
-        }
-        if (isSelected) {
-          badges.push('<span class="badge info">Dipilih</span>');
-        }
-        return `
-          <tr>
-            <td class="mono">${escapeHtml(item.ip)} ${badges.join(" ")}</td>
-            <td><span class="badge ${scopeBadgeClass}">${escapeHtml(item.scope)}</span></td>
-            <td class="mono">${escapeHtml(item.upload_url)}</td>
-            <td>
-              <div class="panel-actions">
-                <button type="button" class="btn-secondary" ${isSelected ? "disabled" : ""} onclick="selectNetworkIp('${escapeHtml(item.ip)}')">
-                  ${isSelected ? "Sedang Dipilih" : "Gunakan IP"}
-                </button>
-                <button type="button" class="btn-secondary" onclick="copyTextValue('${escapeHtml(item.upload_url)}', 'URL tersalin')">
-                  Salin URL
-                </button>
-              </div>
-            </td>
-          </tr>`;
-      }).join("");
-    }
-
-    async function fetchNetworkInfo() {
-      const btn = document.getElementById("networkRefreshBtn");
-      btn.disabled = true;
-      btn.textContent = "Mendeteksi...";
-      setCopyFeedback("");
-      setNetworkBanner("Mendeteksi alamat IP laptop...", "");
-
-      try {
-        const res = await fetch("/api/network", { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        networkData = await res.json();
-        renderNetworkInfo();
-      } catch (_err) {
-        networkData = null;
-        document.getElementById("networkPrimaryIp").textContent = "-";
-        document.getElementById("networkUploadUrl").textContent = "-";
-        document.getElementById("networkHostPort").textContent = "-";
-        document.getElementById("networkSnippetBox").textContent =
-          "// Gagal memuat informasi jaringan dari server.";
-        document.getElementById("networkCopyUrlBtn").disabled = true;
-        document.getElementById("networkCopySnippetBtn").disabled = true;
-        setNetworkBanner(
-          "Gagal mendeteksi IP dari server. Pastikan uvicorn berjalan, lalu klik Deteksi Ulang IP.",
-          "error"
-        );
-        document.getElementById("networkTableBody").innerHTML = `
-          <tr>
-            <td colspan="4" class="table-state-cell error">
-              Gagal memuat daftar IP laptop karena server tidak merespons.
-            </td>
-          </tr>`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Deteksi Ulang IP";
-      }
-    }
-
-    async function copyTextValue(text, successLabel) {
-      if (!text) return;
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.setAttribute("readonly", "");
-          ta.style.position = "fixed";
-          ta.style.left = "-9999px";
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand("copy");
-          document.body.removeChild(ta);
-          if (!ok) throw new Error("copy failed");
-        }
-        setCopyFeedback(successLabel, false);
-      } catch (_err) {
-        setCopyFeedback("Gagal menyalin otomatis. Salin manual dari kotak teks.", true);
-      }
-    }
-
-    function copySelectedUploadUrl() {
-      const activeEntry = getActiveNetworkEntry();
-      if (!activeEntry) return;
-      copyTextValue(activeEntry.upload_url, "URL upload tersalin");
-    }
-
-    function copyEspSnippet() {
-      const activeEntry = getActiveNetworkEntry();
-      if (!activeEntry) return;
-      copyTextValue(`String serverName = "${activeEntry.upload_url}";`, "Baris serverName tersalin");
-    }
-
-    function setModalImageState(imgId, emptyId, viewportId, srcUrl) {
-      const img = document.getElementById(imgId);
-      const empty = document.getElementById(emptyId);
-      const viewport = document.getElementById(viewportId);
-      img.style.display = "block";
-      empty.style.display = "none";
-      viewport.classList.add("has-media");
-      img.src = srcUrl;
-    }
-
-    document.getElementById("snapshotModalRawImg").addEventListener("error", () => {
-      document.getElementById("snapshotModalRawImg").style.display = "none";
-      document.getElementById("snapshotModalRawEmpty").style.display = "block";
-      document.getElementById("snapshotModalRawViewport").classList.remove("has-media");
-    });
-
-    document.getElementById("snapshotModalResultImg").addEventListener("error", () => {
-      document.getElementById("snapshotModalResultImg").style.display = "none";
-      document.getElementById("snapshotModalResultEmpty").style.display = "block";
-      document.getElementById("snapshotModalResultViewport").classList.remove("has-media");
-    });
-
-    function openSnapshotModal(scanId, triggerEl) {
-      const item = historyItemsMap.get(scanId);
-      if (!item) return;
-      lastModalTriggerEl = triggerEl || document.activeElement;
-
-      document.getElementById("snapshotModalTitle").textContent =
-        `Snapshot Scan #${item.scan_id} (${item.source || "-"})`;
-
-      document.getElementById("snapshotModalMeta").innerHTML = `
-        <span>Waktu: <strong>${escapeHtml(item.timestamp || "-")}</strong></span>
-        <span>IP: <strong class="mono">${escapeHtml(item.client_ip || "-")}</strong></span>
-        <span>Frame: <strong class="mono">${escapeHtml(item.resolution || "-")} (${Number(item.size_kb || 0).toFixed(1)} KB)</strong></span>
-        <span>Inference Time: <strong class="mono">${Number(item.inference_ms || 0).toFixed(1)} ms</strong></span>
-        <span>Diagnostik: <strong>${escapeHtml(item.note || "-")}</strong></span>
-      `;
-
-      const cacheBust = Date.now();
-      setModalImageState("snapshotModalRawImg", "snapshotModalRawEmpty", "snapshotModalRawViewport", `/api/history/${scanId}/image/raw?t=${cacheBust}`);
-      setModalImageState("snapshotModalResultImg", "snapshotModalResultEmpty", "snapshotModalResultViewport", `/api/history/${scanId}/image/result?t=${cacheBust}`);
-
-      document.getElementById("snapshotModal").hidden = false;
-      document.getElementById("snapshotModalCloseBtn").focus();
-    }
-
-    function closeSnapshotModal() {
-      const modal = document.getElementById("snapshotModal");
-      if (modal.hidden) return;
-      modal.hidden = true;
-      if (lastModalTriggerEl && document.contains(lastModalTriggerEl)) {
-        lastModalTriggerEl.focus();
-      }
-      lastModalTriggerEl = null;
-    }
-
-    document.getElementById("snapshotModal").addEventListener("click", (e) => {
-      if (e.target.id === "snapshotModal") {
-        closeSnapshotModal();
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        closeSnapshotModal();
-        const nav = document.getElementById("sidebarNav");
-        if (nav.classList.contains("open")) {
-          setMobileNavOpen(false);
-          document.getElementById("mobileMenuBtn").focus();
-        }
-      }
-    });
-
-    applyThemeUi(document.documentElement.getAttribute("data-theme") || "light");
-    fetchStatus();
-    fetchNetworkInfo();
-    setInterval(fetchStatus, 1500);
-  </script>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

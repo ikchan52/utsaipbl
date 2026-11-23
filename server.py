@@ -6,6 +6,7 @@ import csv
 import io
 import ipaddress
 import json
+import mimetypes
 from pathlib import Path
 import socket
 import threading
@@ -15,6 +16,7 @@ import cv2
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 import numpy as np
 from pydantic import BaseModel
 from ultralytics import YOLO
@@ -192,6 +194,10 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Lorenk Squad - YOLO Diagnostic Tools", lifespan=lifespan)
+
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("text/javascript", ".js")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 class UploadResponse(BaseModel):
@@ -458,6 +464,33 @@ async def dashboard():
 @app.get("/api/status")
 async def get_status():
     with _state_lock:
+        history_list = list(_state.history)
+        valid_count = _state.stats.bottle_count + _state.stats.non_bottle_count
+        bottle_rate_pct = (
+            round((_state.stats.bottle_count / valid_count) * 100.0, 1)
+            if valid_count > 0
+            else 0.0
+        )
+        inference_samples = [
+            float(item.get("inference_ms") or 0.0)
+            for item in history_list
+            if item.get("status") in ("success", "failed")
+            and float(item.get("inference_ms") or 0.0) > 0
+        ]
+        avg_inference_ms = (
+            round(sum(inference_samples) / len(inference_samples), 1)
+            if inference_samples
+            else 0.0
+        )
+
+        esp_scans = [
+            item for item in history_list if item.get("source") == "ESP32-CAM"
+        ]
+        esp_latest = esp_scans[0] if esp_scans else None
+        esp_error_count = sum(
+            1 for item in esp_scans if item.get("status") == "error"
+        )
+
         return {
             "scan_id": _state.scan_id,
             "last_updated": _state.last_updated,
@@ -469,11 +502,19 @@ async def get_status():
             "inference_ms": _state.inference_ms,
             "has_result_image": RESULT_PATH.exists(),
             "has_raw_image": UPLOAD_PATH.exists(),
+            "engine": {
+                "model": MODEL_PATH.name,
+                "threshold": CONFIDENCE_THRESHOLD,
+                "diagnostic_threshold": DIAGNOSTIC_CONF_THRESHOLD,
+                "bottle_class_id": BOTTLE_CLASS_ID,
+            },
             "stats": {
                 "total_scans": _state.stats.total_scans,
                 "bottle_count": _state.stats.bottle_count,
                 "non_bottle_count": _state.stats.non_bottle_count,
                 "error_count": _state.stats.error_count,
+                "bottle_rate_pct": bottle_rate_pct,
+                "avg_inference_ms": avg_inference_ms,
             },
             "esp": {
                 "established": _state.esp.established,
@@ -482,8 +523,14 @@ async def get_status():
                 "last_seen": _state.esp.last_seen,
                 "last_seen_short": _state.esp.last_seen_short,
                 "request_count": _state.esp.request_count,
+                "error_count": esp_error_count,
+                "last_resolution": esp_latest.get("resolution") if esp_latest else None,
+                "last_size_kb": esp_latest.get("size_kb") if esp_latest else None,
+                "last_confidence": esp_latest.get("confidence") if esp_latest else None,
+                "last_note": esp_latest.get("note") if esp_latest else None,
+                "recent_scans": esp_scans[:5],
             },
-            "history": list(_state.history),
+            "history": history_list,
         }
 
 

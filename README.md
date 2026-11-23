@@ -53,7 +53,19 @@ sequenceDiagram
 pbl-aiengine/
 ├── server.py                        # Aplikasi FastAPI, inferensi YOLOv8, & endpoint dashboard
 ├── static/
-│   └── dashboard.html               # Web UI (Live ESP32-CAM, Manual Check, Riwayat Scan, Cek IP Laptop, link Swagger Docs)
+│   ├── dashboard.html               # Halaman utama Web Dashboard
+│   ├── css/
+│   │   ├── tokens.css               # Design tokens (tema terang/gelap, warna, tipografi, spacing)
+│   │   └── dashboard.css            # Layout, komponen UI, & responsif dashboard
+│   └── js/
+│       ├── theme-init.js            # Inisialisasi tema & status sidebar sebelum render pertama
+│       ├── utils.js                 # Helper DOM, clipboard, & escape HTML
+│       ├── summary.js               # Summary Menu (KPI engine, ESP, rasio, & 5 aktivitas terakhir)
+│       ├── esp-telemetry.js         # ESP Telemetry (koneksi ESP, live compare, & 5 potret terakhir)
+│       ├── manual-check.js          # Logika upload & uji manual gambar
+│       ├── network.js               # Check IP Laptop (deteksi IPv4 & snippet ESP32-CAM)
+│       ├── history.js               # Riwayat Scan (filter sumber/status, ekspor CSV, & modal snapshot)
+│       └── main.js                  # Collapsible sidebar, routing 5 menu, & polling /api/status
 ├── esp/
 │   └── esp.ino                      # Program ESP32 Utama (RVM drum, HX711, IR, & UART kamera)
 ├── yolov8n.pt                       # Bobot model pretrained YOLOv8 Nano (COCO 80 kelas)
