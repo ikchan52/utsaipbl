@@ -1250,6 +1250,36 @@
         <section id="viewLive" class="view active" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
+              <h2 class="panel-title">Koneksi ESP32-CAM</h2>
+              <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="espLastSeen">Belum ada request masuk</span>
+            </div>
+            <div class="panel-body">
+              <div class="live-summary-grid">
+                <div id="espConnCard" class="verdict wait">
+                  <div>
+                    <div class="verdict-kicker">Status Koneksi</div>
+                    <div id="espConnText" class="verdict-text">Belum Established</div>
+                  </div>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">Nama ESP</span>
+                  <span class="metric-val" id="espNameVal">-</span>
+                </div>
+
+                <div class="metric-cell">
+                  <span class="metric-label">IP ESP</span>
+                  <span class="metric-val" id="espIpVal">-</span>
+                </div>
+              </div>
+              <p class="network-note" id="espConnHint">
+                Status berubah menjadi Established saat ESP32-CAM mengirim request ke <code>/upload</code> pada sesi server ini.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
               <h2 class="panel-title">Hasil Deteksi</h2>
               <span class="mono" style="font-size: 0.84rem; color: var(--ink-secondary);" id="liveScanId">Scan #0</span>
             </div>
@@ -1722,6 +1752,33 @@
       lastHasRaw = data.has_raw_image;
       lastInferenceMs = data.inference_ms || 0;
       hasLoadedOnce = true;
+
+      const esp = data.esp || {};
+      const espCard = document.getElementById("espConnCard");
+      const espConnText = document.getElementById("espConnText");
+      const espNameVal = document.getElementById("espNameVal");
+      const espIpVal = document.getElementById("espIpVal");
+      const espLastSeen = document.getElementById("espLastSeen");
+      const espConnHint = document.getElementById("espConnHint");
+
+      espCard.className = "verdict";
+      if (esp.established) {
+        espCard.classList.add("pass");
+        espConnText.textContent = "Established";
+        espNameVal.textContent = esp.name || "ESP32-CAM";
+        espIpVal.textContent = esp.ip || "-";
+        espLastSeen.textContent = esp.last_seen
+          ? `Aktif: ${esp.last_seen} (${esp.request_count || 1}x)`
+          : `Terhubung (${esp.request_count || 1}x)`;
+        espConnHint.textContent = "ESP32-CAM telah terhubung ke server pada sesi aktif ini.";
+      } else {
+        espCard.classList.add("wait");
+        espConnText.textContent = "Belum Established";
+        espNameVal.textContent = "-";
+        espIpVal.textContent = "-";
+        espLastSeen.textContent = "Belum ada request masuk";
+        espConnHint.innerHTML = 'Status berubah menjadi Established saat ESP32-CAM mengirim request ke <code>/upload</code> pada sesi server ini.';
+      }
 
       document.getElementById("liveScanId").textContent = `Scan #${data.scan_id}`;
       document.getElementById("headerSyncTime").textContent =

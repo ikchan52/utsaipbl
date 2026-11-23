@@ -52,6 +52,16 @@ class ScanStats:
 
 
 @dataclass
+class EspConnectionState:
+    established: bool = False
+    name: str | None = None
+    ip: str | None = None
+    last_seen: str | None = None
+    last_seen_short: str | None = None
+    request_count: int = 0
+
+
+@dataclass
 class AppState:
     scan_id: int = 0
     last_updated: str | None = None
@@ -62,6 +72,7 @@ class AppState:
     threshold: float = CONFIDENCE_THRESHOLD
     inference_ms: float = 0.0
     stats: ScanStats = field(default_factory=ScanStats)
+    esp: EspConnectionState = field(default_factory=EspConnectionState)
     history: deque[dict] = field(default_factory=deque)
 
 
@@ -193,15 +204,45 @@ def _detect_source(request: Request) -> tuple[str, str]:
     client_ip = request.client.host if request.client and request.client.host else "-"
     scan_source = (request.headers.get("x-scan-source") or "").strip().lower()
     user_agent = (request.headers.get("user-agent") or "").lower()
+    esp_header = (
+        request.headers.get("x-esp-name")
+        or request.headers.get("x-device-name")
+        or ""
+    ).strip().lower()
 
     if scan_source == "manual":
         source = "Manual Check"
-    elif "esp32" in user_agent:
+    elif "esp32" in user_agent or "esp" in esp_header:
         source = "ESP32-CAM"
     else:
         source = "API / Lainnya"
 
     return source, client_ip
+
+
+def _extract_esp_name(request: Request) -> str:
+    for header in ("x-device-name", "x-esp-name", "x-board-name"):
+        value = (request.headers.get(header) or "").strip()
+        if value:
+            return value[:64]
+
+    user_agent = (request.headers.get("user-agent") or "").strip()
+    if user_agent:
+        if user_agent.lower() == "esp32httpclient":
+            return "ESP32-CAM (ESP32HTTPClient)"
+        return f"ESP32-CAM ({user_agent[:48]})"
+    return "ESP32-CAM"
+
+
+def _record_esp_connection(esp_name: str, client_ip: str) -> None:
+    now = datetime.now()
+    with _state_lock:
+        _state.esp.established = True
+        _state.esp.name = esp_name
+        _state.esp.ip = client_ip
+        _state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
+        _state.esp.last_seen_short = now.strftime("%H:%M:%S")
+        _state.esp.request_count += 1
 
 
 def _record_error_scan(
@@ -388,6 +429,8 @@ def _run_inference(
 @app.post("/upload", response_model=UploadResponse)
 async def receive_image(request: Request):
     source, client_ip = _detect_source(request)
+    if source == "ESP32-CAM":
+        _record_esp_connection(_extract_esp_name(request), client_ip)
 
     # 1. Terima raw bytes JPEG dari ESP32-CAM atau Manual Check
     body = await request.body()
@@ -431,6 +474,14 @@ async def get_status():
                 "bottle_count": _state.stats.bottle_count,
                 "non_bottle_count": _state.stats.non_bottle_count,
                 "error_count": _state.stats.error_count,
+            },
+            "esp": {
+                "established": _state.esp.established,
+                "name": _state.esp.name,
+                "ip": _state.esp.ip,
+                "last_seen": _state.esp.last_seen,
+                "last_seen_short": _state.esp.last_seen_short,
+                "request_count": _state.esp.request_count,
             },
             "history": list(_state.history),
         }
