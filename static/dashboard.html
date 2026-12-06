@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lorenk Squad - YOLO Diagnostic Tools</title>
-  <script src="/static/js/theme-init.js"></script>
-  <link rel="stylesheet" href="/static/css/tokens.css" />
-  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <title>Lorenk Squad - RVM AI Engine</title>
+  <script src="/static/js/theme-init.js?v=20261207d"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css?v=20261207d" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=20261207d" />
 </head>
 <body>
   <div class="app-shell">
@@ -14,7 +14,7 @@
       <div class="sidebar-top">
         <div class="brand-block">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
@@ -23,7 +23,7 @@
             </svg>
           </span>
           <div class="brand-text">
-            <div class="brand-title">Lorenk Squad - YOLO Diagnostic Tools</div>
+            <div class="brand-title">Lorenk Squad RVM</div>
           </div>
         </div>
 
@@ -45,19 +45,7 @@
 
       <div id="sidebarNav" class="nav-shell">
         <nav class="nav-group" aria-label="Menu utama">
-          <button type="button" class="nav-item active" id="navSummary" data-menu="summary" aria-current="page" title="Summary Menu">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="9" rx="1" />
-                <rect x="14" y="3" width="7" height="5" rx="1" />
-                <rect x="14" y="12" width="7" height="9" rx="1" />
-                <rect x="3" y="16" width="7" height="5" rx="1" />
-              </svg>
-              <span class="nav-label">Summary Menu</span>
-            </span>
-          </button>
-
-          <button type="button" class="nav-item" id="navEsp" data-menu="esp" aria-current="false" title="ESP Telemetry">
+          <button type="button" class="nav-item active" id="navEsp" data-menu="esp" aria-current="page" title="ESP Telemetry">
             <span class="nav-item-main">
               <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
@@ -90,14 +78,14 @@
             </span>
           </button>
 
-          <button type="button" class="nav-item" id="navNetwork" data-menu="network" aria-current="false" title="Check IP Laptop">
+          <button type="button" class="nav-item" id="navNetwork" data-menu="network" aria-current="false" title="IP Laptop">
             <span class="nav-item-main">
               <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" />
                 <line x1="8" y1="21" x2="16" y2="21" />
                 <line x1="12" y1="17" x2="12" y2="21" />
               </svg>
-              <span class="nav-label">Check IP Laptop</span>
+              <span class="nav-label">IP Laptop</span>
             </span>
           </button>
         </nav>
@@ -132,178 +120,66 @@
     <main class="main-area">
       <div class="main-inner">
         <header class="page-header">
-          <h1 class="page-title" id="pageTitle">Summary Menu</h1>
-          <span class="header-meta" id="headerSyncTime">Polling: 1.5s</span>
+          <h1 class="page-title" id="pageTitle">ESP Telemetry</h1>
+          <span class="header-meta" id="headerSyncTime">Sync: 1.5s</span>
         </header>
 
         <div id="offlineBanner" class="offline-banner" role="alert">
-          Server tidak merespons. Pastikan uvicorn sedang berjalan di port 8000, lalu muat ulang halaman.
+          Server tidak merespons di port 8000. Periksa proses uvicorn lalu muat ulang halaman.
         </div>
 
-        <!-- MENU 1: SUMMARY MENU -->
-        <section id="viewSummary" class="view active" aria-labelledby="pageTitle">
-          <div class="summary-kpi-grid">
-            <div class="metric-cell">
-              <span class="metric-label">AI Engine</span>
-              <span class="metric-val" id="sumEngineModel">yolov8n.pt</span>
-              <span class="metric-sub" id="sumEngineMeta">Threshold >= 60% | Diag >= 25%</span>
-            </div>
-
-            <div class="metric-cell">
-              <span class="metric-label">Koneksi ESP32-CAM</span>
-              <span class="metric-val stat-wait" id="sumEspStatus">Belum Established</span>
-              <span class="metric-sub" id="sumEspMeta">Menunggu request pertama dari ESP32-CAM</span>
-            </div>
-
-            <div class="metric-cell">
-              <span class="metric-label">Rasio Botol Sesi</span>
-              <span class="metric-val" id="sumBottleRate">0.0%</span>
-              <span class="metric-sub" id="sumStatsMix">0 Botol | 0 Non-Botol | 0 Error</span>
-            </div>
-
-            <div class="metric-cell">
-              <span class="metric-label">Rata-rata Inference</span>
-              <span class="metric-val" id="sumAvgLatency">-</span>
-              <span class="metric-sub" id="sumLastLatency">Terakhir: - | Total: 0 scan</span>
-            </div>
-          </div>
-
-          <div class="summary-split-grid">
-            <div class="panel">
-              <div class="panel-head">
-                <div class="panel-actions">
-                  <h2 class="panel-title">Scan Terakhir</h2>
-                  <span class="mono panel-head-meta" id="sumLastScanBadge">Scan #0</span>
-                </div>
-                <button type="button" class="btn-secondary" data-goto-menu="esp">
-                  Buka ESP Telemetry
-                </button>
-              </div>
-              <div class="panel-body">
-                <div id="sumLatestVerdict" class="verdict wait">
-                  <div>
-                    <div class="verdict-kicker">Status Klasifikasi</div>
-                    <div id="sumLatestVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
-                  </div>
-                </div>
-                <p class="network-note" id="sumLatestMeta">Belum ada scan pada sesi ini.</p>
-                <div class="viewport summary-viewport" id="sumLatestViewport">
-                  <img id="sumLatestImg" class="is-hidden" width="640" height="480" fetchpriority="high" alt="Thumbnail hasil deteksi bounding box terbaru" />
-                  <div id="sumLatestPlaceholder" class="empty-state">
-                    Belum ada hasil deteksi terbaru di server.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">5 Aktivitas Terakhir</h2>
-                <div class="panel-actions">
-                  <button type="button" class="btn-secondary" data-goto-menu="manual">
-                    Manual Check
-                  </button>
-                  <button type="button" class="btn-secondary" data-goto-menu="history">
-                    Semua Riwayat
-                  </button>
-                </div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Scan</th>
-                      <th>Sumber</th>
-                      <th>Hasil</th>
-                      <th>Conf</th>
-                      <th>Foto</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sumRecentBody">
-                    <tr>
-                      <td colspan="5" class="table-state-cell">
-                        Memuat ringkasan aktivitas dari server...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- MENU 2: ESP TELEMETRY -->
-        <section id="viewEsp" class="view" aria-labelledby="pageTitle">
+        <!-- MENU 1: ESP TELEMETRY -->
+        <section id="viewEsp" class="view active" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Koneksi &amp; Telemetri ESP32-CAM</h2>
-              <span class="mono panel-head-meta" id="espLastSeen">Belum ada request masuk</span>
+              <h2 class="panel-title">ESP32-CAM</h2>
+              <span class="mono panel-head-meta" id="espLastSeen">Offline</span>
             </div>
-            <div class="panel-body">
-              <div class="live-summary-grid">
-                <div id="espConnCard" class="verdict wait">
-                  <div>
-                    <div class="verdict-kicker">Status Koneksi</div>
-                    <div id="espConnText" class="verdict-text">Belum Established</div>
-                  </div>
-                </div>
-
-                <div class="metric-cell">
-                  <span class="metric-label">Nama ESP</span>
-                  <span class="metric-val" id="espNameVal">-</span>
-                </div>
-
-                <div class="metric-cell">
-                  <span class="metric-label">IP ESP</span>
-                  <span class="metric-val" id="espIpVal">-</span>
-                </div>
+            <div class="esp-bar">
+              <div id="espConnCard" class="esp-bar-status wait">
+                <span class="strip-label">Status</span>
+                <span id="espConnText" class="strip-val">Offline</span>
               </div>
-
-              <div class="telemetry-meta-grid">
-                <div class="metric-cell">
-                  <span class="metric-label">Total Request ESP</span>
-                  <span class="metric-val" id="espReqCount">0</span>
-                </div>
-
-                <div class="metric-cell">
-                  <span class="metric-label">Error JPEG ESP</span>
-                  <span class="metric-val" id="espErrorCount">0</span>
-                </div>
-
-                <div class="metric-cell">
-                  <span class="metric-label">Frame ESP Terakhir</span>
-                  <span class="metric-val" id="espLastFrame">-</span>
-                </div>
-
-                <div class="metric-cell">
-                  <span class="metric-label">Diagnostik ESP Terakhir</span>
-                  <span class="metric-sub" id="espLastNote">-</span>
-                </div>
+              <div class="strip-cell">
+                <span class="strip-label">Device</span>
+                <span class="strip-val" id="espNameVal">-</span>
               </div>
-
-              <p class="network-note" id="espConnHint">
-                Status berubah menjadi Established saat ESP32-CAM mengirim request ke <code>/upload</code> pada sesi server ini.
-              </p>
+              <div class="strip-cell">
+                <span class="strip-label">IP</span>
+                <span class="strip-val" id="espIpVal">-</span>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Req / Err</span>
+                <span class="strip-val"><span id="espReqCount">0</span> / <span id="espErrorCount">0</span></span>
+              </div>
+              <div class="strip-cell">
+                <span class="strip-label">Frame</span>
+                <span class="strip-val" id="espLastFrame">-</span>
+              </div>
             </div>
+            <div class="esp-diag-line" id="espLastNote">-</div>
           </div>
 
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Hasil Deteksi Terbaru</h2>
-              <span class="mono panel-head-meta" id="liveScanId">Scan #0</span>
+              <div class="panel-actions">
+                <h2 class="panel-title">Inspeksi Langsung</h2>
+                <span class="mono panel-head-meta" id="liveScanId">#0</span>
+              </div>
+              <span class="mono panel-head-meta" id="liveLatencySplit">Model: best.pt</span>
             </div>
             <div class="panel-body">
-              <div class="live-summary-grid">
+              <div class="inspection-bar">
                 <div id="liveVerdict" class="verdict wait">
                   <div>
-                    <div class="verdict-kicker">Status Klasifikasi</div>
-                    <div id="liveVerdictText" class="verdict-text">Menunggu Foto Masuk</div>
+                    <div class="verdict-kicker">Keputusan</div>
+                    <div id="liveVerdictText" class="verdict-text">Menunggu Foto</div>
                   </div>
                 </div>
 
                 <div class="conf-block">
                   <div class="conf-top">
-                    <span class="conf-label">Confidence</span>
+                    <span class="conf-label">Confidence (Min 85%)</span>
                     <span class="conf-num" id="liveConfText">0.00%</span>
                   </div>
                   <div class="meter-track" aria-hidden="true">
@@ -311,40 +187,57 @@
                   </div>
                 </div>
 
-                <div class="metric-cell">
-                  <span class="metric-label">Inference Time</span>
-                  <span class="metric-val" id="liveLatency">-</span>
+                <div class="latency-box">
+                  <span class="strip-label">Inference</span>
+                  <span class="strip-val" id="liveLatency">-</span>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div class="compare-grid">
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Foto Asli</h2>
-              </div>
-              <div class="panel-body">
-                <div class="viewport" id="liveRawViewport">
-                  <img id="liveRawImg" class="is-hidden" width="640" height="480" alt="Foto asli terbaru dari kamera" />
-                  <div id="liveRawPlaceholder" class="empty-state">
-                    Belum ada foto asli di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
+              <dl class="spec-bar">
+                <div class="spec-item">
+                  <dt>Ukuran</dt>
+                  <dd id="liveBottleSize">-</dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Botol</dt>
+                  <dd id="liveBottleCount">0</dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Tutup</dt>
+                  <dd id="liveHasCap">-</dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Model</dt>
+                  <dd id="liveDetectionType">-</dd>
+                </div>
+              </dl>
+
+              <div class="compare-grid">
+                <div>
+                  <div class="viewport-label">Foto Asli</div>
+                  <div class="viewport" id="liveRawViewport">
+                    <img id="liveRawImg" class="is-hidden" width="640" height="480" alt="Foto asli terbaru dari kamera" />
+                    <div id="liveRawPlaceholder" class="empty-state">
+                      Belum ada foto asli dari ESP32-CAM.
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="viewport-label">Bounding Box</div>
+                  <div class="viewport" id="liveResultViewport">
+                    <img id="liveResultImg" class="is-hidden" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi bounding box" />
+                    <div id="liveResultPlaceholder" class="empty-state">
+                      Belum ada hasil deteksi dari ESP32-CAM.
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">Hasil Bounding Box</h2>
-              </div>
-              <div class="panel-body">
-                <div class="viewport" id="liveResultViewport">
-                  <img id="liveResultImg" class="is-hidden" width="640" height="480" alt="Gambar terbaru hasil deteksi bounding box" />
-                  <div id="liveResultPlaceholder" class="empty-state">
-                    Belum ada hasil deteksi di server. Kirim gambar dari ESP32-CAM atau menu Manual Check.
-                  </div>
-                </div>
+              <div class="bbox-legend" aria-label="Legenda warna bounding box">
+                <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+                <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
+                <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
               </div>
             </div>
           </div>
@@ -352,7 +245,6 @@
           <div class="panel">
             <div class="panel-head">
               <h2 class="panel-title">5 Potret ESP32-CAM Terakhir</h2>
-              <span class="network-note">Membantu memantau hasil voting 5x potret berurutan dari ESP32-CAM.</span>
             </div>
             <div class="table-wrap">
               <table>
@@ -361,17 +253,15 @@
                     <th>Scan</th>
                     <th>Waktu</th>
                     <th>Hasil</th>
+                    <th>Ukuran &amp; Tutup</th>
                     <th>Conf / Time</th>
-                    <th>Frame</th>
-                    <th>Diagnostik YOLO</th>
-                    <th>Snapshot</th>
+                    <th>Alasan &amp; Catatan</th>
+                    <th>Foto</th>
                   </tr>
                 </thead>
                 <tbody id="espBurstBody">
                   <tr>
-                    <td colspan="7" class="table-state-cell">
-                      Belum ada kiriman dari ESP32-CAM pada riwayat aktif.
-                    </td>
+                    <td colspan="7" class="table-state-cell">Belum ada kiriman dari ESP32-CAM.</td>
                   </tr>
                 </tbody>
               </table>
@@ -379,25 +269,25 @@
           </div>
         </section>
 
-        <!-- MENU 3: MANUAL CHECK -->
+        <!-- MENU 2: MANUAL CHECK -->
         <section id="viewManual" class="view" aria-labelledby="pageTitle">
           <div id="manualUploadSection" class="manual-stage active">
             <div class="manual-upload-wrap">
               <div class="panel">
                 <div class="panel-head">
-                  <h2 class="panel-title">Upload Gambar Uji</h2>
+                  <h2 class="panel-title">Uji Gambar</h2>
                 </div>
                 <div class="panel-body">
                   <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
-                    <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik file gambar</span>
-                    <span class="dropzone-sub">JPG, PNG, atau WEBP</span>
+                    <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik gambar</span>
+                    <span class="dropzone-sub">JPG, PNG, WEBP</span>
                   </label>
                   <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
 
                   <div class="viewport" id="manualLocalViewport">
                     <img id="manualLocalPreview" class="is-hidden" width="640" height="480" alt="Preview gambar yang akan diuji" />
                     <div id="manualLocalPlaceholder" class="empty-state">
-                      Pilih file gambar di atas untuk melihat preview sebelum dikirim.
+                      Pilih file gambar untuk preview.
                     </div>
                   </div>
 
@@ -415,7 +305,7 @@
             <div class="panel">
               <div class="panel-head">
                 <div class="panel-actions">
-                  <h2 class="panel-title">Hasil Deteksi</h2>
+                  <h2 class="panel-title">Hasil Uji</h2>
                   <span class="mono panel-head-meta" id="manualMeta">-</span>
                 </div>
                 <button type="button" class="btn-secondary" id="manualResetBtn">
@@ -423,17 +313,17 @@
                 </button>
               </div>
               <div class="panel-body">
-                <div class="live-summary-grid">
+                <div class="inspection-bar">
                   <div id="manualVerdict" class="verdict wait">
                     <div>
-                      <div class="verdict-kicker">Status Klasifikasi</div>
-                      <div id="manualVerdictText" class="verdict-text">Siap Menguji Gambar</div>
+                      <div class="verdict-kicker">Keputusan</div>
+                      <div id="manualVerdictText" class="verdict-text">Siap</div>
                     </div>
                   </div>
 
                   <div class="conf-block">
                     <div class="conf-top">
-                      <span class="conf-label">Confidence</span>
+                      <span class="conf-label">Confidence (Min 85%)</span>
                       <span class="conf-num" id="manualConfText">0.00%</span>
                     </div>
                     <div class="meter-track" aria-hidden="true">
@@ -441,61 +331,74 @@
                     </div>
                   </div>
 
-                  <div class="metric-cell">
-                    <span class="metric-label">Inference Time</span>
-                    <span class="metric-val" id="manualLatency">-</span>
+                  <div class="latency-box">
+                    <span class="strip-label">Inference</span>
+                    <span class="strip-val" id="manualLatency">-</span>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            <div class="compare-grid">
-              <div class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Foto Asli</h2>
-                </div>
-                <div class="panel-body">
-                  <div class="viewport has-media" id="manualResultRawViewport">
-                    <img id="manualResultRawImg" width="640" height="480" alt="Foto asli yang diuji" />
+                <dl class="spec-bar">
+                  <div class="spec-item">
+                    <dt>Ukuran</dt>
+                    <dd id="manualBottleSize">-</dd>
                   </div>
-                </div>
-              </div>
+                  <div class="spec-item">
+                    <dt>Botol</dt>
+                    <dd id="manualBottleCount">0</dd>
+                  </div>
+                  <div class="spec-item">
+                    <dt>Tutup</dt>
+                    <dd id="manualHasCap">-</dd>
+                  </div>
+                  <div class="spec-item">
+                    <dt>Model</dt>
+                    <dd id="manualDetectionType">-</dd>
+                  </div>
+                </dl>
 
-              <div class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Hasil Bounding Box</h2>
-                </div>
-                <div class="panel-body">
-                  <div class="viewport has-media" id="manualResultViewport">
-                    <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" />
+                <div class="compare-grid">
+                  <div>
+                    <div class="viewport-label">Foto Asli</div>
+                    <div class="viewport has-media" id="manualResultRawViewport">
+                      <img id="manualResultRawImg" width="640" height="480" alt="Foto asli yang diuji" />
+                    </div>
                   </div>
+
+                  <div>
+                    <div class="viewport-label">Bounding Box</div>
+                    <div class="viewport has-media" id="manualResultViewport">
+                      <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bbox-legend" aria-label="Legenda warna bounding box">
+                  <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+                  <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
+                  <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
                 </div>
               </div>
             </div>
 
             <div class="panel">
               <div class="panel-head">
-                <h2 class="panel-title">Respons JSON</h2>
+                <h2 class="panel-title">JSON Output</h2>
               </div>
               <div class="panel-body">
-                <pre class="json-box" id="manualJsonBox">{
-  "status": "-",
-  "is_bottle": null,
-  "confidence": 0.0
-}</pre>
+                <pre class="json-box" id="manualJsonBox">{}</pre>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- MENU 4: RIWAYAT SCAN -->
+        <!-- MENU 3: RIWAYAT SCAN -->
         <section id="viewHistory" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Riwayat Scan &amp; Diagnostic Log</h2>
+              <h2 class="panel-title">Log Scan</h2>
               <div class="panel-actions">
                 <button type="button" class="btn-secondary" id="historyRefreshBtn">
-                  Muat Ulang Riwayat
+                  Muat Ulang
                 </button>
                 <button type="button" class="btn-secondary" id="historyExportBtn" disabled>
                   Ekspor CSV
@@ -505,34 +408,46 @@
                 </button>
               </div>
             </div>
-            <div class="history-summary-bar">
+            <div class="history-summary-bar top-only">
               <div class="history-stats">
-                <span>Total Scan: <strong id="historyStatTotal">0</strong></span>
-                <span>Botol: <strong class="stat-pass" id="historyStatBottle">0</strong></span>
-                <span>Non-Botol: <strong class="stat-fail" id="historyStatNonBottle">0</strong></span>
-                <span>Error: <strong class="stat-wait" id="historyStatError">0</strong></span>
+                <span>Total <strong id="historyStatTotal">0</strong></span>
+                <span>Accept <strong class="stat-pass" id="historyStatAccept">0</strong></span>
+                <span>Reject <strong class="stat-fail" id="historyStatReject">0</strong></span>
+                <span>Tutup <strong class="stat-fail" id="historyStatCap">0</strong></span>
+                <span>Error <strong class="stat-wait" id="historyStatError">0</strong></span>
               </div>
-              <span class="mono history-sync-meta" id="historyLastSync">Menunggu sinkronisasi...</span>
+              <span class="mono history-sync-meta" id="historyLastSync">Sync...</span>
             </div>
             <div class="filter-bar">
               <div class="filter-controls">
                 <label class="filter-field" for="historySourceFilter">
                   <span>Sumber</span>
                   <select id="historySourceFilter" class="filter-select">
-                    <option value="all">Semua Sumber</option>
+                    <option value="all">Semua</option>
                     <option value="ESP32-CAM">ESP32-CAM</option>
                     <option value="Manual Check">Manual Check</option>
                     <option value="API / Lainnya">API / Lainnya</option>
                   </select>
                 </label>
 
-                <label class="filter-field" for="historyStatusFilter">
-                  <span>Status</span>
-                  <select id="historyStatusFilter" class="filter-select">
-                    <option value="all">Semua Status</option>
-                    <option value="success">Botol Plastik</option>
-                    <option value="failed">Bukan Botol</option>
+                <label class="filter-field" for="historyDecisionFilter">
+                  <span>Decision</span>
+                  <select id="historyDecisionFilter" class="filter-select">
+                    <option value="all">Semua</option>
+                    <option value="accept">Accept</option>
+                    <option value="reject">Reject</option>
                     <option value="error">Error JPEG</option>
+                  </select>
+                </label>
+
+                <label class="filter-field" for="historyReasonFilter">
+                  <span>Alasan</span>
+                  <select id="historyReasonFilter" class="filter-select">
+                    <option value="all">Semua</option>
+                    <option value="cap_detected">Tutup Terdeteksi</option>
+                    <option value="low_confidence_uncertain">Confidence &lt; 85%</option>
+                    <option value="multiple_bottles_detected">Multi-Botol</option>
+                    <option value="no_bottle_detected">Tidak Ada Botol</option>
                   </select>
                 </label>
               </div>
@@ -546,17 +461,15 @@
                     <th>Waktu</th>
                     <th>Sumber &amp; IP</th>
                     <th>Hasil</th>
+                    <th>Ukuran &amp; Tutup</th>
                     <th>Conf / Time</th>
-                    <th>Frame</th>
-                    <th>Diagnostik YOLO</th>
-                    <th>Snapshot</th>
+                    <th>Alasan &amp; Catatan</th>
+                    <th>Foto</th>
                   </tr>
                 </thead>
                 <tbody id="historyBody">
                   <tr>
-                    <td colspan="8" class="table-state-cell">
-                      Memuat riwayat deteksi dari server...
-                    </td>
+                    <td colspan="8" class="table-state-cell">Memuat riwayat...</td>
                   </tr>
                 </tbody>
               </table>
@@ -564,35 +477,35 @@
           </div>
         </section>
 
-        <!-- MENU 5: CHECK IP LAPTOP -->
+        <!-- MENU 4: IP LAPTOP -->
         <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Alamat IP Laptop &amp; Endpoint ESP32-CAM</h2>
+              <h2 class="panel-title">Endpoint ESP32-CAM (Port 8000)</h2>
               <div class="panel-actions">
                 <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
                 <button type="button" class="btn-secondary" id="networkCopyUrlBtn" disabled>
-                  Salin URL Upload
+                  Salin URL
                 </button>
                 <button type="button" class="btn-secondary" id="networkRefreshBtn">
-                  Deteksi Ulang IP
+                  Deteksi Ulang
                 </button>
               </div>
             </div>
             <div class="panel-body">
               <div id="networkStatusBanner" class="network-banner" role="status"></div>
-              <div class="network-grid">
-                <div class="metric-cell">
-                  <span class="metric-label">IPv4 Laptop Dipilih</span>
-                  <span class="metric-val" id="networkPrimaryIp">-</span>
+              <div class="network-strip">
+                <div class="strip-cell">
+                  <span class="strip-label">IPv4 Dipilih</span>
+                  <span class="strip-val" id="networkPrimaryIp">-</span>
                 </div>
-                <div class="metric-cell">
-                  <span class="metric-label">URL Upload ESP32-CAM</span>
-                  <span class="metric-val" id="networkUploadUrl">-</span>
+                <div class="strip-cell">
+                  <span class="strip-label">URL Upload</span>
+                  <span class="strip-val" id="networkUploadUrl">-</span>
                 </div>
-                <div class="metric-cell">
-                  <span class="metric-label">Port Server &amp; Hostname</span>
-                  <span class="metric-val" id="networkHostPort">-</span>
+                <div class="strip-cell">
+                  <span class="strip-label">Host &amp; Port</span>
+                  <span class="strip-val" id="networkHostPort">-</span>
                 </div>
               </div>
             </div>
@@ -600,32 +513,26 @@
 
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Konfigurasi untuk esp32cam.ino</h2>
+              <h2 class="panel-title">esp/esp32cam.ino</h2>
               <button type="button" class="btn-secondary" id="networkCopySnippetBtn" disabled>
-                Salin Baris serverName
+                Salin serverName
               </button>
             </div>
             <div class="panel-body">
-              <p class="network-note">
-                Jika IP laptop berubah dari <code>192.168.1.11</code>, salin baris di bawah ke file <code>esp/esp32cam.ino</code>. Pastikan laptop dan ESP32-CAM berada di jaringan Wi-Fi yang sama dan server dijalankan dengan <code>--host 0.0.0.0</code>.
-              </p>
               <div id="networkBrowserHostNote" class="network-banner"></div>
-              <pre class="json-box" id="networkSnippetBox">Mendeteksi konfigurasi jaringan...</pre>
+              <pre class="json-box" id="networkSnippetBox">Mendeteksi...</pre>
             </div>
           </div>
 
           <div class="panel">
             <div class="panel-head">
-              <h2 class="panel-title">Daftar IPv4 Terdeteksi di Laptop</h2>
-            </div>
-            <div class="history-summary-bar">
-              <span class="network-note">Jika ada beberapa adapter (misalnya Wi-Fi, Hotspot, atau virtual adapter), pilih IP jaringan yang terhubung ke ESP32-CAM.</span>
+              <h2 class="panel-title">Adapter IPv4 Laptop</h2>
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Alamat IPv4</th>
+                    <th>IPv4</th>
                     <th>Tipe</th>
                     <th>URL Upload</th>
                     <th>Aksi</th>
@@ -633,9 +540,7 @@
                 </thead>
                 <tbody id="networkTableBody">
                   <tr>
-                    <td colspan="4" class="table-state-cell">
-                      Mendeteksi daftar IP laptop dari server...
-                    </td>
+                    <td colspan="4" class="table-state-cell">Mendeteksi IP...</td>
                   </tr>
                 </tbody>
               </table>
@@ -657,37 +562,34 @@
       <div class="panel-body">
         <div class="modal-meta" id="snapshotModalMeta"></div>
         <div class="compare-grid">
-          <div class="panel">
-            <div class="panel-head">
-              <h3 class="panel-title">Foto Asli</h3>
-            </div>
-            <div class="panel-body">
-              <div class="viewport has-media" id="snapshotModalRawViewport">
-                <img id="snapshotModalRawImg" width="640" height="480" alt="Snapshot foto asli dari riwayat scan" />
-                <div id="snapshotModalRawEmpty" class="empty-state is-hidden">
-                  Snapshot foto asli tidak ditemukan di server.
-                </div>
+          <div>
+            <div class="viewport-label">Foto Asli</div>
+            <div class="viewport has-media" id="snapshotModalRawViewport">
+              <img id="snapshotModalRawImg" width="640" height="480" alt="Snapshot foto asli dari riwayat scan" />
+              <div id="snapshotModalRawEmpty" class="empty-state is-hidden">
+                Snapshot foto asli tidak ditemukan.
               </div>
             </div>
           </div>
-          <div class="panel">
-            <div class="panel-head">
-              <h3 class="panel-title">Hasil Bounding Box</h3>
-            </div>
-            <div class="panel-body">
-              <div class="viewport has-media" id="snapshotModalResultViewport">
-                <img id="snapshotModalResultImg" width="640" height="480" alt="Snapshot hasil bounding box dari riwayat scan" />
-                <div id="snapshotModalResultEmpty" class="empty-state is-hidden">
-                  Snapshot hasil bounding box tidak ditemukan di server.
-                </div>
+          <div>
+            <div class="viewport-label">Bounding Box</div>
+            <div class="viewport has-media" id="snapshotModalResultViewport">
+              <img id="snapshotModalResultImg" width="640" height="480" alt="Snapshot hasil bounding box dari riwayat scan" />
+              <div id="snapshotModalResultEmpty" class="empty-state is-hidden">
+                Snapshot hasil tidak ditemukan.
               </div>
             </div>
           </div>
+        </div>
+        <div class="bbox-legend" aria-label="Legenda warna bounding box">
+          <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+          <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
+          <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js"></script>
+  <script type="module" src="/static/js/main.js?v=20261207d"></script>
 </body>
 </html>

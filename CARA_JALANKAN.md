@@ -8,8 +8,14 @@ Daftar perintah siap pakai untuk menyalakan backend FastAPI + halaman Web Dashbo
 
 > **Catatan:** Jalankan perintah dari folder root proyek (`pbl-aiengine`). Server FastAPI akan langsung melayani API (`POST /upload`) sekaligus halaman web (`GET /`).
 
-### Opsi A — Mode Normal (Paling Stabil untuk Demo / UTS)
-Langsung jalankan tanpa perlu aktivasi `.venv` secara manual:
+### Opsi A - Mode Normal (Paling Stabil untuk Demo / UTS)
+Server sudah dikunci di port `8000` (`SERVER_PORT = 8000`). Jalankan langsung dengan Python `.venv` atau `uvicorn`:
+
+```powershell
+.\.venv\Scripts\python.exe server.py
+```
+
+Atau menggunakan `uvicorn`:
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000
@@ -21,14 +27,14 @@ Atau jika `.venv` di terminal PyCharm sudah aktif (ada tulisan `(.venv)` di kiri
 uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-### Opsi B — Mode Development (Auto-Reload saat Edit Kode)
+### Opsi B - Mode Development (Auto-Reload saat Edit Kode)
 Mirip `php artisan serve`, server otomatis restart kalau Anda mengubah `server.py`:
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Opsi C — Jika Hanya Tes Lokal di Laptop (Tanpa ESP32-CAM)
+### Opsi C - Jika Hanya Tes Lokal di Laptop (Tanpa ESP32-CAM)
 ```powershell
 .\.venv\Scripts\uvicorn.exe server:app --port 8000
 ```
@@ -101,9 +107,9 @@ python3 -m venv .venv
 
 ## 6. Troubleshooting Singkat
 
-- **Port `8000` sudah dipakai aplikasi lain:** Ganti angkanya, misalnya `--port 8001` (lalu buka `http://127.0.0.1:8001`).
+- **Port `8000` sudah dipakai aplikasi lain:** Karena port server dikunci di `8000` agar sesuai dengan ESP32-CAM, cek dan hentikan proses yang memakai port `8000` melalui PowerShell (`netstat -ano | findstr :8000`, lalu `taskkill /PID <PID> /F`).
 - **Dashboard error `Koneksi Terputus`:** Pastikan Anda membuka `http://127.0.0.1:8000`, **bukan** lewat *Open in Browser* PyCharm (`localhost:63342`) atau membuka file `.html` langsung (`file://`).
-- **ESP32-CAM tidak bisa terhubung ke laptop:** Pastikan memakai `--host 0.0.0.0` dan izinkan Python/port `8000` pada Windows Firewall.
+- **ESP32-CAM tidak bisa terhubung ke laptop:** Pastikan memakai `--host 0.0.0.0` (atau jalankan `python server.py`) dan izinkan Python/port `8000` pada Windows Firewall.
 - **Jika muncul error `uvicorn` tidak ditemukan:** Pasang ulang di `.venv`:
   ```powershell
   .\.venv\Scripts\pip.exe install -r requirements.txt
