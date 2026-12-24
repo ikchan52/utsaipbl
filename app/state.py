@@ -26,6 +26,7 @@ class EspConnectionState:
     ip: str | None = None
     last_seen: str | None = None
     last_seen_short: str | None = None
+    last_seen_ts: float | None = None
     request_count: int = 0
     pending_command: str | None = None
     command_requested_at: str | None = None

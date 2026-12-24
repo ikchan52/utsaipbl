@@ -3,9 +3,11 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 
+from app.events import publish_event
 from app.services.logging_store import (
     append_log_record,
     build_history_csv,
+    delete_scan_from_history,
     load_all_scan_records,
     snapshot_paths,
 )
@@ -25,7 +27,17 @@ async def clear_history():
                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             }
         )
+    publish_event("status")
     return {"status": "cleared"}
+
+
+@router.delete("/{scan_id}")
+async def delete_history_item(scan_id: int):
+    removed = delete_scan_from_history(scan_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail=f"Riwayat scan #{scan_id} tidak ditemukan.")
+    publish_event("status")
+    return {"status": "deleted", "scan_id": scan_id}
 
 
 @router.get("/export")

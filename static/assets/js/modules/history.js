@@ -187,12 +187,17 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       const queueBtnHtml = isExported
         ? `<button type="button" class="btn btn-exported btn-sm btn-action" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">${queueBtnMarkup("exported")}</button>`
         : `<button type="button" class="btn btn-outline btn-sm btn-action" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${queueBtnMarkup(isQueued ? qStatus : null)}</button>`;
+      const deleteBtnHtml = `<button type="button" class="btn btn-error btn-outline btn-sm btn-square" data-delete-scan="${sid}" title="Hapus scan #${sid}" aria-label="Hapus scan #${sid}"><span class="ms-icon ms-icon-sm" aria-hidden="true">delete</span></button>`;
       const actionHtml = item.has_snapshot
         ? `<div class="row-actions">
              <button type="button" class="btn btn-outline btn-sm btn-action" data-scan-id="${sid}">${renderIconLabel("visibility", "Detail")}</button>
              ${queueBtnHtml}
+             ${deleteBtnHtml}
            </div>`
-        : `<button type="button" class="btn btn-ghost btn-sm btn-action" disabled>${renderIconLabel("hide_image", "Tidak Ada")}</button>`;
+        : `<div class="row-actions">
+             <button type="button" class="btn btn-ghost btn-sm btn-action" disabled>${renderIconLabel("hide_image", "Tidak Ada")}</button>
+             ${deleteBtnHtml}
+           </div>`;
 
       return `
         <tr>
@@ -406,7 +411,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       lastSyncEl.textContent = "Gagal menghapus riwayat";
       clearBtn.disabled = false;
     } finally {
-      clearBtn.textContent = "Hapus Riwayat";
+      clearBtn.textContent = "Hapus Semua";
     }
   }
 
@@ -450,7 +455,39 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
   }
 
+  async function deleteSingleScan(scanId, btn) {
+    if (!window.confirm(`Hapus riwayat scan #${scanId}?`)) return;
+    btn.disabled = true;
+    if (lastSyncEl) lastSyncEl.textContent = "";
+    try {
+      const res = await fetch(`/api/history/${Number(scanId)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      if (activeModalScanId === scanId) {
+        closeSnapshotModal();
+      }
+      if (onRefreshRequested) {
+        await onRefreshRequested();
+      }
+    } catch (err) {
+      if (lastSyncEl) {
+        lastSyncEl.textContent = `Gagal menghapus #${scanId}: ${err.message}`;
+      }
+      btn.disabled = false;
+    }
+  }
+
   historyBodyEl.addEventListener("click", (e) => {
+    const delBtn = e.target.closest("button[data-delete-scan]");
+    if (delBtn && !delBtn.disabled) {
+      const scanId = Number(delBtn.dataset.deleteScan);
+      if (!Number.isNaN(scanId)) {
+        deleteSingleScan(scanId, delBtn);
+      }
+      return;
+    }
     const queueBtn = e.target.closest("button[data-queue-add]");
     if (queueBtn && !queueBtn.disabled) {
       const scanId = Number(queueBtn.dataset.queueAdd);

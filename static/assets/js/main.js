@@ -1,7 +1,7 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224y";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
-import { initHistoryModule } from "./modules/history.js?v=20261224s";
+import { initHistoryModule } from "./modules/history.js?v=20261224aa";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
@@ -218,4 +218,41 @@ applySidebarCollapseUi(document.documentElement.getAttribute("data-sidebar") ===
 fetchStatus();
 queueModule.fetchQueue();
 networkModule.fetchNetworkInfo();
-setInterval(fetchStatus, 1500);
+
+let sseRefreshTimer = null;
+function scheduleStatusRefresh() {
+  if (sseRefreshTimer !== null) return;
+  sseRefreshTimer = setTimeout(() => {
+    sseRefreshTimer = null;
+    fetchStatus();
+  }, 80);
+}
+
+function connectEvents() {
+  if (typeof window.EventSource !== "function") {
+    setInterval(fetchStatus, 5000);
+    return;
+  }
+  const source = new EventSource("/api/events");
+  source.addEventListener("message", (event) => {
+    try {
+      const msg = JSON.parse(event.data || "{}");
+      if (msg.type === "connected" || msg.type === "status") {
+        scheduleStatusRefresh();
+      } else if (msg.type === "queue") {
+        scheduleStatusRefresh();
+        queueModule.fetchQueue();
+      }
+    } catch (_err) {
+      scheduleStatusRefresh();
+    }
+  });
+  source.addEventListener("error", () => {
+    // EventSource otomatis reconnect; cukup tandai jika server benar-benar offline
+    if (source.readyState === EventSource.CLOSED) {
+      setHeaderSync("Status", "Koneksi terputus", true);
+    }
+  });
+}
+
+connectEvents();

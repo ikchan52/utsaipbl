@@ -1,7 +1,9 @@
+import asyncio
 from datetime import datetime
+import time
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from app.config import (
     CONF_ACCEPT_MIN,
@@ -16,6 +18,7 @@ from app.config import (
     RVM_ENV,
     UPLOAD_PATH,
 )
+from app.events import is_esp_online, publish_event, subscribe, unsubscribe
 from app.services.queue_store import queue_pending_count
 from app.state import state, state_lock
 
@@ -61,6 +64,7 @@ async def get_status():
             None,
         )
         esp_error_count = sum(1 for item in esp_scans if item.get("decision") == "error")
+        esp_is_online = is_esp_online()
 
         return {
             "env": RVM_ENV,
@@ -108,7 +112,8 @@ async def get_status():
                 "size_counts": dict(state.stats.size_counts),
             },
             "esp": {
-                "established": state.esp.established,
+                "established": esp_is_online,
+                "ever_connected": state.esp.established,
                 "name": state.esp.name,
                 "ip": state.esp.ip,
                 "last_seen": state.esp.last_seen,
@@ -133,12 +138,43 @@ async def get_status():
         }
 
 
+@router.get("/api/events")
+async def stream_events(request: Request):
+    loop = asyncio.get_running_loop()
+    event_queue = subscribe(loop)
+
+    async def event_generator():
+        try:
+            yield 'data: {"type":"connected"}\n\n'
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    payload = await asyncio.wait_for(event_queue.get(), timeout=25.0)
+                    yield f"data: {payload}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            unsubscribe(event_queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.post("/api/esp/trigger")
 async def trigger_esp_capture():
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with state_lock:
         state.esp.pending_command = "CAPTURE"
         state.esp.command_requested_at = now_str
+    publish_event("status")
     return {"ok": True, "command": "CAPTURE", "requested_at": now_str}
 
 
@@ -153,17 +189,22 @@ async def poll_esp_command(request: Request):
     ).strip()[:64] or "ESP32-CAM"
 
     with state_lock:
+        was_online = is_esp_online()
         state.esp.established = True
         state.esp.name = device_name
         if client_ip != "-":
             state.esp.ip = client_ip
         state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
         state.esp.last_seen_short = now.strftime("%H:%M:%S")
+        state.esp.last_seen_ts = time.time()
 
         cmd = state.esp.pending_command or "NONE"
         state.esp.pending_command = None
         if cmd != "NONE":
             state.esp.command_requested_at = None
+
+    if not was_online or cmd != "NONE":
+        publish_event("status")
 
     return {"command": cmd}
 

@@ -1,4 +1,5 @@
 from datetime import datetime
+import time
 
 import cv2
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -6,6 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 import numpy as np
 from pydantic import BaseModel
 
+from app.events import publish_event
 from app.services.inference import run_inference
 from app.services.logging_store import record_error_scan
 from app.state import state, state_lock
@@ -68,6 +70,7 @@ def _record_esp_connection(esp_name: str, client_ip: str) -> None:
         state.esp.ip = client_ip
         state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
         state.esp.last_seen_short = now.strftime("%H:%M:%S")
+        state.esp.last_seen_ts = time.time()
         state.esp.request_count += 1
 
 
@@ -80,17 +83,20 @@ async def receive_image(request: Request, response: Response):
     body = await request.body()
     if not body:
         record_error_scan(source, client_ip, 0, "Payload gambar kosong")
+        publish_event("status")
         raise HTTPException(status_code=400, detail="Payload gambar kosong.")
 
     np_buffer = np.frombuffer(body, dtype=np.uint8)
     image = cv2.imdecode(np_buffer, cv2.IMREAD_COLOR)
     if image is None:
         record_error_scan(source, client_ip, len(body), "Payload bukan gambar JPEG valid")
+        publish_event("status")
         raise HTTPException(status_code=400, detail="Payload bukan gambar valid.")
 
     payload, scan_id, inference_ms = await run_in_threadpool(
         run_inference, body, image, source, client_ip
     )
+    publish_event("status")
     response.headers["X-Scan-Id"] = str(scan_id)
     response.headers["X-Inference-Ms"] = f"{inference_ms:.2f}"
     return UploadResponse(**payload)

@@ -1,4 +1,6 @@
+import asyncio
 from contextlib import asynccontextmanager
+import logging
 import mimetypes
 
 from fastapi import FastAPI
@@ -14,9 +16,23 @@ from app.config import (
     STATIC_DIR,
     enforce_locked_port,
 )
+from app.events import esp_presence_watcher
 from app.routers import dashboard, history, network, queue, upload
 from app.services.inference import warmup_model
 from app.services.logging_store import restore_state_from_log
+
+
+class QuietPollingLogFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if '"GET /api/esp/command ' in msg and ' 200' in msg:
+            return False
+        if '"GET /api/status ' in msg and ' 200' in msg:
+            return False
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(QuietPollingLogFilter())
 
 
 @asynccontextmanager
@@ -24,8 +40,16 @@ async def lifespan(_app: FastAPI):
     enforce_locked_port()
     restore_state_from_log()
     warmup_model()
+    watcher_task = asyncio.create_task(esp_presence_watcher())
     print(f"[SERVER] Running in '{RVM_ENV}' mode (docs={'on' if ENABLE_DOCS else 'off'}, static='{STATIC_CACHE_CONTROL}')")
-    yield
+    try:
+        yield
+    finally:
+        watcher_task.cancel()
+        try:
+            await watcher_task
+        except asyncio.CancelledError:
+            pass
 
 
 class ModeAwareStaticFiles(StaticFiles):

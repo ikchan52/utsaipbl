@@ -111,6 +111,20 @@ def restore_state_from_log() -> None:
                 latest_valid = None
                 continue
 
+            if entry.get("event") == "delete":
+                target_id = int(entry.get("scan_id") or 0)
+                if target_id > 0:
+                    restored_history = deque(
+                        it for it in restored_history if int(it.get("scan_id") or 0) != target_id
+                    )
+                    restored_stats = ScanStats()
+                    latest_valid = None
+                    for it in reversed(restored_history):
+                        accumulate_stats(restored_stats, it)
+                        if it["decision"] in ("accept", "reject"):
+                            latest_valid = it
+                continue
+
             scan_id = int(entry.get("scan_id") or 0)
             if scan_id > max_scan_id:
                 max_scan_id = scan_id
@@ -143,6 +157,63 @@ def restore_state_from_log() -> None:
             state.confidence = latest_valid["confidence"]
             state.inference_ms = latest_valid["inference_ms"]
             state.note = latest_valid["note"]
+
+
+def delete_scan_from_history(scan_id: int) -> bool:
+    with state_lock:
+        before_len = len(state.history)
+        remaining = deque(it for it in state.history if int(it.get("scan_id") or 0) != scan_id)
+        if len(remaining) == before_len:
+            return False
+
+        state.history = remaining
+        rebuilt_stats = ScanStats()
+        latest_valid = None
+        for it in reversed(state.history):
+            accumulate_stats(rebuilt_stats, it)
+            if it.get("decision") in ("accept", "reject"):
+                latest_valid = it
+        state.stats = rebuilt_stats
+
+        if latest_valid is not None:
+            state.last_updated = latest_valid["timestamp"]
+            state.last_updated_utc = latest_valid["timestamp_utc"]
+            state.status = latest_valid["decision"]
+            state.decision = latest_valid["decision"]
+            state.action = latest_valid["action"]
+            state.bottle_detected = latest_valid["bottle_detected"]
+            state.bottle_count = latest_valid["bottle_count"]
+            state.bottle_size = latest_valid["bottle_size"]
+            state.has_cap = latest_valid["has_cap"]
+            state.detection_type = latest_valid["detection_type"]
+            state.reject_reason = latest_valid["reject_reason"]
+            state.confidence = latest_valid["confidence"]
+            state.inference_ms = latest_valid["inference_ms"]
+            state.note = latest_valid["note"]
+        else:
+            state.last_updated = None
+            state.last_updated_utc = None
+            state.status = "waiting"
+            state.decision = "waiting"
+            state.action = None
+            state.bottle_detected = False
+            state.bottle_count = 0
+            state.bottle_size = None
+            state.has_cap = False
+            state.detection_type = "none"
+            state.reject_reason = None
+            state.confidence = 0.0
+            state.inference_ms = 0.0
+            state.note = "Belum ada scan pada sesi ini."
+
+        append_log_record(
+            {
+                "event": "delete",
+                "scan_id": scan_id,
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
+    return True
 
 
 def record_error_scan(source: str, client_ip: str, size_bytes: int, note: str) -> None:
