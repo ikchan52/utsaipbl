@@ -31,6 +31,7 @@ Menerima 1 frame gambar botol, menjalankan inferensi model **YOLOv8n 6-kelas** (
 - **Body:** Binary gambar mentah (`JPEG`, `PNG`, atau `WEBP`) — bukan multipart form
 - **Headers:**
   - `Content-Type: image/jpeg` *(wajib)*
+  - `X-API-Key: <RVM_API_KEY>` *(wajib jika `RVM_API_KEY` diisi di `.env`; jika kosong = nonaktif)*
   - `X-Device-Name: ESP32-CAM-RVM` *(opsional, agar nama device tampil rapi di dashboard)*
 
 ### Response Headers Tambahan (saat `200 OK`)
@@ -178,6 +179,14 @@ Terjadi jika body kosong atau bukan file gambar valid:
 }
 ```
 
+### H. Error Autentikasi (`401 Unauthorized`)
+Terjadi jika `RVM_API_KEY` diisi di `.env`, namun request tidak mengirim header `X-API-Key` yang cocok:
+```json
+{
+  "detail": "API key tidak valid atau belum dikirim (header X-API-Key)."
+}
+```
+
 ---
 
 ## 4. Endpoint Pendukung (Remote Trigger / Photobooth)
@@ -185,7 +194,7 @@ Terjadi jika body kosong atau bukan file gambar valid:
 ### `GET /api/esp/command`
 Dipanggil berkala oleh ESP32-CAM (tiap `2000 ms`) untuk mengecek apakah ada perintah jepret dari tombol **Live ESP Cam** di dashboard web.
 
-- **Headers opsional:** `X-Device-Name: ESP32-CAM-RVM`
+- **Headers opsional:** `X-Device-Name: ESP32-CAM-RVM`, `X-API-Key: <RVM_API_KEY>` *(wajib jika `RVM_API_KEY` aktif)*
 - **Response (`200 OK`):**
   ```json
   { "command": "NONE" }

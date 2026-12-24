@@ -5,15 +5,18 @@ import {
   showImageElement,
 } from "../core/utils.js?v=20261223b";
 
-export function initManualCheck({ onUploadSuccess }) {
+export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQueue } = {}) {
   let selectedFile = null;
   let localPreviewUrl = null;
+  let lastScanId = null;
+  const queueStatusMap = new Map();
 
   const fileInput = document.getElementById("manualFileInput");
   const dropzone = document.getElementById("dropzone");
   const dropzoneTitle = document.getElementById("dropzoneTitle");
   const runBtn = document.getElementById("manualRunBtn");
   const resetBtn = document.getElementById("manualResetBtn");
+  const queueBtn = document.getElementById("manualQueueBtn");
   const feedbackEl = document.getElementById("manualUploadFeedback");
   const previewImg = document.getElementById("manualLocalPreview");
   const previewEmpty = document.getElementById("manualLocalPlaceholder");
@@ -45,8 +48,33 @@ export function initManualCheck({ onUploadSuccess }) {
     showImageElement(previewImg, previewEmpty, previewViewport, localPreviewUrl);
   }
 
+  function renderQueueBtn() {
+    if (!queueBtn) return;
+    if (!lastScanId) {
+      queueBtn.hidden = true;
+      return;
+    }
+    queueBtn.hidden = false;
+    const status = queueStatusMap.get(lastScanId) || null;
+    if (status === "exported") {
+      queueBtn.classList.remove("btn-outline");
+      queueBtn.classList.add("btn-exported");
+      queueBtn.disabled = true;
+      queueBtn.innerHTML = `<span class="ms-icon ms-icon-sm" aria-hidden="true">check_circle</span><span>Sudah Diekspor</span>`;
+      return;
+    }
+    const isQueued = status === "pending" || status === "skipped";
+    queueBtn.classList.remove("btn-exported");
+    queueBtn.classList.add("btn-outline");
+    queueBtn.disabled = false;
+    queueBtn.innerHTML = isQueued
+      ? `<span class="ms-icon ms-icon-sm" aria-hidden="true">remove_circle</span><span>Batal Antre</span>`
+      : `<span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span><span>Antrean</span>`;
+  }
+
   function reset() {
     selectedFile = null;
+    lastScanId = null;
     fileInput.value = "";
     if (localPreviewUrl) {
       URL.revokeObjectURL(localPreviewUrl);
@@ -59,6 +87,7 @@ export function initManualCheck({ onUploadSuccess }) {
     document.getElementById("manualResultImg").removeAttribute("src");
     hideImageElement(previewImg, previewEmpty, previewViewport);
     setFeedback("");
+    renderQueueBtn();
 
     resultSection.classList.remove("active");
     uploadSection.classList.add("active");
@@ -93,6 +122,8 @@ export function initManualCheck({ onUploadSuccess }) {
 
       const scanIdHeader = res.headers.get("X-Scan-Id");
       const scanId = scanIdHeader ? Number(scanIdHeader) : null;
+      lastScanId = scanId;
+      renderQueueBtn();
       const inferenceMs = Number(res.headers.get("X-Inference-Ms") || 0);
 
       if (onUploadSuccess) {
@@ -177,4 +208,38 @@ export function initManualCheck({ onUploadSuccess }) {
 
   runBtn.addEventListener("click", runCheck);
   resetBtn.addEventListener("click", reset);
+
+  if (queueBtn) {
+    queueBtn.addEventListener("click", async () => {
+      if (!lastScanId) return;
+      const curStatus = queueStatusMap.get(lastScanId) || null;
+      if (curStatus === "exported") return;
+      const isQueued = curStatus === "pending" || curStatus === "skipped";
+      queueBtn.disabled = true;
+      if (isQueued && onRemoveFromQueue) {
+        queueBtn.innerHTML = `<span class="ms-icon ms-icon-sm" aria-hidden="true">hourglass_top</span><span>Menghapus...</span>`;
+        const ok = await onRemoveFromQueue(lastScanId);
+        if (ok) queueStatusMap.delete(lastScanId);
+      } else if (onAddToQueue) {
+        queueBtn.innerHTML = `<span class="ms-icon ms-icon-sm" aria-hidden="true">hourglass_top</span><span>Menambah...</span>`;
+        const ok = await onAddToQueue(lastScanId);
+        if (ok) queueStatusMap.set(lastScanId, "pending");
+      }
+      renderQueueBtn();
+    });
+  }
+
+  function syncQueueStatus(items = []) {
+    queueStatusMap.clear();
+    items.forEach((it) => {
+      if (it && typeof it === "object") {
+        queueStatusMap.set(Number(it.scan_id), it.status || "pending");
+      } else {
+        queueStatusMap.set(Number(it), "pending");
+      }
+    });
+    renderQueueBtn();
+  }
+
+  return { syncQueueStatus };
 }

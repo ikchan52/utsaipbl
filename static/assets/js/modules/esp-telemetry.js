@@ -335,9 +335,14 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     const espNameVal = document.getElementById("espNameVal");
     const espIpVal = document.getElementById("espIpVal");
     const espLastSeen = document.getElementById("espLastSeen");
+    const espRssiCard = document.getElementById("espRssiCard");
+    const espRssiVal = document.getElementById("espRssiVal");
+    const espRssiLabel = document.getElementById("espRssiLabel");
 
     espOnline = Boolean(esp.established);
     espCard.className = "kpi-cell";
+    if (espRssiCard) espRssiCard.className = "kpi-cell";
+
     if (espOnline) {
       espCard.classList.add("pass");
       espConnText.textContent = "Terhubung";
@@ -346,12 +351,33 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
       espLastSeen.textContent = esp.last_seen_short
         ? `Aktif ${esp.last_seen_short}`
         : "Siap menerima perintah";
+
+      if (typeof esp.rssi === "number") {
+        const rssi = esp.rssi;
+        let quality = "Lemah";
+        let cls = "fail";
+        if (rssi >= -60) {
+          quality = "Kuat";
+          cls = "pass";
+        } else if (rssi >= -75) {
+          quality = "Sedang";
+          cls = "wait";
+        }
+        if (espRssiCard) espRssiCard.classList.add(cls);
+        if (espRssiVal) espRssiVal.textContent = `${rssi} dBm`;
+        if (espRssiLabel) espRssiLabel.textContent = quality;
+      } else {
+        if (espRssiVal) espRssiVal.textContent = "-";
+        if (espRssiLabel) espRssiLabel.textContent = "Belum dilaporkan";
+      }
     } else {
       espCard.classList.add("wait");
       espConnText.textContent = "Offline";
       espNameVal.textContent = "-";
       espIpVal.textContent = "-";
       espLastSeen.textContent = "Menunggu koneksi";
+      if (espRssiVal) espRssiVal.textContent = "-";
+      if (espRssiLabel) espRssiLabel.textContent = "-";
     }
 
     renderReadiness();

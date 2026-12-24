@@ -8,6 +8,7 @@ import numpy as np
 from pydantic import BaseModel
 
 from app.events import publish_event
+from app.security import verify_api_key
 from app.services.inference import run_inference
 from app.services.logging_store import record_error_scan
 from app.state import state, state_lock
@@ -62,7 +63,18 @@ def _extract_esp_name(request: Request) -> str:
     return "ESP32-CAM"
 
 
-def _record_esp_connection(esp_name: str, client_ip: str) -> None:
+def _parse_esp_rssi(request: Request) -> int | None:
+    raw = (request.headers.get("x-esp-rssi") or "").strip()
+    if not raw:
+        return None
+    try:
+        val = int(raw)
+        return val if -120 <= val <= 0 else None
+    except ValueError:
+        return None
+
+
+def _record_esp_connection(esp_name: str, client_ip: str, rssi: int | None = None) -> None:
     now = datetime.now()
     with state_lock:
         state.esp.established = True
@@ -71,14 +83,17 @@ def _record_esp_connection(esp_name: str, client_ip: str) -> None:
         state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
         state.esp.last_seen_short = now.strftime("%H:%M:%S")
         state.esp.last_seen_ts = time.time()
+        if rssi is not None:
+            state.esp.rssi = rssi
         state.esp.request_count += 1
 
 
 @router.post("/upload", response_model=UploadResponse)
 async def receive_image(request: Request, response: Response):
+    verify_api_key(request, allow_local_manual=True)
     source, client_ip = _detect_source(request)
     if source == "ESP32-CAM":
-        _record_esp_connection(_extract_esp_name(request), client_ip)
+        _record_esp_connection(_extract_esp_name(request), client_ip, _parse_esp_rssi(request))
 
     body = await request.body()
     if not body:

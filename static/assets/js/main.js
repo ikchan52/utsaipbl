@@ -1,15 +1,19 @@
-import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224y";
-import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224ac";
+import { initManualCheck } from "./modules/manual-check.js?v=20261224ac";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
-import { initHistoryModule } from "./modules/history.js?v=20261224aa";
+import { initHistoryModule } from "./modules/history.js?v=20261224ac";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
+import { initStatsModule } from "./modules/stats.js?v=20261224ac";
+import { initSettingsModule } from "./modules/settings.js?v=20261224ac";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
   manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
   history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
+  stats: { navId: "navStats", viewId: "viewStats", title: "Statistik" },
   queue: { navId: "navQueue", viewId: "viewQueue", title: "Antrean Anotasi" },
   network: { navId: "navNetwork", viewId: "viewNetwork", title: "IP Laptop" },
+  settings: { navId: "navSettings", viewId: "viewSettings", title: "Pengaturan" },
 };
 
 const appState = {
@@ -104,7 +108,12 @@ function setMobileNavOpen(open) {
 }
 
 const networkModule = initNetworkModule();
+const statsModule = initStatsModule();
+const settingsModule = initSettingsModule({
+  onSettingsChanged: fetchStatus,
+});
 let queueModule = null;
+let manualCheckModule = null;
 const historyModule = initHistoryModule({
   onRefreshRequested: fetchStatus,
   onAddToQueue: (scanId) => queueModule && queueModule.addToQueue(scanId),
@@ -113,14 +122,19 @@ const historyModule = initHistoryModule({
 queueModule = initQueueModule({
   onOpenSnapshot: (scanId, triggerEl) => historyModule.openSnapshotModal(scanId, triggerEl),
   onQueueChanged: fetchStatus,
-  onQueueSynced: (items) => historyModule.syncQueueStatus(items),
+  onQueueSynced: (items) => {
+    historyModule.syncQueueStatus(items);
+    if (manualCheckModule) manualCheckModule.syncQueueStatus(items);
+  },
 });
 const espTelemetryModule = initEspTelemetryModule({
   onOpenSnapshot: (scanId, triggerEl) => historyModule.openSnapshotModal(scanId, triggerEl),
 });
 
-initManualCheck({
+manualCheckModule = initManualCheck({
   onUploadSuccess: fetchStatus,
+  onAddToQueue: (scanId) => queueModule && queueModule.addToQueue(scanId),
+  onRemoveFromQueue: (scanId) => queueModule && queueModule.removeFromQueue(scanId),
 });
 
 function renderStatus(data) {
@@ -134,6 +148,7 @@ function renderStatus(data) {
 
   espTelemetryModule.render(data);
   historyModule.updatePanel(data);
+  statsModule.render(data);
   queueModule.updateBadgeFromStatus(data.queue_pending_count);
 }
 
@@ -183,6 +198,8 @@ function switchMenu(menu) {
     networkModule.fetchNetworkInfo();
   } else if (target === "queue") {
     queueModule.fetchQueue();
+  } else if (target === "settings") {
+    settingsModule.fetchSettings();
   }
 }
 

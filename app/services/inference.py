@@ -7,11 +7,7 @@ from ultralytics import YOLO
 
 from app.config import (
     CAP_CLASS,
-    CONF_ACCEPT_MIN,
-    CONF_CAP_MIN,
-    CONF_GREEN_MIN,
     CONF_RAW,
-    CONF_SIZE_MIN,
     GREEN_CLASS,
     IOU_SAME_BOTTLE_THRESHOLD,
     IS_DEV,
@@ -20,6 +16,7 @@ from app.config import (
     SIZE_CLASSES,
     UPLOAD_PATH,
 )
+from app.services.ai_settings import load_ai_settings
 from app.services.logging_store import append_log_record, snapshot_paths
 from app.services.queue_store import (
     build_yolo_boxes,
@@ -82,7 +79,15 @@ def _deduplicate_boxes(boxes: list[dict], iou_thresh: float) -> list[dict]:
     return kept
 
 
-def _extract_detections(results) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
+def _extract_detections(
+    results,
+    thresholds: dict,
+) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
+    conf_raw = float(thresholds["conf_raw"])
+    conf_cap_min = float(thresholds["conf_cap_min"])
+    conf_green_min = float(thresholds["conf_green_min"])
+    conf_size_min = float(thresholds["conf_size_min"])
+
     cap_candidates: list[dict] = []
     green_candidates: list[dict] = []
     size_candidates: list[dict] = []
@@ -105,13 +110,13 @@ def _extract_detections(results) -> tuple[list[dict], list[dict], list[dict], li
                 "xyxy": xyxy,
                 "xywhn": xywhn,
             }
-            if conf >= CONF_RAW:
+            if conf >= conf_raw:
                 raw_candidates.append(item)
-            if label == CAP_CLASS and conf >= CONF_CAP_MIN:
+            if label == CAP_CLASS and conf >= conf_cap_min:
                 cap_candidates.append(item)
-            elif label == GREEN_CLASS and conf >= CONF_GREEN_MIN:
+            elif label == GREEN_CLASS and conf >= conf_green_min:
                 green_candidates.append(item)
-            elif label in SIZE_CLASSES and conf >= CONF_SIZE_MIN:
+            elif label in SIZE_CLASSES and conf >= conf_size_min:
                 size_candidates.append(item)
 
     cap_boxes = _deduplicate_boxes(cap_candidates, IOU_SAME_BOTTLE_THRESHOLD)
@@ -127,6 +132,7 @@ def _build_diagnostic_note(
     bottle_count: int,
     confidence: float,
     raw_candidates: list[dict],
+    accept_min: float = 0.85,
 ) -> str:
     if decision == "accept":
         return (
@@ -146,7 +152,7 @@ def _build_diagnostic_note(
     if reject_reason == "low_confidence_uncertain":
         return (
             f"REJECT (low_confidence_uncertain): Ukuran {bottle_size} "
-            f"{confidence * 100:.1f}% < 85.0%"
+            f"{confidence * 100:.1f}% < {accept_min * 100:.1f}%"
         )
     if raw_candidates:
         top_raw = max(raw_candidates, key=lambda item: item["conf"])
@@ -163,6 +169,7 @@ def evaluasi_keputusan_rvm(
     size_boxes: list[dict],
     raw_candidates: list[dict],
     timestamp_utc: str,
+    accept_min: float = 0.85,
 ) -> dict:
     bottle_count = max(len(size_boxes), len(cap_boxes), len(green_boxes))
     has_cap = len(cap_boxes) > 0
@@ -209,7 +216,7 @@ def evaluasi_keputusan_rvm(
         bottle_size = top_size["label"]
         detection_type = "best.pt"
         confidence = round(top_size["conf"], 4)
-        if top_size["conf"] >= CONF_ACCEPT_MIN:
+        if top_size["conf"] >= accept_min:
             decision = "accept"
             action = "open_gate"
             reject_reason = None
@@ -225,6 +232,7 @@ def evaluasi_keputusan_rvm(
         bottle_count=bottle_count,
         confidence=confidence,
         raw_candidates=raw_candidates,
+        accept_min=accept_min,
     )
 
     return {
@@ -288,13 +296,14 @@ def _draw_annotations(
     size_boxes: list[dict],
     cap_boxes: list[dict],
     green_boxes: list[dict],
+    accept_min: float = 0.85,
 ) -> np.ndarray:
     canvas = image.copy()
 
     for box in size_boxes:
-        is_accept = box["conf"] >= CONF_ACCEPT_MIN
+        is_accept = box["conf"] >= accept_min
         color = (74, 163, 22) if is_accept else (6, 119, 217)
-        suffix = "" if is_accept else " (<85%)"
+        suffix = "" if is_accept else f" (<{int(round(accept_min * 100))}%)"
         _draw_labeled_box(
             canvas,
             box["xyxy"],
@@ -336,13 +345,16 @@ def run_inference(
             f"\n[SERVER] Foto diterima dari {source} ({client_ip}, {resolution}, {size_kb} KB). Memproses best.pt..."
         )
     model = get_model()
+    thresholds = load_ai_settings()
+    conf_raw = float(thresholds["conf_raw"])
+    accept_min = float(thresholds["conf_accept_min"])
 
     with inference_lock:
         t0 = time.perf_counter()
-        results = model.predict(image, conf=CONF_RAW, verbose=False)
+        results = model.predict(image, conf=conf_raw, verbose=False)
         inference_ms = (time.perf_counter() - t0) * 1000.0
 
-    cap_boxes, green_boxes, size_boxes, raw_candidates = _extract_detections(results)
+    cap_boxes, green_boxes, size_boxes, raw_candidates = _extract_detections(results, thresholds)
 
     now_local = datetime.now()
     timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -355,6 +367,7 @@ def run_inference(
         size_boxes=size_boxes,
         raw_candidates=raw_candidates,
         timestamp_utc=timestamp_utc,
+        accept_min=accept_min,
     )
 
     annotated_image = _draw_annotations(
@@ -362,6 +375,7 @@ def run_inference(
         size_boxes=size_boxes,
         cap_boxes=cap_boxes,
         green_boxes=green_boxes,
+        accept_min=accept_min,
     )
     encoded_ok, encoded_buf = cv2.imencode(".jpg", annotated_image)
     result_bytes = encoded_buf.tobytes() if encoded_ok else raw_bytes

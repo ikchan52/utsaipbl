@@ -9,7 +9,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224w" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224ac" />
 </head>
 <body>
   <div class="app-shell">
@@ -62,6 +62,13 @@
             </span>
           </button>
 
+          <button type="button" class="nav-link-btn" id="navStats" data-menu="stats" aria-current="false" title="Statistik">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">bar_chart</span>
+              <span class="nav-text">Statistik</span>
+            </span>
+          </button>
+
           <button type="button" class="nav-link-btn" id="navQueue" data-menu="queue" aria-current="false" title="Antrean Anotasi">
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">dashboard_customize</span>
@@ -74,6 +81,13 @@
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">laptop</span>
               <span class="nav-text">IP Laptop</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navSettings" data-menu="settings" aria-current="false" title="Pengaturan">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">tune</span>
+              <span class="nav-text">Pengaturan</span>
             </span>
           </button>
         </nav>
@@ -118,7 +132,7 @@
 
         <!-- MENU 1: LIVE ESP CAM -->
         <section id="viewEsp" class="view active" aria-labelledby="pageTitle">
-          <div class="kpi-strip cols-2">
+          <div class="kpi-strip cols-3">
             <div id="espConnCard" class="kpi-cell wait">
               <span class="kpi-label">ESP32-CAM</span>
               <span id="espConnText" class="kpi-value">Offline</span>
@@ -128,6 +142,11 @@
               <span class="kpi-label">Device</span>
               <span class="kpi-value" id="espNameVal" style="font-size:15px;">-</span>
               <span class="kpi-sub mono" id="espIpVal">-</span>
+            </div>
+            <div id="espRssiCard" class="kpi-cell">
+              <span class="kpi-label">Sinyal WiFi</span>
+              <span class="kpi-value mono" id="espRssiVal">-</span>
+              <span class="kpi-sub" id="espRssiLabel">-</span>
             </div>
           </div>
 
@@ -250,6 +269,10 @@
                   <div id="manualVerdict" class="verdict-chip wait">
                     <span id="manualVerdictText">Siap</span>
                   </div>
+                  <button type="button" class="btn btn-outline btn-sm btn-action" id="manualQueueBtn" hidden>
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span>
+                    <span>Antrean</span>
+                  </button>
                   <button type="button" class="btn btn-outline btn-sm" id="manualResetBtn">
                     Uji Gambar Lain
                   </button>
@@ -356,6 +379,8 @@
 
             <div class="surface-toolbar">
               <div class="row-actions">
+                <input type="search" id="historySearchInput" class="input input-bordered input-sm history-search" placeholder="Cari #ID, sumber, alasan..." aria-label="Cari riwayat scan" />
+
                 <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historySourceFilter">
                   <span>Sumber</span>
                   <select id="historySourceFilter" class="select select-bordered select-sm">
@@ -409,6 +434,22 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            <div class="pagination-bar" id="historyPaginationBar" hidden>
+              <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyPageSize">
+                <span>Per halaman</span>
+                <select id="historyPageSize" class="select select-bordered select-sm">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+              <div class="row-actions">
+                <span class="kpi-sub mono" id="historyPageInfo">Halaman 1 dari 1</span>
+                <button type="button" class="btn btn-outline btn-sm" id="historyPrevBtn" disabled>Sebelumnya</button>
+                <button type="button" class="btn btn-outline btn-sm" id="historyNextBtn" disabled>Berikutnya</button>
+              </div>
             </div>
           </div>
         </section>
@@ -561,6 +602,157 @@
             </div>
           </div>
         </section>
+
+        <!-- MENU 6: STATISTIK -->
+        <section id="viewStats" class="view" aria-labelledby="pageTitle">
+          <div class="kpi-strip cols-4">
+            <div class="kpi-cell pass">
+              <span class="kpi-label">Accept Rate</span>
+              <span class="kpi-value mono" id="statsAcceptRate">0.0%</span>
+              <span class="kpi-sub" id="statsAcceptSub">0 accept dari 0 valid</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Total Scan</span>
+              <span class="kpi-value mono" id="statsTotalScan">0</span>
+              <span class="kpi-sub" id="statsRejectSub">0 reject · 0 error</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Avg Inference</span>
+              <span class="kpi-value mono" id="statsAvgMs">-</span>
+              <span class="kpi-sub" id="statsModelSub">Model: best.pt</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Sumber Scan</span>
+              <span class="kpi-value mono" id="statsSourceSplit">0 / 0</span>
+              <span class="kpi-sub" id="statsSourceSub">ESP32 / Manual</span>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Alasan Penolakan</h2>
+              </div>
+              <div class="surface-body">
+                <div class="stat-bar-list" id="statsRejectBars">
+                  <div class="stat-empty">Memuat statistik...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Distribusi Ukuran Botol</h2>
+              </div>
+              <div class="surface-body">
+                <div class="stat-bar-list" id="statsSizeBars">
+                  <div class="stat-empty">Memuat statistik...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <h2 class="surface-title">Sebaran Confidence</h2>
+            </div>
+            <div class="surface-body">
+              <div class="stat-bar-list" id="statsConfBars">
+                <div class="stat-empty">Memuat statistik...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 7: PENGATURAN -->
+        <section id="viewSettings" class="view" aria-labelledby="pageTitle">
+          <div class="settings-grid">
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Kalibrasi Threshold Model</h2>
+                <span id="settingsFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+              </div>
+              <div class="surface-body">
+                <form id="settingsForm" class="settings-form">
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingAcceptMin">Accept Minimum (Lolos Gate)</label>
+                      <strong class="mono" id="settingAcceptMinVal">85%</strong>
+                    </div>
+                    <input type="range" id="settingAcceptMin" class="range range-primary range-sm" min="30" max="99" step="1" value="85" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingCapMin">Deteksi Tutup (TUTUP Min)</label>
+                      <strong class="mono" id="settingCapMinVal">25%</strong>
+                    </div>
+                    <input type="range" id="settingCapMin" class="range range-error range-sm" min="10" max="95" step="1" value="25" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingGreenMin">Deteksi Botol Hijau (HIJAU Min)</label>
+                      <strong class="mono" id="settingGreenMinVal">25%</strong>
+                    </div>
+                    <input type="range" id="settingGreenMin" class="range range-success range-sm" min="10" max="95" step="1" value="25" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingSizeMin">Deteksi Ukuran (S/M/L/XL Min)</label>
+                      <strong class="mono" id="settingSizeMinVal">30%</strong>
+                    </div>
+                    <input type="range" id="settingSizeMin" class="range range-info range-sm" min="10" max="95" step="1" value="30" />
+                  </div>
+
+                  <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
+                    <button type="button" class="btn btn-outline btn-sm" id="settingsResetBtn">Reset Default</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Threshold</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Status Sistem</h2>
+              </div>
+              <div class="surface-body">
+                <div class="sys-info-list">
+                  <div class="sys-info-row">
+                    <span>Mode Server</span>
+                    <span class="badge badge-ghost" id="sysEnvBadge">-</span>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>Model Aktif</span>
+                    <strong class="mono" id="sysModelVal">-</strong>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>Daftar Kelas</span>
+                    <strong class="mono" id="sysClassesVal">-</strong>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>Keamanan RVM_API_KEY</span>
+                    <span class="badge badge-ghost" id="sysApiKeyBadge">-</span>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>Cloudflare Tunnel</span>
+                    <span class="badge badge-ghost" id="sysTunnelBadge">-</span>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>URL Tunnel</span>
+                    <strong class="mono" style="word-break:break-all;text-align:right;" id="sysTunnelUrlVal">-</strong>
+                  </div>
+                  <div class="sys-info-row">
+                    <span>Arsip Snapshot</span>
+                    <strong class="mono" id="sysSnapshotVal">-</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -708,6 +900,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224ab"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224ac"></script>
 </body>
 </html>

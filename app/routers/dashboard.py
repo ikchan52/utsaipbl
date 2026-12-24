@@ -19,6 +19,8 @@ from app.config import (
     UPLOAD_PATH,
 )
 from app.events import is_esp_online, publish_event, subscribe, unsubscribe
+from app.security import verify_api_key
+from app.services.ai_settings import load_ai_settings
 from app.services.queue_store import queue_pending_count
 from app.state import state, state_lock
 
@@ -66,6 +68,7 @@ async def get_status():
         esp_error_count = sum(1 for item in esp_scans if item.get("decision") == "error")
         esp_is_online = is_esp_online()
 
+        ai_thresholds = load_ai_settings()
         return {
             "env": RVM_ENV,
             "scan_id": state.scan_id,
@@ -90,11 +93,11 @@ async def get_status():
                 "model": MODEL_PATH.name,
                 "classes": QUEUE_CLASSES,
                 "thresholds": {
-                    "raw": CONF_RAW,
-                    "cap_min": CONF_CAP_MIN,
-                    "green_min": CONF_GREEN_MIN,
-                    "size_min": CONF_SIZE_MIN,
-                    "accept_min": CONF_ACCEPT_MIN,
+                    "raw": ai_thresholds["conf_raw"],
+                    "cap_min": ai_thresholds["conf_cap_min"],
+                    "green_min": ai_thresholds["conf_green_min"],
+                    "size_min": ai_thresholds["conf_size_min"],
+                    "accept_min": ai_thresholds["conf_accept_min"],
                 },
             },
             "stats": {
@@ -118,6 +121,7 @@ async def get_status():
                 "ip": state.esp.ip,
                 "last_seen": state.esp.last_seen,
                 "last_seen_short": state.esp.last_seen_short,
+                "rssi": state.esp.rssi,
                 "request_count": state.esp.request_count,
                 "pending_command": state.esp.pending_command,
                 "command_requested_at": state.esp.command_requested_at,
@@ -180,6 +184,7 @@ async def trigger_esp_capture():
 
 @router.get("/api/esp/command")
 async def poll_esp_command(request: Request):
+    verify_api_key(request)
     now = datetime.now()
     client_ip = request.client.host if request.client and request.client.host else "-"
     device_name = (
@@ -187,9 +192,19 @@ async def poll_esp_command(request: Request):
         or request.headers.get("x-esp-name")
         or ""
     ).strip()[:64] or "ESP32-CAM"
+    raw_rssi = (request.headers.get("x-esp-rssi") or "").strip()
+    rssi_val: int | None = None
+    if raw_rssi:
+        try:
+            parsed = int(raw_rssi)
+            if -120 <= parsed <= 0:
+                rssi_val = parsed
+        except ValueError:
+            rssi_val = None
 
     with state_lock:
         was_online = is_esp_online()
+        prev_rssi = state.esp.rssi
         state.esp.established = True
         state.esp.name = device_name
         if client_ip != "-":
@@ -197,13 +212,16 @@ async def poll_esp_command(request: Request):
         state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
         state.esp.last_seen_short = now.strftime("%H:%M:%S")
         state.esp.last_seen_ts = time.time()
+        if rssi_val is not None:
+            state.esp.rssi = rssi_val
 
         cmd = state.esp.pending_command or "NONE"
         state.esp.pending_command = None
         if cmd != "NONE":
             state.esp.command_requested_at = None
 
-    if not was_online or cmd != "NONE":
+    rssi_changed = rssi_val is not None and (prev_rssi is None or abs(rssi_val - prev_rssi) >= 5)
+    if not was_online or cmd != "NONE" or rssi_changed:
         publish_event("status")
 
     return {"command": cmd}

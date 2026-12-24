@@ -57,6 +57,9 @@ SERVER_PORT = 8000
 # Optional Cloudflare Tunnel public base URL (HTTPS) for remote ESP32-CAM mode in IP Laptop tab
 CFTUNNEL_BASE_URL = os.environ.get("CFTUNNEL_BASE_URL", "").strip().rstrip("/")
 
+# Optional shared API key (header X-API-Key) for /upload and /api/esp/command
+RVM_API_KEY = os.environ.get("RVM_API_KEY", "").strip()
+
 # Optional path to existing raw images folder so export sequence numbers avoid collisions
 _raw_dir_env = os.environ.get("DATASET_RAW_DIR", "").strip()
 if _raw_dir_env:
@@ -90,7 +93,7 @@ REJECT_REASON_LABELS = {
     "multiple_bottles_detected": "Lebih dari satu botol terdeteksi",
     "cap_detected": "Tutup botol terdeteksi",
     "green_bottle_detected": "Botol hijau terdeteksi",
-    "low_confidence_uncertain": "Confidence di bawah 85%",
+    "low_confidence_uncertain": "Confidence di bawah ambang batas",
     "invalid_jpeg": "Payload bukan gambar valid",
     "legacy_failed": "Ditolak (scan model lama)",
 }

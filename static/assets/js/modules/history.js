@@ -82,6 +82,8 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   let lastHistorySignature = "";
   let lastModalTriggerEl = null;
   let activeModalScanId = null;
+  let currentPage = 1;
+  let pageSize = 10;
   const queueStatusMap = new Map();
 
   function applyQueueBtnState(btn, status, hasSnapshot = true) {
@@ -111,10 +113,16 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   const lastSyncEl = document.getElementById("historyLastSync");
   const offlineBannerEl = document.getElementById("offlineBanner");
 
+  const searchInputEl = document.getElementById("historySearchInput");
   const sourceFilterEl = document.getElementById("historySourceFilter");
   const decisionFilterEl = document.getElementById("historyDecisionFilter");
   const reasonFilterEl = document.getElementById("historyReasonFilter");
   const filterCountEl = document.getElementById("historyFilterCount");
+  const paginationBarEl = document.getElementById("historyPaginationBar");
+  const pageSizeEl = document.getElementById("historyPageSize");
+  const pageInfoEl = document.getElementById("historyPageInfo");
+  const prevPageBtn = document.getElementById("historyPrevBtn");
+  const nextPageBtn = document.getElementById("historyNextBtn");
 
   const modalEl = document.getElementById("snapshotModal");
   const modalCloseBtn = document.getElementById("snapshotModalCloseBtn");
@@ -127,6 +135,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   bindImageFallback("snapshotModalResultImg", "snapshotModalResultEmpty", "snapshotModalResultViewport");
 
   function getFilteredItems() {
+    const query = (searchInputEl ? searchInputEl.value : "").trim().toLowerCase();
     const sourceFilter = sourceFilterEl ? sourceFilterEl.value : "all";
     const decisionFilter = decisionFilterEl ? decisionFilterEl.value : "all";
     const reasonFilter = reasonFilterEl ? reasonFilterEl.value : "all";
@@ -142,18 +151,61 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       if (reasonFilter !== "all" && item.reject_reason !== reasonFilter) {
         return false;
       }
+      if (query) {
+        const cleanQuery = query.replace(/^#/, "");
+        const haystack = [
+          String(item.scan_id ?? ""),
+          `#${item.scan_id ?? ""}`,
+          item.source || "",
+          item.bottle_size || "",
+          item.reject_reason || "",
+          formatRejectReason(item.reject_reason),
+          item.note || "",
+          item.timestamp || "",
+        ].join(" ").toLowerCase();
+        if (!haystack.includes(query) && !String(item.scan_id ?? "").includes(cleanQuery)) {
+          return false;
+        }
+      }
       return true;
     });
   }
 
+  function updatePaginationUi(totalFiltered, totalPages) {
+    if (paginationBarEl) {
+      paginationBarEl.hidden = totalFiltered === 0;
+    }
+    if (pageInfoEl) {
+      pageInfoEl.textContent = `Halaman ${currentPage} dari ${totalPages}`;
+    }
+    if (prevPageBtn) {
+      prevPageBtn.disabled = currentPage <= 1;
+    }
+    if (nextPageBtn) {
+      nextPageBtn.disabled = currentPage >= totalPages;
+    }
+  }
+
   function renderTable() {
     const filtered = getFilteredItems();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * pageSize;
+    const pageItems = filtered.slice(startIdx, startIdx + pageSize);
 
     if (filterCountEl) {
-      filterCountEl.textContent = lastHistoryList.length === 0
-        ? "0 scan"
-        : `Menampilkan ${filtered.length} dari ${lastHistoryList.length} scan`;
+      if (lastHistoryList.length === 0) {
+        filterCountEl.textContent = "0 scan";
+      } else if (filtered.length === 0) {
+        filterCountEl.textContent = `0 dari ${lastHistoryList.length} scan`;
+      } else {
+        filterCountEl.textContent = `Menampilkan ${startIdx + 1}-${startIdx + pageItems.length} dari ${filtered.length} scan`;
+      }
     }
+
+    updatePaginationUi(filtered.length, totalPages);
 
     if (lastHistoryList.length === 0) {
       historyBodyEl.innerHTML = `
@@ -169,13 +221,13 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       historyBodyEl.innerHTML = `
         <tr>
           <td colspan="6" class="table-state-cell">
-            Tidak ada data yang cocok dengan filter sumber, decision, atau alasan saat ini.
+            Tidak ada data yang cocok dengan filter atau pencarian saat ini.
           </td>
         </tr>`;
       return;
     }
 
-    historyBodyEl.innerHTML = filtered.map((item) => {
+    historyBodyEl.innerHTML = pageItems.map((item) => {
       const { badgeClass, label } = formatDecisionBadge(item);
       const timeText = formatCompactTimestamp(item.timestamp, item.time_short);
       const sourceText = escapeHtml(item.source || "API / Lainnya");
@@ -415,14 +467,45 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
   }
 
+  function resetAndRender() {
+    currentPage = 1;
+    renderTable();
+  }
+
+  if (searchInputEl) {
+    searchInputEl.addEventListener("input", resetAndRender);
+  }
   if (sourceFilterEl) {
-    sourceFilterEl.addEventListener("change", renderTable);
+    sourceFilterEl.addEventListener("change", resetAndRender);
   }
   if (decisionFilterEl) {
-    decisionFilterEl.addEventListener("change", renderTable);
+    decisionFilterEl.addEventListener("change", resetAndRender);
   }
   if (reasonFilterEl) {
-    reasonFilterEl.addEventListener("change", renderTable);
+    reasonFilterEl.addEventListener("change", resetAndRender);
+  }
+  if (pageSizeEl) {
+    pageSizeEl.addEventListener("change", () => {
+      pageSize = Number(pageSizeEl.value) || 10;
+      resetAndRender();
+    });
+  }
+  if (prevPageBtn) {
+    prevPageBtn.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderTable();
+      }
+    });
+  }
+  if (nextPageBtn) {
+    nextPageBtn.addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(getFilteredItems().length / pageSize));
+      if (currentPage < totalPages) {
+        currentPage += 1;
+        renderTable();
+      }
+    });
   }
 
   refreshBtn.addEventListener("click", manualRefresh);

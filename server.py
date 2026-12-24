@@ -17,7 +17,7 @@ from app.config import (
     enforce_locked_port,
 )
 from app.events import esp_presence_watcher
-from app.routers import dashboard, history, network, queue, upload
+from app.routers import dashboard, history, network, queue, settings, upload
 from app.services.inference import warmup_model
 from app.services.logging_store import restore_state_from_log
 
@@ -76,6 +76,7 @@ app.include_router(dashboard.router)
 app.include_router(history.router)
 app.include_router(queue.router)
 app.include_router(network.router)
+app.include_router(settings.router)
 
 
 if __name__ == "__main__":

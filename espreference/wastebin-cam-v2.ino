@@ -9,6 +9,7 @@
 const char* ssid       = "AquaHub";
 const char* password   = "12345678";
 String      serverName = "https://wastebin-api.ikchandra.com/upload"; // LAN (http://) atau Cloudflare Tunnel (https://.../upload)
+const char* apiKey     = ""; // Opsional: samakan dengan RVM_API_KEY di .env (kosongkan jika nonaktif)
 
 // ================= PARAMETER POTRET, VOTING & RETRY =================
 #define JUMLAH_POTRET     3      // jumlah potret per pengecekan botol
@@ -192,6 +193,10 @@ PotretResult kirimSatuPotret(int nomorPotret) {
     }
     http.addHeader("Content-Type", "image/jpeg");
     http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
+    http.addHeader("X-ESP-RSSI", String(WiFi.RSSI()));
+    if (strlen(apiKey) > 0) {
+      http.addHeader("X-API-Key", apiKey);
+    }
 
     int httpResponseCode = http.POST(fb->buf, fb->len);
     esp_camera_fb_return(fb); // bebaskan PSRAM segera
@@ -335,6 +340,10 @@ void cekPerintahServer() {
     http.begin(cmdUrl);
   }
   http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
+  http.addHeader("X-ESP-RSSI", String(WiFi.RSSI()));
+  if (strlen(apiKey) > 0) {
+    http.addHeader("X-API-Key", apiKey);
+  }
 
   int code = http.GET();
   if (code == 200) {
