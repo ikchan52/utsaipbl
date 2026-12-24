@@ -1,7 +1,7 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224b";
-import { initHistoryModule } from "./modules/history.js?v=20261224j";
+import { initHistoryModule } from "./modules/history.js?v=20261224m";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
@@ -22,7 +22,37 @@ const mobileMenuBtn = document.getElementById("mobileMenuBtn");
 const themeToggleBtn = document.getElementById("themeToggleBtn");
 const mobileThemeToggleBtn = document.getElementById("mobileThemeToggleBtn");
 const offlineBannerEl = document.getElementById("offlineBanner");
+const headerSyncPillEl = document.getElementById("headerSyncPill");
+const headerSyncLabelEl = document.getElementById("headerSyncLabel");
 const headerSyncTimeEl = document.getElementById("headerSyncTime");
+
+const MONTH_SHORT_ID = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+function formatHeaderTimestamp(timestamp) {
+  const match = String(timestamp || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+  if (match) {
+    const day = Number(match[3]);
+    const month = MONTH_SHORT_ID[Number(match[2]) - 1] || match[2];
+    return `${day} ${month}, ${match[4]}`;
+  }
+  return timestamp || "";
+}
+
+function setHeaderSync(label, timeText, isOffline = false) {
+  if (headerSyncPillEl) {
+    headerSyncPillEl.classList.toggle("is-offline", isOffline);
+  }
+  if (headerSyncLabelEl) {
+    headerSyncLabelEl.textContent = label;
+    headerSyncLabelEl.hidden = !label;
+  }
+  if (headerSyncTimeEl) {
+    headerSyncTimeEl.textContent = timeText;
+  }
+}
 
 function applyThemeUi(theme) {
   const isDark = theme === "dark";
@@ -90,9 +120,11 @@ initManualCheck({
 function renderStatus(data) {
   appState.hasLoadedOnce = true;
 
-  headerSyncTimeEl.textContent = data.last_updated
-    ? `Update: ${data.last_updated}`
-    : "Terhubung: siap menerima foto";
+  if (data.last_updated) {
+    setHeaderSync("Update terakhir", formatHeaderTimestamp(data.last_updated), false);
+  } else {
+    setHeaderSync("Status", "Siap menerima foto", false);
+  }
 
   espTelemetryModule.render(data);
   historyModule.updatePanel(data);
@@ -105,14 +137,14 @@ async function fetchStatus() {
     const res = await fetch("/api/status", { cache: "no-store" });
     if (!res.ok) {
       offlineBannerEl.classList.add("visible");
-      headerSyncTimeEl.textContent = "Server offline";
+      setHeaderSync("Status", "Server offline", true);
       historyModule.renderError(appState.hasLoadedOnce);
       return;
     }
     data = await res.json();
   } catch (_err) {
     offlineBannerEl.classList.add("visible");
-    headerSyncTimeEl.textContent = "Server offline";
+    setHeaderSync("Status", "Server offline", true);
     historyModule.renderError(appState.hasLoadedOnce);
     return;
   }

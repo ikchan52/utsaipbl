@@ -7,7 +7,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224g" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224i" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224n" />
 </head>
 <body>
   <div class="app-shell">
@@ -133,14 +133,18 @@
     </aside>
 
     <main class="app-main">
-      <div class="app-container">
-        <header class="app-topbar">
+      <header class="app-topbar">
+        <div class="app-topbar-inner">
           <h1 class="app-page-title" id="pageTitle">ESP Telemetry</h1>
-          <span class="status-pill">
+          <span class="status-pill" id="headerSyncPill">
             <span class="status-dot" aria-hidden="true"></span>
-            <span id="headerSyncTime">Sync: 1.5s</span>
+            <span class="status-label" id="headerSyncLabel">Status</span>
+            <span class="status-time" id="headerSyncTime">Menyambung...</span>
           </span>
-        </header>
+        </div>
+      </header>
+
+      <div class="app-container">
 
         <div id="offlineBanner" class="offline-banner" role="alert">
           Server tidak merespons di port 8000. Periksa proses uvicorn lalu muat ulang halaman.
@@ -370,7 +374,7 @@
             <div class="surface-head">
               <div class="row-actions">
                 <h2 class="surface-title">Log Scan</h2>
-                <span class="mono kpi-sub" id="historyLastSync">Sync...</span>
+                <span class="copy-feedback error" id="historyLastSync" role="status" aria-live="polite"></span>
               </div>
               <div class="row-actions">
                 <button type="button" class="btn btn-outline btn-sm" id="historyRefreshBtn">
@@ -428,17 +432,15 @@
                   <tr>
                     <th>Scan</th>
                     <th>Waktu</th>
-                    <th>Sumber &amp; IP</th>
+                    <th>Sumber</th>
                     <th>Hasil</th>
-                    <th>Ukuran &amp; Tutup</th>
-                    <th>Conf / Time</th>
-                    <th>Alasan &amp; Catatan</th>
+                    <th>Ringkasan</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="historyBody">
                   <tr>
-                    <td colspan="8" class="table-state-cell">Memuat riwayat...</td>
+                    <td colspan="6" class="table-state-cell">Memuat riwayat...</td>
                   </tr>
                 </tbody>
               </table>
@@ -595,18 +597,20 @@
   <div id="snapshotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" hidden>
     <div class="modal-panel">
       <div class="surface-head">
-        <h2 class="surface-title" id="snapshotModalTitle">Snapshot Scan</h2>
+        <div class="row-actions">
+          <h2 class="surface-title" id="snapshotModalTitle">Snapshot Scan</h2>
+          <span class="badge badge-ghost" id="snapshotModalSourceBadge" hidden>-</span>
+        </div>
         <div class="row-actions">
           <button type="button" class="btn btn-outline btn-sm" id="snapshotModalQueueBtn">
             + Antrean
           </button>
-          <button type="button" class="btn btn-ghost btn-sm" id="snapshotModalCloseBtn">
+          <button type="button" class="btn btn-outline btn-sm" id="snapshotModalCloseBtn">
             Tutup
           </button>
         </div>
       </div>
       <div class="surface-body">
-        <div class="modal-meta" id="snapshotModalMeta"></div>
         <div class="compare-grid">
           <div>
             <div class="viewport-label">Foto Asli</div>
@@ -633,6 +637,7 @@
           <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
           <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
         </div>
+        <div class="modal-meta" id="snapshotModalMeta"></div>
       </div>
     </div>
   </div>
@@ -731,6 +736,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224j"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224n"></script>
 </body>
 </html>

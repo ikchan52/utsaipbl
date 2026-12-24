@@ -4,10 +4,65 @@ import {
   formatDecisionBadge,
   formatEngineShort,
   formatRejectReason,
-  renderCapBadge,
-  renderSizeBadge,
   showImageElement,
 } from "../core/utils.js?v=20261223b";
+
+const MONTH_SHORT_ID = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+function formatCompactTimestamp(timestamp, timeShort) {
+  const match = String(timestamp || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+  if (match) {
+    const day = Number(match[3]);
+    const monthIdx = Number(match[2]) - 1;
+    const month = MONTH_SHORT_ID[monthIdx] || match[2];
+    return `${day} ${month}, ${match[4]}`;
+  }
+  return timeShort || timestamp || "-";
+}
+
+function formatFullTimestamp(timestamp) {
+  const match = String(timestamp || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+  if (match) {
+    const day = Number(match[3]);
+    const month = MONTH_SHORT_ID[Number(match[2]) - 1] || match[2];
+    return `${day} ${month} ${match[1]}, ${match[4]}`;
+  }
+  return timestamp || "-";
+}
+
+function formatRowSummary(item) {
+  const decision = item.decision || item.status;
+  const confVal = Number(item.confidence || 0);
+  const confPct = `${Math.round(confVal * 100)}%`;
+
+  if (decision === "error") {
+    return item.note || "Gagal diproses";
+  }
+  if (decision === "accept") {
+    const sizeText = item.bottle_size ? `Botol ${item.bottle_size}` : "Diterima";
+    return `${sizeText} · ${confPct}`;
+  }
+
+  switch (item.reject_reason) {
+    case "no_bottle_detected":
+      return "Tidak ada botol";
+    case "multiple_bottles_detected":
+      return `${Number(item.bottle_count ?? 2)} botol · ${confPct}`;
+    case "cap_detected":
+      return `Tutup terdeteksi · ${confPct}`;
+    case "green_bottle_detected":
+      return `Botol hijau · ${confPct}`;
+    case "low_confidence_uncertain":
+      return `${item.bottle_size ? `Botol ${item.bottle_size} (<85%)` : "Conf < 85%"} · ${confPct}`;
+    default: {
+      const base = formatRejectReason(item.reject_reason);
+      return confVal > 0 ? `${base} · ${confPct}` : base;
+    }
+  }
+}
 
 export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFromQueue }) {
   let historyItemsMap = new Map();
@@ -53,6 +108,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   const modalCloseBtn = document.getElementById("snapshotModalCloseBtn");
   const modalQueueBtn = document.getElementById("snapshotModalQueueBtn");
   const modalTitleEl = document.getElementById("snapshotModalTitle");
+  const modalSourceBadgeEl = document.getElementById("snapshotModalSourceBadge");
   const modalMetaEl = document.getElementById("snapshotModalMeta");
 
   bindImageFallback("snapshotModalRawImg", "snapshotModalRawEmpty", "snapshotModalRawViewport");
@@ -90,7 +146,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (lastHistoryList.length === 0) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="8" class="table-state-cell">
+          <td colspan="6" class="table-state-cell">
             Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
           </td>
         </tr>`;
@@ -100,7 +156,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (filtered.length === 0) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="8" class="table-state-cell">
+          <td colspan="6" class="table-state-cell">
             Tidak ada data yang cocok dengan filter sumber, decision, atau alasan saat ini.
           </td>
         </tr>`;
@@ -108,46 +164,32 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
 
     historyBodyEl.innerHTML = filtered.map((item) => {
-      const decision = item.decision || item.status;
-      const isError = decision === "error";
       const { badgeClass, label } = formatDecisionBadge(item);
-      const timeText = item.time_short || item.timestamp || "-";
+      const timeText = formatCompactTimestamp(item.timestamp, item.time_short);
       const sourceText = escapeHtml(item.source || "API / Lainnya");
-      const ipText = escapeHtml(item.client_ip || "-");
-      const confText = isError ? "-" : `${(Number(item.confidence || 0) * 100).toFixed(2)}%`;
-      const msText = isError ? "-" : `${Number(item.inference_ms || 0).toFixed(1)} ms`;
-      const reasonText = item.reject_reason
-        ? formatRejectReason(item.reject_reason)
-        : (decision === "accept" ? "open_gate" : "-");
-      const engineSub = item.bottle_detected
-        ? `${formatEngineShort(item.detection_type)} | ${item.bottle_count ?? 1} botol`
-        : formatEngineShort(item.detection_type);
+      const summaryText = escapeHtml(formatRowSummary(item));
       const sid = Number(item.scan_id);
-      const snapBtn = item.has_snapshot
-        ? `<button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Lihat Selengkapnya</button>`
+      const qStatus = queueStatusMap.get(sid) || null;
+      const isExported = qStatus === "exported";
+      const isQueued = qStatus === "pending" || qStatus === "skipped";
+      const queueBtnHtml = isExported
+        ? `<button type="button" class="btn btn-exported btn-xs" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">Sudah Diekspor</button>`
+        : `<button type="button" class="btn btn-outline btn-xs" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${isQueued ? "Batal Antre" : "+ Antrean"}</button>`;
+      const actionHtml = item.has_snapshot
+        ? `<div class="row-actions">
+             <button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Detail</button>
+             ${queueBtnHtml}
+           </div>`
         : '<button type="button" class="btn btn-ghost btn-xs" disabled>Tidak Ada</button>';
 
       return `
         <tr>
-          <td class="mono">#${Number(item.scan_id)}</td>
-          <td class="mono">${escapeHtml(timeText)}<span class="cell-sub">${escapeHtml(item.timestamp || "-")}</span></td>
-          <td>${sourceText}<span class="cell-sub mono">${ipText}</span></td>
-          <td>
-            <div class="badge-stack">
-              <span class="badge ${badgeClass}">${label}</span>
-            </div>
-            <span class="cell-sub mono">${escapeHtml(item.action || "-")}</span>
-          </td>
-          <td>
-            <div class="badge-stack">
-              ${renderSizeBadge(item.bottle_size)}
-              ${renderCapBadge(item)}
-            </div>
-            <span class="cell-sub">${escapeHtml(engineSub)}</span>
-          </td>
-          <td class="mono">${confText}<span class="cell-sub">${msText}</span></td>
-          <td class="diag-note"><strong>${escapeHtml(reasonText)}</strong><span class="cell-sub">${escapeHtml(item.note || "-")}</span></td>
-          <td>${snapBtn}</td>
+          <td class="mono">#${sid}</td>
+          <td class="mono">${escapeHtml(timeText)}</td>
+          <td>${sourceText}</td>
+          <td><span class="badge ${badgeClass}">${label}</span></td>
+          <td class="diag-note">${summaryText}</td>
+          <td>${actionHtml}</td>
         </tr>`;
     }).join("");
   }
@@ -164,9 +206,6 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     document.getElementById("historyStatReject").textContent = rejectCount;
     document.getElementById("historyStatCap").textContent = capRejectCount;
     document.getElementById("historyStatError").textContent = errorCount;
-    lastSyncEl.textContent = data.last_updated
-      ? `Update terakhir: ${data.last_updated}`
-      : "Terhubung ke server";
 
     const history = data.history || [];
     lastHistoryList = history;
@@ -186,11 +225,10 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   }
 
   function renderError(hasLoadedOnce) {
-    lastSyncEl.textContent = "Koneksi ke server terputus";
     if (!hasLoadedOnce) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="8" class="table-state-cell error">
+          <td colspan="6" class="table-state-cell error">
             Gagal memuat riwayat karena server tidak merespons. Jalankan uvicorn lalu klik Muat Ulang Riwayat.
           </td>
         </tr>`;
@@ -207,19 +245,60 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
 
     const decision = item.decision || item.status || "-";
+    const isError = decision === "error";
+    const { badgeClass, label } = formatDecisionBadge(item);
     const capText = item.bottle_detected ? (item.has_cap ? "Bertutup" : "Terbuka") : "-";
     const reasonText = item.reject_reason ? formatRejectReason(item.reject_reason) : "Tidak ada (Accept)";
+    const confText = isError ? "-" : `${(Number(item.confidence || 0) * 100).toFixed(1)}%`;
+    const msText = isError ? "-" : `${Number(item.inference_ms || 0).toFixed(1)} ms`;
+    const frameText = `${item.resolution || "-"} · ${Number(item.size_kb || 0).toFixed(1)} KB`;
+    const engineText = `${Number(item.bottle_count ?? 0)} botol · ${formatEngineShort(item.detection_type)}`;
 
-    modalTitleEl.textContent = `Snapshot Scan #${item.scan_id} (${item.source || "-"})`;
+    modalTitleEl.textContent = `Snapshot Scan #${item.scan_id}`;
+    if (modalSourceBadgeEl) {
+      modalSourceBadgeEl.textContent = item.source || "API / Lainnya";
+      modalSourceBadgeEl.hidden = false;
+    }
     modalMetaEl.innerHTML = `
-      <span>Decision: <strong class="mono">${escapeHtml(decision)} (${escapeHtml(item.action || "-")})</strong></span>
-      <span>Ukuran / Tutup: <strong class="mono">${escapeHtml(item.bottle_size || "-")} / ${escapeHtml(capText)}</strong></span>
-      <span>Jumlah / Model: <strong class="mono">${Number(item.bottle_count ?? 0)} botol (${escapeHtml(formatEngineShort(item.detection_type))})</strong></span>
-      <span>Alasan: <strong>${escapeHtml(reasonText)}</strong></span>
-      <span>Waktu: <strong>${escapeHtml(item.timestamp || "-")}</strong></span>
-      <span>Frame: <strong class="mono">${escapeHtml(item.resolution || "-")} (${Number(item.size_kb || 0).toFixed(1)} KB)</strong></span>
-      <span>Inference Time: <strong class="mono">${Number(item.inference_ms || 0).toFixed(1)} ms</strong></span>
-      <span>Diagnostik: <strong>${escapeHtml(item.note || "-")}</strong></span>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Keputusan</span>
+        <span class="modal-meta-value">
+          <span class="badge ${badgeClass}">${escapeHtml(label)}</span>
+          <span class="modal-meta-sub mono">${escapeHtml(item.action || "-")}</span>
+        </span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Alasan</span>
+        <span class="modal-meta-value">${escapeHtml(reasonText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Ukuran / Tutup</span>
+        <span class="modal-meta-value">${escapeHtml(item.bottle_size || "-")} · ${escapeHtml(capText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Confidence</span>
+        <span class="modal-meta-value mono">${escapeHtml(confText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Jumlah / Model</span>
+        <span class="modal-meta-value">${escapeHtml(engineText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Inference</span>
+        <span class="modal-meta-value mono">${escapeHtml(msText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Frame</span>
+        <span class="modal-meta-value mono">${escapeHtml(frameText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Waktu</span>
+        <span class="modal-meta-value mono">${escapeHtml(formatFullTimestamp(item.timestamp))}</span>
+      </div>
+      <div class="modal-meta-note">
+        <span class="modal-meta-label">Catatan</span>
+        <span class="modal-meta-value">${escapeHtml(item.note || "-")}</span>
+      </div>
     `;
 
     const cacheBust = Date.now();
@@ -265,6 +344,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   async function exportCsv() {
     exportBtn.disabled = true;
     exportBtn.textContent = "Mengekspor...";
+    if (lastSyncEl) lastSyncEl.textContent = "";
     try {
       const res = await fetch("/api/history/export", { cache: "no-store" });
       if (!res.ok) {
@@ -297,6 +377,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   async function clearAll() {
     clearBtn.disabled = true;
     clearBtn.textContent = "Menghapus...";
+    if (lastSyncEl) lastSyncEl.textContent = "";
     try {
       const res = await fetch("/api/history", { method: "DELETE" });
       if (!res.ok) {
@@ -331,7 +412,41 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   exportBtn.addEventListener("click", exportCsv);
   clearBtn.addEventListener("click", clearAll);
 
+  async function handleQueueToggle(scanId, btn) {
+    const curStatus = queueStatusMap.get(scanId) || null;
+    if (curStatus === "exported") return;
+    const isQueued = curStatus === "pending" || curStatus === "skipped";
+    btn.disabled = true;
+    if (isQueued && onRemoveFromQueue) {
+      btn.textContent = "Menghapus...";
+      const ok = await onRemoveFromQueue(scanId);
+      if (ok) {
+        queueStatusMap.delete(scanId);
+        applyQueueBtnState(btn, null, true);
+      } else {
+        applyQueueBtnState(btn, curStatus, true);
+      }
+    } else if (onAddToQueue) {
+      btn.textContent = "Menambah...";
+      const ok = await onAddToQueue(scanId);
+      if (ok) {
+        queueStatusMap.set(scanId, "pending");
+        applyQueueBtnState(btn, "pending", true);
+      } else {
+        applyQueueBtnState(btn, null, true);
+      }
+    }
+  }
+
   historyBodyEl.addEventListener("click", (e) => {
+    const queueBtn = e.target.closest("button[data-queue-add]");
+    if (queueBtn && !queueBtn.disabled) {
+      const scanId = Number(queueBtn.dataset.queueAdd);
+      if (!Number.isNaN(scanId)) {
+        handleQueueToggle(scanId, queueBtn);
+      }
+      return;
+    }
     const btn = e.target.closest("button[data-scan-id]");
     if (!btn || btn.disabled) return;
     const scanId = Number(btn.dataset.scanId);
@@ -341,31 +456,9 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   });
 
   if (modalQueueBtn) {
-    modalQueueBtn.addEventListener("click", async () => {
+    modalQueueBtn.addEventListener("click", () => {
       if (activeModalScanId === null) return;
-      const curStatus = queueStatusMap.get(activeModalScanId) || null;
-      if (curStatus === "exported") return;
-      const isQueued = curStatus === "pending" || curStatus === "skipped";
-      modalQueueBtn.disabled = true;
-      if (isQueued && onRemoveFromQueue) {
-        modalQueueBtn.textContent = "Menghapus...";
-        const ok = await onRemoveFromQueue(activeModalScanId);
-        if (ok) {
-          queueStatusMap.delete(activeModalScanId);
-          applyQueueBtnState(modalQueueBtn, null, true);
-        } else {
-          applyQueueBtnState(modalQueueBtn, curStatus, true);
-        }
-      } else if (onAddToQueue) {
-        modalQueueBtn.textContent = "Menambah...";
-        const ok = await onAddToQueue(activeModalScanId);
-        if (ok) {
-          queueStatusMap.set(activeModalScanId, "pending");
-          applyQueueBtnState(modalQueueBtn, "pending", true);
-        } else {
-          applyQueueBtnState(modalQueueBtn, null, true);
-        }
-      }
+      handleQueueToggle(activeModalScanId, modalQueueBtn);
     });
   }
 
@@ -384,6 +477,11 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       } else {
         queueStatusMap.set(Number(it), "pending");
       }
+    });
+
+    historyBodyEl.querySelectorAll("button[data-queue-add]").forEach((btn) => {
+      const sid = Number(btn.dataset.queueAdd);
+      applyQueueBtnState(btn, queueStatusMap.get(sid) || null, true);
     });
 
     if (modalQueueBtn && activeModalScanId !== null) {
