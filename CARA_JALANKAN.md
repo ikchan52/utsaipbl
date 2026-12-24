@@ -18,7 +18,7 @@ Auto-reload mati, aset `static/` di-cache ringan (`public, max-age=3600`), Swagg
 Atau langsung lewat `uvicorn`:
 
 ```powershell
-.\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000
+.\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 2
 ```
 
 ### Opsi B - Mode `dev` (Auto-Reload saat Edit Kode)
@@ -31,12 +31,12 @@ $env:RVM_ENV="dev"; .\.venv\Scripts\python.exe server.py
 Atau lewat `uvicorn` dengan `--reload`:
 
 ```powershell
-$env:RVM_ENV="dev"; .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000 --reload
+$env:RVM_ENV="dev"; .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port 8000 --reload --timeout-graceful-shutdown 2
 ```
 
 ### Opsi C - Jika Hanya Tes Lokal di Laptop (Tanpa ESP32-CAM)
 ```powershell
-.\.venv\Scripts\uvicorn.exe server:app --port 8000
+.\.venv\Scripts\uvicorn.exe server:app --port 8000 --timeout-graceful-shutdown 2
 ```
 
 ---
