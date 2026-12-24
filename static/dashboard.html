@@ -497,12 +497,12 @@
         <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
           <div class="kpi-strip cols-3">
             <div class="kpi-cell">
-              <span class="kpi-label">IPv4 Dipilih</span>
-              <span class="kpi-value mono" id="networkPrimaryIp">-</span>
+              <span class="kpi-label" id="networkPrimaryLabel">IPv4 Dipilih</span>
+              <span class="kpi-value mono" style="font-size:15px;" id="networkPrimaryIp">-</span>
             </div>
             <div class="kpi-cell">
               <span class="kpi-label">URL Upload</span>
-              <span class="kpi-value mono" style="font-size:15px;" id="networkUploadUrl">-</span>
+              <span class="kpi-value mono" style="font-size:15px;word-break:break-all;" id="networkUploadUrl">-</span>
             </div>
             <div class="kpi-cell">
               <span class="kpi-label">Host &amp; Port</span>
@@ -512,7 +512,13 @@
 
           <div class="surface-card">
             <div class="surface-head">
-              <h2 class="surface-title">Konfigurasi esp/esp32cam.ino</h2>
+              <div class="row-actions">
+                <h2 class="surface-title">Konfigurasi ESP32-CAM</h2>
+                <div class="row-actions" role="group" aria-label="Mode koneksi ESP32-CAM">
+                  <button type="button" class="btn btn-primary btn-xs" id="networkModeLanBtn" aria-pressed="true">LAN (IPv4)</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="networkModeNgrokBtn" aria-pressed="false">ngrok (HTTPS)</button>
+                </div>
+              </div>
               <div class="row-actions">
                 <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
                 <button type="button" class="btn btn-outline btn-sm" id="networkCopyUrlBtn" disabled>
@@ -703,6 +709,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224s"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224u"></script>
 </body>
 </html>

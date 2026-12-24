@@ -54,6 +54,9 @@ STATIC_CACHE_CONTROL = "no-store" if IS_DEV else "public, max-age=3600"
 SERVER_HOST = os.environ.get("SERVER_HOST", "0.0.0.0")
 SERVER_PORT = 8000
 
+# Optional ngrok public base URL (HTTPS) for remote ESP32-CAM mode in IP Laptop tab
+NGROK_BASE_URL = os.environ.get("NGROK_BASE_URL", "").strip().rstrip("/")
+
 # Optional path to existing raw images folder so export sequence numbers avoid collisions
 _raw_dir_env = os.environ.get("DATASET_RAW_DIR", "").strip()
 if _raw_dir_env:
