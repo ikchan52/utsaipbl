@@ -1,0 +1,151 @@
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
+
+from app.config import (
+    CONF_ACCEPT_MIN,
+    CONF_CAP_MIN,
+    CONF_GREEN_MIN,
+    CONF_RAW,
+    CONF_SIZE_MIN,
+    DASHBOARD_PATH,
+    MODEL_PATH,
+    QUEUE_CLASSES,
+    RESULT_PATH,
+    RVM_ENV,
+    UPLOAD_PATH,
+)
+from app.services.queue_store import queue_pending_count
+from app.state import state, state_lock
+
+router = APIRouter()
+
+
+@router.get("/", response_class=HTMLResponse)
+async def dashboard():
+    if not DASHBOARD_PATH.exists():
+        raise HTTPException(status_code=404, detail="Halaman dashboard tidak ditemukan.")
+    return HTMLResponse(
+        content=DASHBOARD_PATH.read_text(encoding="utf-8"),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/api/status")
+async def get_status():
+    with state_lock:
+        history_list = list(state.history)
+        valid_count = state.stats.accept_count + state.stats.reject_count
+        accept_rate_pct = (
+            round((state.stats.accept_count / valid_count) * 100.0, 1)
+            if valid_count > 0
+            else 0.0
+        )
+        inference_samples = [
+            float(item.get("inference_ms") or 0.0)
+            for item in history_list
+            if item.get("decision") in ("accept", "reject")
+            and float(item.get("inference_ms") or 0.0) > 0
+        ]
+        avg_inference_ms = (
+            round(sum(inference_samples) / len(inference_samples), 1)
+            if inference_samples
+            else 0.0
+        )
+
+        esp_scans = [item for item in history_list if item.get("source") == "ESP32-CAM"]
+        esp_latest = esp_scans[0] if esp_scans else None
+        esp_latest_valid = next(
+            (item for item in esp_scans if item.get("decision") in ("accept", "reject")),
+            None,
+        )
+        esp_error_count = sum(1 for item in esp_scans if item.get("decision") == "error")
+
+        return {
+            "env": RVM_ENV,
+            "scan_id": state.scan_id,
+            "last_updated": state.last_updated,
+            "last_updated_utc": state.last_updated_utc,
+            "status": state.status,
+            "decision": state.decision,
+            "action": state.action,
+            "bottle_detected": state.bottle_detected,
+            "bottle_count": state.bottle_count,
+            "bottle_size": state.bottle_size,
+            "has_cap": state.has_cap,
+            "detection_type": state.detection_type,
+            "reject_reason": state.reject_reason,
+            "confidence": state.confidence,
+            "inference_ms": state.inference_ms,
+            "note": state.note,
+            "has_result_image": RESULT_PATH.exists(),
+            "has_raw_image": UPLOAD_PATH.exists(),
+            "queue_pending_count": queue_pending_count(),
+            "engine": {
+                "model": MODEL_PATH.name,
+                "classes": QUEUE_CLASSES,
+                "thresholds": {
+                    "raw": CONF_RAW,
+                    "cap_min": CONF_CAP_MIN,
+                    "green_min": CONF_GREEN_MIN,
+                    "size_min": CONF_SIZE_MIN,
+                    "accept_min": CONF_ACCEPT_MIN,
+                },
+            },
+            "stats": {
+                "total_scans": state.stats.total_scans,
+                "accept_count": state.stats.accept_count,
+                "reject_count": state.stats.reject_count,
+                "error_count": state.stats.error_count,
+                "cap_reject_count": state.stats.cap_reject_count,
+                "green_reject_count": state.stats.green_reject_count,
+                "multi_reject_count": state.stats.multi_reject_count,
+                "low_conf_reject_count": state.stats.low_conf_reject_count,
+                "no_bottle_count": state.stats.no_bottle_count,
+                "accept_rate_pct": accept_rate_pct,
+                "avg_inference_ms": avg_inference_ms,
+                "size_counts": dict(state.stats.size_counts),
+            },
+            "esp": {
+                "established": state.esp.established,
+                "name": state.esp.name,
+                "ip": state.esp.ip,
+                "last_seen": state.esp.last_seen,
+                "last_seen_short": state.esp.last_seen_short,
+                "request_count": state.esp.request_count,
+                "error_count": esp_error_count,
+                "last_resolution": esp_latest.get("resolution") if esp_latest else None,
+                "last_size_kb": esp_latest.get("size_kb") if esp_latest else None,
+                "last_decision": esp_latest.get("decision") if esp_latest else None,
+                "last_action": esp_latest.get("action") if esp_latest else None,
+                "last_bottle_size": esp_latest.get("bottle_size") if esp_latest else None,
+                "last_has_cap": esp_latest.get("has_cap") if esp_latest else None,
+                "last_confidence": esp_latest.get("confidence") if esp_latest else None,
+                "last_reject_reason": esp_latest.get("reject_reason") if esp_latest else None,
+                "last_note": esp_latest.get("note") if esp_latest else None,
+                "latest_scan": esp_latest_valid,
+                "recent_scans": esp_scans[:5],
+            },
+            "history": history_list,
+        }
+
+
+@router.get("/api/image/result")
+async def get_result_image():
+    if not RESULT_PATH.exists():
+        raise HTTPException(status_code=404, detail="Gambar hasil belum tersedia.")
+    return FileResponse(
+        RESULT_PATH,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/api/image/raw")
+async def get_raw_image():
+    if not UPLOAD_PATH.exists():
+        raise HTTPException(status_code=404, detail="Gambar raw belum tersedia.")
+    return FileResponse(
+        UPLOAD_PATH,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )

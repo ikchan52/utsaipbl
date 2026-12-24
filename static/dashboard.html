@@ -4,17 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lorenk Squad - RVM AI Engine</title>
-  <script src="/static/js/theme-init.js?v=20261207d"></script>
-  <link rel="stylesheet" href="/static/css/tokens.css?v=20261207d" />
-  <link rel="stylesheet" href="/static/css/dashboard.css?v=20261207d" />
+  <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
+  <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
+  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224b" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224b" />
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Navigasi utama">
-      <div class="sidebar-top">
-        <div class="brand-block">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <aside class="app-sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-brand-row">
+        <div class="brand-lockup">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
@@ -23,105 +24,122 @@
             </svg>
           </span>
           <div class="brand-text">
-            <div class="brand-title">Lorenk Squad RVM</div>
+            <div class="brand-name">Lorenk Squad</div>
+            <div class="brand-caption">RVM AI Engine</div>
           </div>
         </div>
 
-        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-expanded="true" aria-label="Perkecil sidebar" title="Perkecil sidebar">
-          <svg class="sidebar-toggle-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="btn btn-ghost btn-square btn-sm" id="sidebarToggleBtn" aria-expanded="true" aria-label="Perkecil sidebar" title="Perkecil sidebar">
+          <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
 
-        <div class="mobile-actions">
-          <button type="button" class="theme-btn theme-btn-compact" id="mobileThemeToggleBtn" aria-pressed="false" aria-label="Ganti tema tampilan">
+        <div class="mobile-bar-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="mobileThemeToggleBtn" aria-pressed="false" aria-label="Ganti tema tampilan">
             <span id="mobileThemeLabel">Gelap</span>
           </button>
-          <button type="button" class="btn-secondary" id="mobileMenuBtn" aria-expanded="false" aria-controls="sidebarNav">
+          <button type="button" class="btn btn-outline btn-sm" id="mobileMenuBtn" aria-expanded="false" aria-controls="sidebarNav">
             Menu
           </button>
         </div>
       </div>
 
-      <div id="sidebarNav" class="nav-shell">
-        <nav class="nav-group" aria-label="Menu utama">
-          <button type="button" class="nav-item active" id="navEsp" data-menu="esp" aria-current="page" title="ESP Telemetry">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div id="sidebarNav" class="sidebar-nav-shell">
+        <nav aria-label="Menu utama" style="display:flex;flex-direction:column;gap:4px;">
+          <button type="button" class="nav-link-btn active" id="navEsp" data-menu="esp" aria-current="page" title="ESP Telemetry">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
-              <span class="nav-label">ESP Telemetry</span>
+              <span class="nav-text">ESP Telemetry</span>
             </span>
           </button>
 
-          <button type="button" class="nav-item" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="nav-link-btn" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-              <span class="nav-label">Manual Check</span>
+              <span class="nav-text">Manual Check</span>
             </span>
           </button>
 
-          <button type="button" class="nav-item" id="navHistory" data-menu="history" aria-current="false" title="Riwayat Scan">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="nav-link-btn" id="navHistory" data-menu="history" aria-current="false" title="Riwayat Scan">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
                 <line x1="8" y1="13" x2="16" y2="13" />
                 <line x1="8" y1="17" x2="13" y2="17" />
               </svg>
-              <span class="nav-label">Riwayat Scan</span>
+              <span class="nav-text">Riwayat Scan</span>
             </span>
           </button>
 
-          <button type="button" class="nav-item" id="navNetwork" data-menu="network" aria-current="false" title="IP Laptop">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="nav-link-btn" id="navQueue" data-menu="queue" aria-current="false" title="Antrean Anotasi">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <path d="M17.5 14v7M14 17.5h7" />
+              </svg>
+              <span class="nav-text">Antrean Anotasi</span>
+            </span>
+            <span class="badge badge-sm badge-primary nav-meta" id="navQueueBadge" hidden></span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navNetwork" data-menu="network" aria-current="false" title="IP Laptop">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" />
                 <line x1="8" y1="21" x2="16" y2="21" />
                 <line x1="12" y1="17" x2="12" y2="21" />
               </svg>
-              <span class="nav-label">IP Laptop</span>
+              <span class="nav-text">IP Laptop</span>
             </span>
           </button>
         </nav>
 
-        <div class="sidebar-footer">
-          <button type="button" class="theme-btn" id="themeToggleBtn" aria-pressed="false" title="Ganti tema tampilan">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="sidebar-bottom">
+          <button type="button" class="nav-link-btn" id="themeToggleBtn" aria-pressed="false" title="Ganti tema tampilan">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
               </svg>
-              <span class="nav-label" id="themeToggleLabel">Mode Gelap</span>
+              <span class="nav-text" id="themeToggleLabel">Mode Gelap</span>
             </span>
-            <span class="ext-tag" id="themeStateBadge">Light</span>
+            <span class="badge badge-sm badge-ghost nav-meta" id="themeStateBadge">Light</span>
           </button>
 
-          <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer" title="Swagger Docs (/docs)" aria-label="Swagger Docs">
-            <span class="nav-item-main">
-              <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <a class="nav-link-btn" href="/docs" target="_blank" rel="noopener noreferrer" title="Swagger Docs (/docs)" aria-label="Swagger Docs">
+            <span class="nav-link-left">
+              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                 <polyline points="15 3 21 3 21 9" />
                 <line x1="10" y1="14" x2="21" y2="3" />
               </svg>
-              <span class="nav-label">Swagger Docs</span>
+              <span class="nav-text">Swagger Docs</span>
             </span>
-            <span class="ext-tag">/docs</span>
+            <span class="badge badge-sm badge-ghost mono nav-meta">/docs</span>
           </a>
         </div>
       </div>
     </aside>
 
-    <main class="main-area">
-      <div class="main-inner">
-        <header class="page-header">
-          <h1 class="page-title" id="pageTitle">ESP Telemetry</h1>
-          <span class="header-meta" id="headerSyncTime">Sync: 1.5s</span>
+    <main class="app-main">
+      <div class="app-container">
+        <header class="app-topbar">
+          <h1 class="app-page-title" id="pageTitle">ESP Telemetry</h1>
+          <span class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="headerSyncTime">Sync: 1.5s</span>
+          </span>
         </header>
 
         <div id="offlineBanner" class="offline-banner" role="alert">
@@ -130,87 +148,62 @@
 
         <!-- MENU 1: ESP TELEMETRY -->
         <section id="viewEsp" class="view active" aria-labelledby="pageTitle">
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">ESP32-CAM</h2>
-              <span class="mono panel-head-meta" id="espLastSeen">Offline</span>
+          <div class="kpi-strip">
+            <div id="espConnCard" class="kpi-cell wait">
+              <span class="kpi-label">ESP32-CAM</span>
+              <span id="espConnText" class="kpi-value">Offline</span>
+              <span class="kpi-sub mono" id="espLastSeen">Offline</span>
             </div>
-            <div class="esp-bar">
-              <div id="espConnCard" class="esp-bar-status wait">
-                <span class="strip-label">Status</span>
-                <span id="espConnText" class="strip-val">Offline</span>
-              </div>
-              <div class="strip-cell">
-                <span class="strip-label">Device</span>
-                <span class="strip-val" id="espNameVal">-</span>
-              </div>
-              <div class="strip-cell">
-                <span class="strip-label">IP</span>
-                <span class="strip-val" id="espIpVal">-</span>
-              </div>
-              <div class="strip-cell">
-                <span class="strip-label">Req / Err</span>
-                <span class="strip-val"><span id="espReqCount">0</span> / <span id="espErrorCount">0</span></span>
-              </div>
-              <div class="strip-cell">
-                <span class="strip-label">Frame</span>
-                <span class="strip-val" id="espLastFrame">-</span>
-              </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Device</span>
+              <span class="kpi-value" id="espNameVal" style="font-size:15px;">-</span>
+              <span class="kpi-sub mono" id="espIpVal">-</span>
             </div>
-            <div class="esp-diag-line" id="espLastNote">-</div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Req / Err</span>
+              <span class="kpi-value mono"><span id="espReqCount">0</span> / <span id="espErrorCount">0</span></span>
+              <span class="kpi-sub mono" id="espLastFrame">-</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Inference</span>
+              <span class="kpi-value mono" id="liveLatency">-</span>
+              <span class="kpi-sub mono" id="liveLatencySplit">Model: best.pt</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Diagnostik</span>
+              <span class="kpi-sub mono" id="espLastNote" style="color:var(--ink-2);line-height:1.4;">-</span>
+            </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-actions">
-                <h2 class="panel-title">Inspeksi Langsung</h2>
-                <span class="mono panel-head-meta" id="liveScanId">#0</span>
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Inspeksi Langsung</h2>
+                <span class="badge badge-ghost mono" id="liveScanId">#0</span>
               </div>
-              <span class="mono panel-head-meta" id="liveLatencySplit">Model: best.pt</span>
+              <div id="liveVerdict" class="verdict-chip wait">
+                <span id="liveVerdictText">Menunggu Foto</span>
+              </div>
             </div>
-            <div class="panel-body">
-              <div class="inspection-bar">
-                <div id="liveVerdict" class="verdict wait">
-                  <div>
-                    <div class="verdict-kicker">Keputusan</div>
-                    <div id="liveVerdictText" class="verdict-text">Menunggu Foto</div>
-                  </div>
-                </div>
-
-                <div class="conf-block">
-                  <div class="conf-top">
-                    <span class="conf-label">Confidence (Min 85%)</span>
-                    <span class="conf-num" id="liveConfText">0.00%</span>
+            <div class="surface-body">
+              <div class="verdict-row">
+                <div class="conf-inline">
+                  <div class="conf-inline-top">
+                    <span>Confidence (Min 85%)</span>
+                    <span class="mono" id="liveConfText">0.00%</span>
                   </div>
                   <div class="meter-track" aria-hidden="true">
                     <div class="meter-fill" id="liveConfBar"></div>
                   </div>
                 </div>
 
-                <div class="latency-box">
-                  <span class="strip-label">Inference</span>
-                  <span class="strip-val" id="liveLatency">-</span>
+                <div class="inline-specs">
+                  <span>Ukuran <strong id="liveBottleSize">-</strong></span>
+                  <span>Botol <strong id="liveBottleCount">0</strong></span>
+                  <span>Tutup <strong id="liveHasCap">-</strong></span>
+                  <span>Model <strong id="liveDetectionType">-</strong></span>
                 </div>
               </div>
-
-              <dl class="spec-bar">
-                <div class="spec-item">
-                  <dt>Ukuran</dt>
-                  <dd id="liveBottleSize">-</dd>
-                </div>
-                <div class="spec-item">
-                  <dt>Botol</dt>
-                  <dd id="liveBottleCount">0</dd>
-                </div>
-                <div class="spec-item">
-                  <dt>Tutup</dt>
-                  <dd id="liveHasCap">-</dd>
-                </div>
-                <div class="spec-item">
-                  <dt>Model</dt>
-                  <dd id="liveDetectionType">-</dd>
-                </div>
-              </dl>
 
               <div class="compare-grid">
                 <div>
@@ -222,7 +215,6 @@
                     </div>
                   </div>
                 </div>
-
                 <div>
                   <div class="viewport-label">Bounding Box</div>
                   <div class="viewport" id="liveResultViewport">
@@ -234,37 +226,12 @@
                 </div>
               </div>
 
-              <div class="bbox-legend" aria-label="Legenda warna bounding box">
-                <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
-                <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
-                <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+              <div class="legend-row" aria-label="Legenda warna bounding box">
+                <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
               </div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">5 Potret ESP32-CAM Terakhir</h2>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Scan</th>
-                    <th>Waktu</th>
-                    <th>Hasil</th>
-                    <th>Ukuran &amp; Tutup</th>
-                    <th>Conf / Time</th>
-                    <th>Alasan &amp; Catatan</th>
-                    <th>Foto</th>
-                  </tr>
-                </thead>
-                <tbody id="espBurstBody">
-                  <tr>
-                    <td colspan="7" class="table-state-cell">Belum ada kiriman dari ESP32-CAM.</td>
-                  </tr>
-                </tbody>
-              </table>
             </div>
           </div>
         </section>
@@ -272,17 +239,25 @@
         <!-- MENU 2: MANUAL CHECK -->
         <section id="viewManual" class="view" aria-labelledby="pageTitle">
           <div id="manualUploadSection" class="manual-stage active">
-            <div class="manual-upload-wrap">
-              <div class="panel">
-                <div class="panel-head">
-                  <h2 class="panel-title">Uji Gambar</h2>
-                </div>
-                <div class="panel-body">
-                  <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
-                    <span class="dropzone-title" id="dropzoneTitle">Pilih atau tarik gambar</span>
-                    <span class="dropzone-sub">JPG, PNG, WEBP</span>
-                  </label>
-                  <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Uji Gambar Manual</h2>
+              </div>
+              <div class="surface-body">
+                <div class="manual-split">
+                  <div class="manual-left">
+                    <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
+                      <span style="font-size:15px;font-weight:700;color:var(--ink);" id="dropzoneTitle">Pilih atau tarik gambar</span>
+                      <span style="font-size:13px;color:var(--ink-3);">JPG, PNG, atau WEBP</span>
+                    </label>
+                    <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
+
+                    <div id="manualUploadFeedback" class="manual-feedback" role="alert"></div>
+
+                    <button type="button" class="btn btn-primary" id="manualRunBtn" disabled>
+                      Analisis Gambar
+                    </button>
+                  </div>
 
                   <div class="viewport" id="manualLocalViewport">
                     <img id="manualLocalPreview" class="is-hidden" width="640" height="480" alt="Preview gambar yang akan diuji" />
@@ -290,71 +265,46 @@
                       Pilih file gambar untuk preview.
                     </div>
                   </div>
-
-                  <div id="manualUploadFeedback" class="manual-feedback" role="alert"></div>
-
-                  <button type="button" class="btn-primary" id="manualRunBtn" disabled>
-                    Analisis Gambar
-                  </button>
                 </div>
               </div>
             </div>
           </div>
 
           <div id="manualResultSection" class="manual-stage">
-            <div class="panel">
-              <div class="panel-head">
-                <div class="panel-actions">
-                  <h2 class="panel-title">Hasil Uji</h2>
-                  <span class="mono panel-head-meta" id="manualMeta">-</span>
+            <div class="surface-card">
+              <div class="surface-head">
+                <div class="row-actions">
+                  <h2 class="surface-title">Hasil Uji</h2>
+                  <span class="badge badge-ghost mono" id="manualMeta">-</span>
                 </div>
-                <button type="button" class="btn-secondary" id="manualResetBtn">
-                  Uji Gambar Lain
-                </button>
-              </div>
-              <div class="panel-body">
-                <div class="inspection-bar">
-                  <div id="manualVerdict" class="verdict wait">
-                    <div>
-                      <div class="verdict-kicker">Keputusan</div>
-                      <div id="manualVerdictText" class="verdict-text">Siap</div>
-                    </div>
+                <div class="row-actions">
+                  <div id="manualVerdict" class="verdict-chip wait">
+                    <span id="manualVerdictText">Siap</span>
                   </div>
-
-                  <div class="conf-block">
-                    <div class="conf-top">
-                      <span class="conf-label">Confidence (Min 85%)</span>
-                      <span class="conf-num" id="manualConfText">0.00%</span>
+                  <button type="button" class="btn btn-outline btn-sm" id="manualResetBtn">
+                    Uji Gambar Lain
+                  </button>
+                </div>
+              </div>
+              <div class="surface-body">
+                <div class="verdict-row">
+                  <div class="conf-inline">
+                    <div class="conf-inline-top">
+                      <span>Confidence (Min 85%)</span>
+                      <span class="mono" id="manualConfText">0.00%</span>
                     </div>
                     <div class="meter-track" aria-hidden="true">
                       <div class="meter-fill" id="manualConfBar"></div>
                     </div>
                   </div>
-
-                  <div class="latency-box">
-                    <span class="strip-label">Inference</span>
-                    <span class="strip-val" id="manualLatency">-</span>
+                  <div class="inline-specs">
+                    <span>Inference <strong id="manualLatency">-</strong></span>
+                    <span>Ukuran <strong id="manualBottleSize">-</strong></span>
+                    <span>Botol <strong id="manualBottleCount">0</strong></span>
+                    <span>Tutup <strong id="manualHasCap">-</strong></span>
+                    <span>Model <strong id="manualDetectionType">-</strong></span>
                   </div>
                 </div>
-
-                <dl class="spec-bar">
-                  <div class="spec-item">
-                    <dt>Ukuran</dt>
-                    <dd id="manualBottleSize">-</dd>
-                  </div>
-                  <div class="spec-item">
-                    <dt>Botol</dt>
-                    <dd id="manualBottleCount">0</dd>
-                  </div>
-                  <div class="spec-item">
-                    <dt>Tutup</dt>
-                    <dd id="manualHasCap">-</dd>
-                  </div>
-                  <div class="spec-item">
-                    <dt>Model</dt>
-                    <dd id="manualDetectionType">-</dd>
-                  </div>
-                </dl>
 
                 <div class="compare-grid">
                   <div>
@@ -363,7 +313,6 @@
                       <img id="manualResultRawImg" width="640" height="480" alt="Foto asli yang diuji" />
                     </div>
                   </div>
-
                   <div>
                     <div class="viewport-label">Bounding Box</div>
                     <div class="viewport has-media" id="manualResultViewport">
@@ -372,19 +321,20 @@
                   </div>
                 </div>
 
-                <div class="bbox-legend" aria-label="Legenda warna bounding box">
-                  <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
-                  <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
-                  <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+                <div class="legend-row" aria-label="Legenda warna bounding box">
+                  <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
                 </div>
               </div>
             </div>
 
-            <div class="panel">
-              <div class="panel-head">
-                <h2 class="panel-title">JSON Output</h2>
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">JSON Output</h2>
               </div>
-              <div class="panel-body">
+              <div class="surface-body">
                 <pre class="json-box" id="manualJsonBox">{}</pre>
               </div>
             </div>
@@ -393,36 +343,53 @@
 
         <!-- MENU 3: RIWAYAT SCAN -->
         <section id="viewHistory" class="view" aria-labelledby="pageTitle">
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Log Scan</h2>
-              <div class="panel-actions">
-                <button type="button" class="btn-secondary" id="historyRefreshBtn">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <span class="kpi-label">Total Scan</span>
+              <span class="kpi-value mono" id="historyStatTotal">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Accept</span>
+              <span class="kpi-value mono stat-pass" id="historyStatAccept">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Reject</span>
+              <span class="kpi-value mono stat-fail" id="historyStatReject">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Tutup</span>
+              <span class="kpi-value mono stat-fail" id="historyStatCap">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Error JPEG</span>
+              <span class="kpi-value mono stat-wait" id="historyStatError">0</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Log Scan</h2>
+                <span class="mono kpi-sub" id="historyLastSync">Sync...</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="historyRefreshBtn">
                   Muat Ulang
                 </button>
-                <button type="button" class="btn-secondary" id="historyExportBtn" disabled>
+                <button type="button" class="btn btn-outline btn-sm" id="historyExportBtn" disabled>
                   Ekspor CSV
                 </button>
-                <button type="button" class="btn-danger" id="historyClearBtn" disabled>
+                <button type="button" class="btn btn-error btn-outline btn-sm" id="historyClearBtn" disabled>
                   Hapus Riwayat
                 </button>
               </div>
             </div>
-            <div class="history-summary-bar top-only">
-              <div class="history-stats">
-                <span>Total <strong id="historyStatTotal">0</strong></span>
-                <span>Accept <strong class="stat-pass" id="historyStatAccept">0</strong></span>
-                <span>Reject <strong class="stat-fail" id="historyStatReject">0</strong></span>
-                <span>Tutup <strong class="stat-fail" id="historyStatCap">0</strong></span>
-                <span>Error <strong class="stat-wait" id="historyStatError">0</strong></span>
-              </div>
-              <span class="mono history-sync-meta" id="historyLastSync">Sync...</span>
-            </div>
-            <div class="filter-bar">
-              <div class="filter-controls">
-                <label class="filter-field" for="historySourceFilter">
+
+            <div class="surface-toolbar">
+              <div class="row-actions">
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historySourceFilter">
                   <span>Sumber</span>
-                  <select id="historySourceFilter" class="filter-select">
+                  <select id="historySourceFilter" class="select select-bordered select-sm">
                     <option value="all">Semua</option>
                     <option value="ESP32-CAM">ESP32-CAM</option>
                     <option value="Manual Check">Manual Check</option>
@@ -430,9 +397,9 @@
                   </select>
                 </label>
 
-                <label class="filter-field" for="historyDecisionFilter">
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyDecisionFilter">
                   <span>Decision</span>
-                  <select id="historyDecisionFilter" class="filter-select">
+                  <select id="historyDecisionFilter" class="select select-bordered select-sm">
                     <option value="all">Semua</option>
                     <option value="accept">Accept</option>
                     <option value="reject">Reject</option>
@@ -440,21 +407,23 @@
                   </select>
                 </label>
 
-                <label class="filter-field" for="historyReasonFilter">
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyReasonFilter">
                   <span>Alasan</span>
-                  <select id="historyReasonFilter" class="filter-select">
+                  <select id="historyReasonFilter" class="select select-bordered select-sm">
                     <option value="all">Semua</option>
                     <option value="cap_detected">Tutup Terdeteksi</option>
+                    <option value="green_bottle_detected">Botol Hijau</option>
                     <option value="low_confidence_uncertain">Confidence &lt; 85%</option>
                     <option value="multiple_bottles_detected">Multi-Botol</option>
                     <option value="no_bottle_detected">Tidak Ada Botol</option>
                   </select>
                 </label>
               </div>
-              <span class="mono history-sync-meta" id="historyFilterCount">0 scan</span>
+              <span class="mono kpi-sub" id="historyFilterCount">0 scan</span>
             </div>
-            <div class="table-wrap">
-              <table>
+
+            <div class="table-scroll">
+              <table class="table">
                 <thead>
                   <tr>
                     <th>Scan</th>
@@ -464,7 +433,7 @@
                     <th>Ukuran &amp; Tutup</th>
                     <th>Conf / Time</th>
                     <th>Alasan &amp; Catatan</th>
-                    <th>Foto</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="historyBody">
@@ -477,59 +446,134 @@
           </div>
         </section>
 
-        <!-- MENU 4: IP LAPTOP -->
+        <!-- MENU 4: ANTREAN ANOTASI -->
+        <section id="viewQueue" class="view" aria-labelledby="pageTitle">
+          <div class="kpi-strip cols-4">
+            <div class="kpi-cell">
+              <span class="kpi-label">Total</span>
+              <span class="kpi-value mono" id="queueStatTotal">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Menunggu</span>
+              <span class="kpi-value mono" id="queueStatPending">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Diekspor</span>
+              <span class="kpi-value mono stat-pass" id="queueStatExported">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Dilewati</span>
+              <span class="kpi-value mono stat-wait" id="queueStatSkipped">0</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Antrean Anotasi Dataset</h2>
+                <span id="queueFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+                <button type="button" class="btn btn-ghost btn-sm" id="queueUndoBtn" hidden>
+                  Undo
+                </button>
+              </div>
+              <div class="row-actions">
+                <label class="queue-toggle-label" for="queueIncludeLabels">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueIncludeLabels" checked />
+                  <span>Sertakan label .txt</span>
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" id="queueRefreshBtn">
+                  Muat Ulang
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="queueExportBtn" disabled>
+                  Ekspor ZIP
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="queuePushLsBtn" disabled title="Isi kredensial Label Studio di .env untuk mengaktifkan">
+                  Push Label Studio
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-toolbar">
+              <div class="queue-toggles">
+                <label class="queue-toggle-label" for="queueToggleEsp">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleEsp" checked />
+                  <span>Auto ESP32-CAM</span>
+                </label>
+                <label class="queue-toggle-label" for="queueToggleUncertain">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleUncertain" checked />
+                  <span>Auto Uncertain (30-84%)</span>
+                </label>
+                <label class="queue-toggle-label" for="queueToggleGreen">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleGreen" checked />
+                  <span>Auto Botol Hijau</span>
+                </label>
+              </div>
+
+              <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="queueStatusFilter">
+                <span>Status</span>
+                <select id="queueStatusFilter" class="select select-bordered select-sm">
+                  <option value="pending">Menunggu</option>
+                  <option value="exported">Diekspor</option>
+                  <option value="skipped">Dilewati</option>
+                  <option value="all">Semua</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="surface-body">
+              <div class="queue-grid" id="queueGrid">
+                <div class="queue-empty">Memuat antrean...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 5: IP LAPTOP -->
         <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Endpoint ESP32-CAM (Port 8000)</h2>
-              <div class="panel-actions">
+          <div class="kpi-strip cols-3">
+            <div class="kpi-cell">
+              <span class="kpi-label">IPv4 Dipilih</span>
+              <span class="kpi-value mono" id="networkPrimaryIp">-</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">URL Upload</span>
+              <span class="kpi-value mono" style="font-size:15px;" id="networkUploadUrl">-</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Host &amp; Port</span>
+              <span class="kpi-value mono" style="font-size:15px;" id="networkHostPort">-</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <h2 class="surface-title">Konfigurasi esp/esp32cam.ino</h2>
+              <div class="row-actions">
                 <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
-                <button type="button" class="btn-secondary" id="networkCopyUrlBtn" disabled>
+                <button type="button" class="btn btn-outline btn-sm" id="networkCopyUrlBtn" disabled>
                   Salin URL
                 </button>
-                <button type="button" class="btn-secondary" id="networkRefreshBtn">
+                <button type="button" class="btn btn-primary btn-sm" id="networkCopySnippetBtn" disabled>
+                  Salin serverName
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="networkRefreshBtn">
                   Deteksi Ulang
                 </button>
               </div>
             </div>
-            <div class="panel-body">
+            <div class="surface-body">
               <div id="networkStatusBanner" class="network-banner" role="status"></div>
-              <div class="network-strip">
-                <div class="strip-cell">
-                  <span class="strip-label">IPv4 Dipilih</span>
-                  <span class="strip-val" id="networkPrimaryIp">-</span>
-                </div>
-                <div class="strip-cell">
-                  <span class="strip-label">URL Upload</span>
-                  <span class="strip-val" id="networkUploadUrl">-</span>
-                </div>
-                <div class="strip-cell">
-                  <span class="strip-label">Host &amp; Port</span>
-                  <span class="strip-val" id="networkHostPort">-</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">esp/esp32cam.ino</h2>
-              <button type="button" class="btn-secondary" id="networkCopySnippetBtn" disabled>
-                Salin serverName
-              </button>
-            </div>
-            <div class="panel-body">
               <div id="networkBrowserHostNote" class="network-banner"></div>
               <pre class="json-box" id="networkSnippetBox">Mendeteksi...</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Adapter IPv4 Laptop</h2>
+          <div class="surface-card">
+            <div class="surface-head">
+              <h2 class="surface-title">Adapter IPv4 Laptop</h2>
             </div>
-            <div class="table-wrap">
-              <table>
+            <div class="table-scroll">
+              <table class="table">
                 <thead>
                   <tr>
                     <th>IPv4</th>
@@ -552,14 +596,19 @@
   </div>
 
   <div id="snapshotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" hidden>
-    <div class="modal-card">
-      <div class="panel-head">
-        <h2 class="panel-title" id="snapshotModalTitle">Snapshot Scan</h2>
-        <button type="button" class="btn-secondary" id="snapshotModalCloseBtn">
-          Tutup
-        </button>
+    <div class="modal-panel">
+      <div class="surface-head">
+        <h2 class="surface-title" id="snapshotModalTitle">Snapshot Scan</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="snapshotModalQueueBtn">
+            + Antrean
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="snapshotModalCloseBtn">
+            Tutup
+          </button>
+        </div>
       </div>
-      <div class="panel-body">
+      <div class="surface-body">
         <div class="modal-meta" id="snapshotModalMeta"></div>
         <div class="compare-grid">
           <div>
@@ -581,15 +630,16 @@
             </div>
           </div>
         </div>
-        <div class="bbox-legend" aria-label="Legenda warna bounding box">
-          <span class="legend-item"><span class="legend-swatch accept" aria-hidden="true"></span>Accept (&gt;=85%)</span>
-          <span class="legend-item"><span class="legend-swatch uncertain" aria-hidden="true"></span>Uncertain (30-84%)</span>
-          <span class="legend-item"><span class="legend-swatch cap" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+        <div class="legend-row" aria-label="Legenda warna bounding box">
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=20261207d"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224c"></script>
 </body>
 </html>

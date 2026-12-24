@@ -1,0 +1,154 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/static/fonts/Plus_Jakarta_Sans/PlusJakartaSans-VariableFont_wght.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/static/fonts/Plus_Jakarta_Sans/PlusJakartaSans-Italic-VariableFont_wght.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --line: #e5e9f0;
+  --line-strong: #cbd5e1;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+
+  --accent: #1e40af;
+  --accent-hover: #1e3a8a;
+  --accent-soft: #eff6ff;
+  --accent-shadow: 0 6px 16px rgba(30, 64, 175, 0.22);
+
+  --pass-ink: #047857;
+  --pass-bg: #ecfdf5;
+  --pass-dot: #10b981;
+
+  --fail-ink: #b91c1c;
+  --fail-bg: #fef2f2;
+  --fail-dot: #ef4444;
+
+  --wait-ink: #b45309;
+  --wait-bg: #fffbeb;
+  --wait-dot: #f59e0b;
+
+  --info-ink: #1d4ed8;
+  --info-bg: #eff6ff;
+
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Native DaisyUI v4 theme variables (Light - Deep Blue / Slate) */
+  --p: 224.3 76.3% 40%;
+  --pc: 0 0% 100%;
+  --s: 215.4 16.3% 46.9%;
+  --sc: 0 0% 100%;
+  --a: 217.2 91.2% 59.8%;
+  --ac: 0 0% 100%;
+  --n: 222.2 47.4% 11.2%;
+  --nc: 210 40% 98%;
+  --b1: 0 0% 100%;
+  --b2: 216 33% 97%;
+  --b3: 214.3 31.8% 91.4%;
+  --bc: 222.2 47.4% 11.2%;
+  --in: 217.2 91.2% 50%;
+  --inc: 0 0% 100%;
+  --su: 160 84% 31%;
+  --suc: 0 0% 100%;
+  --wa: 37.7 92.1% 38%;
+  --wac: 0 0% 100%;
+  --er: 0 72.2% 45%;
+  --erc: 0 0% 100%;
+  --rounded-box: 16px;
+  --rounded-btn: 10px;
+  --rounded-badge: 9999px;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #0b1120;
+  --surface: #111c30;
+  --surface-soft: #16233b;
+  --line: #1e2d47;
+  --line-strong: #2c4063;
+  --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --ink-3: #94a3b8;
+
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: #132340;
+  --accent-shadow: 0 6px 18px rgba(59, 130, 246, 0.28);
+
+  --pass-ink: #6ee7b7;
+  --pass-bg: #0a251d;
+  --pass-dot: #34d399;
+
+  --fail-ink: #fca5a5;
+  --fail-bg: #2c1317;
+  --fail-dot: #f87171;
+
+  --wait-ink: #fcd34d;
+  --wait-bg: #2b200d;
+  --wait-dot: #fbbf24;
+
+  --info-ink: #93c5fd;
+  --info-bg: #132340;
+
+  /* Native DaisyUI v4 theme variables (Dark - Deep Blue / Slate) */
+  --p: 217.2 91.2% 59.8%;
+  --pc: 0 0% 100%;
+  --s: 215 20.2% 65.1%;
+  --sc: 222.2 47.4% 10%;
+  --a: 199 89% 60%;
+  --ac: 222.2 47.4% 10%;
+  --n: 217.2 32.6% 17.5%;
+  --nc: 210 40% 98%;
+  --b1: 219 46% 13%;
+  --b2: 222 47% 9%;
+  --b3: 222 52% 7%;
+  --bc: 210 40% 96%;
+  --in: 213.1 93.9% 67.8%;
+  --su: 160 69% 55%;
+  --wa: 43 96% 62%;
+  --er: 0 91% 71%;
+}
+
+html,
+body {
+  font-family: var(--sans);
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
