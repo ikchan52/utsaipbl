@@ -18,7 +18,14 @@ from app.config import (
     RVM_ENV,
     UPLOAD_PATH,
 )
-from app.events import is_esp_online, publish_event, subscribe, unsubscribe
+from app.events import (
+    SHUTDOWN_SENTINEL,
+    is_esp_online,
+    is_shutting_down,
+    publish_event,
+    subscribe,
+    unsubscribe,
+)
 from app.security import verify_api_key
 from app.services.ai_settings import load_ai_settings
 from app.services.queue_store import queue_pending_count
@@ -150,11 +157,13 @@ async def stream_events(request: Request):
     async def event_generator():
         try:
             yield 'data: {"type":"connected"}\n\n'
-            while True:
+            while not is_shutting_down():
                 if await request.is_disconnected():
                     break
                 try:
                     payload = await asyncio.wait_for(event_queue.get(), timeout=25.0)
+                    if payload == SHUTDOWN_SENTINEL:
+                        break
                     yield f"data: {payload}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"

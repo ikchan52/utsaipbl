@@ -6,9 +6,33 @@ import time
 from app.state import state, state_lock
 
 ESP_ONLINE_TIMEOUT_SEC = 15.0
+SHUTDOWN_SENTINEL = "__SHUTDOWN__"
 
 _subscribers_lock = threading.Lock()
 _subscribers: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue[str]]] = []
+_shutting_down = False
+
+
+def is_shutting_down() -> bool:
+    return _shutting_down
+
+
+def reset_shutdown() -> None:
+    global _shutting_down
+    _shutting_down = False
+
+
+def notify_shutdown() -> None:
+    global _shutting_down
+    _shutting_down = True
+    with _subscribers_lock:
+        targets = list(_subscribers)
+
+    for loop, queue in targets:
+        try:
+            loop.call_soon_threadsafe(_enqueue, queue, SHUTDOWN_SENTINEL)
+        except RuntimeError:
+            unsubscribe(queue)
 
 
 def subscribe(loop: asyncio.AbstractEventLoop) -> asyncio.Queue[str]:

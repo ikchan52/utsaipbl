@@ -99,8 +99,22 @@ File `.env` (sudah masuk `.gitignore`) dibaca **otomatis oleh `app/config.py`**,
 RVM_ENV=prod
 ENABLE_DOCS=true
 SERVER_HOST=0.0.0.0
+CFTUNNEL_BASE_URL=
+RVM_API_KEY=
 DATASET_RAW_DIR=..\pbl-aiengine-training\datasets\raw\images
 ```
+
+### Generate `RVM_API_KEY` Otomatis (Wajib)
+`RVM_API_KEY` **wajib** diisi di `.env` — server tidak akan berjalan jika dikosongkan. Setiap request ke `POST /upload` dan `GET /api/esp/command` wajib mengirim header `X-API-Key` yang cocok (kecuali `Manual Check` langsung dari `127.0.0.1` / `localhost`).
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print('rvm_' + secrets.token_urlsafe(32))"
+```
+
+Salin hasil key yang tercetak ke:
+1. `.env` pada baris `RVM_API_KEY=<key>` (lalu restart `server.py`).
+2. `espreference/wastebin-cam-v2.ino` pada `const char* apiKey = "<key>";` (lalu upload ulang ESP32-CAM).
+3. Header `X-API-Key: <key>` jika endpoint ditembak langsung oleh backend teman.
 
 *(Ekspor dataset dilakukan manual lewat tombol **`Ekspor ZIP`** di menu **Antrean Anotasi**, lalu ekstrak dan import folder `images/` ke Label Studio.)*
 

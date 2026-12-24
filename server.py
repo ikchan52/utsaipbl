@@ -16,8 +16,9 @@ from app.config import (
     STATIC_DIR,
     enforce_locked_port,
 )
-from app.events import esp_presence_watcher
+from app.events import esp_presence_watcher, notify_shutdown, reset_shutdown
 from app.routers import dashboard, history, network, queue, settings, upload
+from app.security import enforce_api_key
 from app.services.inference import warmup_model
 from app.services.logging_store import restore_state_from_log
 
@@ -38,6 +39,8 @@ logging.getLogger("uvicorn.access").addFilter(QuietPollingLogFilter())
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     enforce_locked_port()
+    enforce_api_key()
+    reset_shutdown()
     restore_state_from_log()
     warmup_model()
     watcher_task = asyncio.create_task(esp_presence_watcher())
@@ -45,6 +48,7 @@ async def lifespan(_app: FastAPI):
     try:
         yield
     finally:
+        notify_shutdown()
         watcher_task.cancel()
         try:
             await watcher_task
@@ -87,4 +91,5 @@ if __name__ == "__main__":
         host=SERVER_HOST,
         port=SERVER_PORT,
         reload=IS_DEV,
+        timeout_graceful_shutdown=2,
     )
