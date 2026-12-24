@@ -281,7 +281,7 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     clearCountdown();
     capturedScans = [];
     viewMode = "raw";
-    setFeedback("Prosedur reguler: countdown 3 detik, 3x potret voting (minimal 2 ACCEPT).", false);
+    setFeedback("", false);
     setStage("ready");
     renderReadiness();
   }

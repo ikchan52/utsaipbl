@@ -1,4 +1,4 @@
-import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224w";
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224x";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224u";
 import { initHistoryModule } from "./modules/history.js?v=20261224s";
