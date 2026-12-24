@@ -10,7 +10,8 @@ __pycache__/
 .vscode/
 .agents/
 AGENTS.md
-implementation.md
+dokumentasi/implementation.md
+dokumentasi/CFTUNNEL_GUIDE.md
 
 # Runtime data (keep empty folder structure only)
 uploads/*

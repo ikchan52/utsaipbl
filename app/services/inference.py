@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import math
 import time
 
 import cv2
@@ -291,14 +292,41 @@ def _draw_labeled_box(
     )
 
 
+def _estimate_box_cm(
+    xyxy: tuple[float, float, float, float],
+    img_width: int,
+    cam_distance_cm: float,
+    cam_fov_deg: float,
+) -> tuple[float, float] | None:
+    if cam_distance_cm <= 0.0 or img_width <= 0:
+        return None
+    half_fov_rad = math.radians(cam_fov_deg / 2.0)
+    frame_width_cm = 2.0 * cam_distance_cm * math.tan(half_fov_rad)
+    cm_per_px = frame_width_cm / float(img_width)
+    w_px = max(0.0, xyxy[2] - xyxy[0])
+    h_px = max(0.0, xyxy[3] - xyxy[1])
+    length_cm = round(max(w_px, h_px) * cm_per_px, 1)
+    width_cm = round(min(w_px, h_px) * cm_per_px, 1)
+    return length_cm, width_cm
+
+
 def _draw_annotations(
     image: np.ndarray,
     size_boxes: list[dict],
     cap_boxes: list[dict],
     green_boxes: list[dict],
     accept_min: float = 0.85,
+    cam_distance_cm: float = 0.0,
+    cam_fov_deg: float = 56.0,
 ) -> np.ndarray:
     canvas = image.copy()
+    img_w = canvas.shape[1]
+
+    def _dim_suffix(box: dict) -> str:
+        est = _estimate_box_cm(box["xyxy"], img_w, cam_distance_cm, cam_fov_deg)
+        if not est:
+            return ""
+        return f" ~{est[0]:.1f}x{est[1]:.1f}cm"
 
     for box in size_boxes:
         is_accept = box["conf"] >= accept_min
@@ -307,7 +335,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             box["xyxy"],
-            f"{box['label']} {box['conf'] * 100:.1f}%{suffix}",
+            f"{box['label']} {box['conf'] * 100:.1f}%{suffix}{_dim_suffix(box)}",
             color,
         )
 
@@ -315,7 +343,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             green["xyxy"],
-            f"HIJAU {green['conf'] * 100:.1f}%",
+            f"HIJAU {green['conf'] * 100:.1f}%{_dim_suffix(green)}",
             (133, 160, 22),
         )
 
@@ -323,7 +351,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             cap["xyxy"],
-            f"TUTUP {cap['conf'] * 100:.1f}%",
+            f"TUTUP {cap['conf'] * 100:.1f}%{_dim_suffix(cap)}",
             (38, 38, 220),
         )
 
@@ -348,6 +376,8 @@ def run_inference(
     thresholds = load_ai_settings()
     conf_raw = float(thresholds["conf_raw"])
     accept_min = float(thresholds["conf_accept_min"])
+    cam_distance_cm = float(thresholds.get("cam_distance_cm", 0.0))
+    cam_fov_deg = float(thresholds.get("cam_fov_deg", 56.0))
 
     with inference_lock:
         t0 = time.perf_counter()
@@ -370,12 +400,29 @@ def run_inference(
         accept_min=accept_min,
     )
 
+    est_dim_cm: str | None = None
+    est_length_cm: float | None = None
+    est_width_cm: float | None = None
+    primary_box = (
+        size_boxes[0]
+        if size_boxes
+        else (green_boxes[0] if green_boxes else (cap_boxes[0] if cap_boxes else None))
+    )
+    if primary_box and cam_distance_cm > 0.0:
+        est = _estimate_box_cm(primary_box["xyxy"], width, cam_distance_cm, cam_fov_deg)
+        if est:
+            est_length_cm, est_width_cm = est
+            est_dim_cm = f"{est_length_cm:.1f}x{est_width_cm:.1f}"
+            verdict["note"] = f"{verdict['note']} | Est: ~{est_dim_cm} cm"
+
     annotated_image = _draw_annotations(
         image=image,
         size_boxes=size_boxes,
         cap_boxes=cap_boxes,
         green_boxes=green_boxes,
         accept_min=accept_min,
+        cam_distance_cm=cam_distance_cm,
+        cam_fov_deg=cam_fov_deg,
     )
     encoded_ok, encoded_buf = cv2.imencode(".jpg", annotated_image)
     result_bytes = encoded_buf.tobytes() if encoded_ok else raw_bytes
@@ -386,6 +433,21 @@ def run_inference(
         f"Conf={verdict['confidence'] * 100:.2f}% Time={inference_ms:.1f}ms "
         f"Reason={verdict['reject_reason']}"
     )
+
+    payload = {
+        "timestamp": verdict["timestamp"],
+        "bottle_detected": verdict["bottle_detected"],
+        "bottle_count": verdict["bottle_count"],
+        "bottle_size": verdict["bottle_size"],
+        "has_cap": verdict["has_cap"],
+        "detection_type": verdict["detection_type"],
+        "decision": verdict["decision"],
+        "action": verdict["action"],
+        "confidence": verdict["confidence"],
+        "reject_reason": verdict["reject_reason"],
+        "est_length_cm": est_length_cm,
+        "est_width_cm": est_width_cm,
+    }
 
     with state_lock:
         state.scan_id += 1
@@ -433,6 +495,10 @@ def run_inference(
             "inference_ms": round(inference_ms, 2),
             "size_kb": size_kb,
             "resolution": resolution,
+            "est_dim_cm": est_dim_cm,
+            "est_length_cm": est_length_cm,
+            "est_width_cm": est_width_cm,
+            "response_json": payload,
             "note": verdict["note"],
             "has_snapshot": True,
         }
@@ -446,16 +512,4 @@ def run_inference(
     if auto_reason is not None:
         upsert_queue_item(entry, reason_queued=auto_reason, yolo_boxes=yolo_boxes)
 
-    payload = {
-        "timestamp": verdict["timestamp"],
-        "bottle_detected": verdict["bottle_detected"],
-        "bottle_count": verdict["bottle_count"],
-        "bottle_size": verdict["bottle_size"],
-        "has_cap": verdict["has_cap"],
-        "detection_type": verdict["detection_type"],
-        "decision": verdict["decision"],
-        "action": verdict["action"],
-        "confidence": verdict["confidence"],
-        "reject_reason": verdict["reject_reason"],
-    }
     return payload, scan_id, round(inference_ms, 2)

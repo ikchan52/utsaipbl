@@ -8,6 +8,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const capInput = document.getElementById("settingCapMin");
   const greenInput = document.getElementById("settingGreenMin");
   const sizeInput = document.getElementById("settingSizeMin");
+  const camDistInput = document.getElementById("settingCamDistance");
+  const camFovInput = document.getElementById("settingCamFov");
 
   const acceptVal = document.getElementById("settingAcceptMinVal");
   const capVal = document.getElementById("settingCapMinVal");
@@ -44,6 +46,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     if (capInput) capInput.value = String(Math.round(Number(s.conf_cap_min ?? 0.25) * 100));
     if (greenInput) greenInput.value = String(Math.round(Number(s.conf_green_min ?? 0.25) * 100));
     if (sizeInput) sizeInput.value = String(Math.round(Number(s.conf_size_min ?? 0.30) * 100));
+    if (camDistInput) camDistInput.value = String(Number(s.cam_distance_cm ?? 0));
+    if (camFovInput) camFovInput.value = String(Number(s.cam_fov_deg ?? 56));
     updateSliderLabels();
 
     const sys = data.system || {};
@@ -101,6 +105,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
         conf_cap_min: Number(capInput.value) / 100,
         conf_green_min: Number(greenInput.value) / 100,
         conf_size_min: Number(sizeInput.value) / 100,
+        cam_distance_cm: Math.max(0, Number(camDistInput ? camDistInput.value : 0) || 0),
+        cam_fov_deg: Math.min(120, Math.max(20, Number(camFovInput ? camFovInput.value : 56) || 56)),
       };
       const res = await fetch("/api/settings", {
         method: "PUT",

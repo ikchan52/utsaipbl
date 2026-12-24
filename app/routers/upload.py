@@ -27,6 +27,8 @@ class UploadResponse(BaseModel):
     action: str
     confidence: float
     reject_reason: str | None
+    est_length_cm: float | None = None
+    est_width_cm: float | None = None
 
 
 def _detect_source(request: Request) -> tuple[str, str]:

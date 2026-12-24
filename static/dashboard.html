@@ -418,12 +418,13 @@
                     <th>Sumber</th>
                     <th>Hasil</th>
                     <th>Ringkasan</th>
+                    <th>Estimasi (cm)</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="historyBody">
                   <tr>
-                    <td colspan="6" class="table-state-cell">Memuat riwayat...</td>
+                    <td colspan="7" class="table-state-cell">Memuat riwayat...</td>
                   </tr>
                 </tbody>
               </table>
@@ -638,6 +639,20 @@
                     <input type="range" id="settingSizeMin" class="range range-info range-sm" min="10" max="95" step="1" value="30" />
                   </div>
 
+                  <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px;">
+                    <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Estimasi Dimensi Kasar (Eksperimental, non-keputusan)</span>
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jarak Kamera (cm, 0 = mati)</span>
+                        <input type="number" id="settingCamDistance" class="input input-bordered input-sm mono" min="0" max="300" step="0.5" value="0" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>FOV Horizontal (&deg;)</span>
+                        <input type="number" id="settingCamFov" class="input input-bordered input-sm mono" min="20" max="120" step="0.5" value="56" />
+                      </label>
+                    </div>
+                  </div>
+
                   <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
                     <button type="button" class="btn btn-outline btn-sm" id="settingsResetBtn">Reset Default</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Threshold</button>
@@ -832,6 +847,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224ad"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224aj"></script>
 </body>
 </html>

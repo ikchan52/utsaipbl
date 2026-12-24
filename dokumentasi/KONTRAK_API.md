@@ -52,6 +52,8 @@ Menerima 1 frame gambar botol, menjalankan inferensi model **YOLOv8n 6-kelas** (
 | `action` | `string` | `"open_gate"` (jika `accept`) atau `"reject_gate"` (jika `reject`) |
 | `confidence` | `float` | Nilai keyakinan `0.0` – `1.0` |
 | `reject_reason` | `string \| null` | `null` jika `accept`, atau salah satu alasan penolakan di bawah |
+| `est_length_cm` | `float \| null` | *(Eksperimental)* estimasi panjang kasar dalam `cm` (aktif jika `Jarak Kamera > 0`) |
+| `est_width_cm` | `float \| null` | *(Eksperimental)* estimasi lebar kasar dalam `cm` (aktif jika `Jarak Kamera > 0`) |
 
 ### Nilai `reject_reason`
 

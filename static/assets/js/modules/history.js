@@ -186,6 +186,13 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
   }
 
+  function formatDimensionCell(estDimCm) {
+    if (!estDimCm) return "-";
+    const parts = String(estDimCm).split("x");
+    if (parts.length !== 2) return escapeHtml(`~${estDimCm} cm`);
+    return `<div>Panjang : ~${escapeHtml(parts[0].trim())} cm</div><div>Lebar : ~${escapeHtml(parts[1].trim())} cm</div>`;
+  }
+
   function renderTable() {
     const filtered = getFilteredItems();
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -210,7 +217,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (lastHistoryList.length === 0) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="6" class="table-state-cell">
+          <td colspan="7" class="table-state-cell">
             Belum ada riwayat deteksi. Kirim foto pertama dari ESP32-CAM atau menu Manual Check.
           </td>
         </tr>`;
@@ -220,7 +227,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (filtered.length === 0) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="6" class="table-state-cell">
+          <td colspan="7" class="table-state-cell">
             Tidak ada data yang cocok dengan filter atau pencarian saat ini.
           </td>
         </tr>`;
@@ -258,6 +265,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
           <td class="cell-nowrap cell-center">${sourceText}</td>
           <td class="cell-nowrap cell-center"><span class="badge ${badgeClass}">${label}</span></td>
           <td class="diag-note">${summaryText}</td>
+          <td class="cell-num cell-nowrap">${formatDimensionCell(item.est_dim_cm)}</td>
           <td class="cell-nowrap cell-center">${actionHtml}</td>
         </tr>`;
     }).join("");
@@ -297,7 +305,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (!hasLoadedOnce) {
       historyBodyEl.innerHTML = `
         <tr>
-          <td colspan="6" class="table-state-cell error">
+          <td colspan="7" class="table-state-cell error">
             Gagal memuat riwayat karena server tidak merespons. Jalankan uvicorn lalu klik Muat Ulang Riwayat.
           </td>
         </tr>`;
@@ -317,6 +325,13 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     const isError = decision === "error";
     const { badgeClass, label } = formatDecisionBadge(item);
     const capText = item.bottle_detected ? (item.has_cap ? "Bertutup" : "Terbuka") : "-";
+    const dimParts = item.est_dim_cm ? String(item.est_dim_cm).split("x") : [];
+    const estLengthText = item.est_length_cm != null
+      ? `~${Number(item.est_length_cm).toFixed(1)} cm`
+      : (dimParts.length === 2 ? `~${dimParts[0].trim()} cm` : "-");
+    const estWidthText = item.est_width_cm != null
+      ? `~${Number(item.est_width_cm).toFixed(1)} cm`
+      : (dimParts.length === 2 ? `~${dimParts[1].trim()} cm` : "-");
     const reasonText = item.reject_reason ? formatRejectReason(item.reject_reason) : "Tidak ada (Accept)";
     const confText = isError ? "-" : `${(Number(item.confidence || 0) * 100).toFixed(1)}%`;
     const msText = isError ? "-" : `${Number(item.inference_ms || 0).toFixed(1)} ms`;
@@ -341,8 +356,16 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
         <span class="modal-meta-value">${escapeHtml(reasonText)}</span>
       </div>
       <div class="modal-meta-item">
-        <span class="modal-meta-label">Ukuran / Tutup</span>
+        <span class="modal-meta-label">Ukuran Botol</span>
         <span class="modal-meta-value">${escapeHtml(item.bottle_size || "-")} · ${escapeHtml(capText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Dimensi Panjang</span>
+        <span class="modal-meta-value mono">${escapeHtml(estLengthText)}</span>
+      </div>
+      <div class="modal-meta-item">
+        <span class="modal-meta-label">Dimensi Lebar</span>
+        <span class="modal-meta-value mono">${escapeHtml(estWidthText)}</span>
       </div>
       <div class="modal-meta-item">
         <span class="modal-meta-label">Confidence</span>
@@ -367,6 +390,12 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       <div class="modal-meta-note">
         <span class="modal-meta-label">Catatan</span>
         <span class="modal-meta-value">${escapeHtml(item.note || "-")}</span>
+      </div>
+      <div class="modal-meta-note">
+        <details>
+          <summary class="modal-meta-label" style="cursor:pointer;">Log JSON</summary>
+          <pre class="mono" style="margin-top:6px;padding:10px;border-radius:8px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);font-size:12px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;max-height:220px;">${escapeHtml(JSON.stringify(item.response_json || {}, null, 2))}</pre>
+        </details>
       </div>
     `;
 

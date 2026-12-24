@@ -100,7 +100,9 @@ pbl-aiengine/
 │   ├── queue_settings.json          # Preferensi toggle auto-queue persisten
 │   └── snapshots/                   # Arsip snapshot foto raw & hasil bbox tiap scan_id
 ├── requirements.txt                 # Daftar dependensi Python (termasuk notebook)
-├── CARA_JALANKAN.md                 # Panduan menjalankan server dev/prod, GPU, & Jupyter
+├── dokumentasi/                     # Panduan menjalankan server & kontrak API
+│   ├── CARA_JALANKAN.md             # Panduan server dev/prod, GPU, & Jupyter
+│   └── KONTRAK_API.md               # Kontrak HTTP/JSON POST /upload & /api/esp/command
 └── .venv/                           # Virtual environment Python 3.14.3 (PyTorch CUDA cu130)
 ```
 
@@ -206,4 +208,4 @@ Untuk terus menambah dataset asli dari dalam baki RVM:
 
 ## 7. Cara Menjalankan
 
-Panduan lengkap mode `prod` / `dev`, Jupyter Notebook, CUDA GPU, uji cepat `curl.exe`, serta setup `.venv` tersedia di [CARA_JALANKAN.md](CARA_JALANKAN.md).
+Panduan lengkap mode `prod` / `dev`, Jupyter Notebook, CUDA GPU, uji cepat `curl.exe`, serta setup `.venv` tersedia di [dokumentasi/CARA_JALANKAN.md](dokumentasi/CARA_JALANKAN.md). Kontrak HTTP/JSON ada di [dokumentasi/KONTRAK_API.md](dokumentasi/KONTRAK_API.md).
