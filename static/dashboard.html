@@ -9,7 +9,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224t" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224w" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,10 +41,10 @@
 
       <div id="sidebarNav" class="sidebar-nav-shell">
         <nav aria-label="Menu utama" style="display:flex;flex-direction:column;gap:4px;">
-          <button type="button" class="nav-link-btn active" id="navEsp" data-menu="esp" aria-current="page" title="ESP Telemetry">
+          <button type="button" class="nav-link-btn active" id="navEsp" data-menu="esp" aria-current="page" title="Live ESP Cam">
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">photo_camera</span>
-              <span class="nav-text">ESP Telemetry</span>
+              <span class="nav-text">Live ESP Cam</span>
             </span>
           </button>
 
@@ -101,7 +101,7 @@
     <main class="app-main">
       <header class="app-topbar">
         <div class="app-topbar-inner">
-          <h1 class="app-page-title" id="pageTitle">ESP Telemetry</h1>
+          <h1 class="app-page-title" id="pageTitle">Live ESP Cam</h1>
           <span class="status-pill" id="headerSyncPill">
             <span class="status-dot" aria-hidden="true"></span>
             <span class="status-label" id="headerSyncLabel">Status</span>
@@ -116,91 +116,92 @@
           Server tidak merespons di port 8000. Periksa proses uvicorn lalu muat ulang halaman.
         </div>
 
-        <!-- MENU 1: ESP TELEMETRY -->
+        <!-- MENU 1: LIVE ESP CAM -->
         <section id="viewEsp" class="view active" aria-labelledby="pageTitle">
-          <div class="kpi-strip">
+          <div class="kpi-strip cols-2">
             <div id="espConnCard" class="kpi-cell wait">
               <span class="kpi-label">ESP32-CAM</span>
               <span id="espConnText" class="kpi-value">Offline</span>
-              <span class="kpi-sub mono" id="espLastSeen">Offline</span>
+              <span class="kpi-sub mono" id="espLastSeen">Menunggu koneksi</span>
             </div>
             <div class="kpi-cell">
               <span class="kpi-label">Device</span>
               <span class="kpi-value" id="espNameVal" style="font-size:15px;">-</span>
               <span class="kpi-sub mono" id="espIpVal">-</span>
             </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Req / Err</span>
-              <span class="kpi-value mono"><span id="espReqCount">0</span> / <span id="espErrorCount">0</span></span>
-              <span class="kpi-sub mono" id="espLastFrame">-</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Inference</span>
-              <span class="kpi-value mono" id="liveLatency">-</span>
-              <span class="kpi-sub mono" id="liveLatencySplit">Model: best.pt</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Diagnostik</span>
-              <span class="kpi-sub mono" id="espLastNote" style="color:var(--ink-2);line-height:1.4;">-</span>
-            </div>
           </div>
 
           <div class="surface-card">
             <div class="surface-head">
               <div class="row-actions">
-                <h2 class="surface-title">Inspeksi Langsung</h2>
-                <span class="badge badge-ghost mono" id="liveScanId">#0</span>
+                <h2 class="surface-title">Photobooth ESP32-CAM</h2>
+                <span class="badge badge-ghost" id="pbPhaseBadge">Siaga</span>
               </div>
-              <div id="liveVerdict" class="verdict-chip wait">
-                <span id="liveVerdictText">Menunggu Foto</span>
+              <div class="row-actions">
+                <div class="row-actions" id="pbViewToggleGroup" role="group" aria-label="Mode tampilan foto" hidden>
+                  <button type="button" class="btn btn-primary btn-xs" id="pbViewRawBtn" aria-pressed="true">Foto Asli</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="pbViewBboxBtn" aria-pressed="false">Bounding Box</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm btn-action" id="pbResetBtn" hidden>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">replay</span>
+                  <span>Jepret Lagi</span>
+                </button>
               </div>
             </div>
+
             <div class="surface-body">
-              <div class="verdict-row">
-                <div class="conf-inline">
-                  <div class="conf-inline-top">
-                    <span>Confidence (Min 85%)</span>
-                    <span class="mono" id="liveConfText">0.00%</span>
+              <!-- Tahap 1: Siaga & Kesiapan Perangkat -->
+              <div class="pb-stage active" id="pbReadyStage">
+                <div class="pb-ready-box" id="pbReadyBox">
+                  <div class="pb-ready-icon" id="pbReadyIconWrap" aria-hidden="true">
+                    <span class="ms-icon" id="pbReadyIcon">wifi_off</span>
                   </div>
-                  <div class="meter-track" aria-hidden="true">
-                    <div class="meter-fill" id="liveConfBar"></div>
+                  <div class="pb-ready-title" id="pbReadyTitle">Menunggu koneksi ESP32-CAM</div>
+                  <div class="pb-ready-desc" id="pbReadyDesc">
+                    Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke LAN atau ngrok yang sama.
                   </div>
-                </div>
-
-                <div class="inline-specs">
-                  <span>Ukuran <strong id="liveBottleSize">-</strong></span>
-                  <span>Botol <strong id="liveBottleCount">0</strong></span>
-                  <span>Tutup <strong id="liveHasCap">-</strong></span>
-                  <span>Model <strong id="liveDetectionType">-</strong></span>
-                </div>
-              </div>
-
-              <div class="compare-grid">
-                <div>
-                  <div class="viewport-label">Foto Asli</div>
-                  <div class="viewport" id="liveRawViewport">
-                    <img id="liveRawImg" class="is-hidden" width="640" height="480" alt="Foto asli terbaru dari kamera" />
-                    <div id="liveRawPlaceholder" class="empty-state">
-                      Belum ada foto asli dari ESP32-CAM.
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <div class="viewport-label">Bounding Box</div>
-                  <div class="viewport" id="liveResultViewport">
-                    <img id="liveResultImg" class="is-hidden" width="640" height="480" fetchpriority="high" alt="Gambar terbaru hasil deteksi bounding box" />
-                    <div id="liveResultPlaceholder" class="empty-state">
-                      Belum ada hasil deteksi dari ESP32-CAM.
-                    </div>
+                  <button type="button" class="btn btn-primary btn-action pb-shutter-btn" id="espTriggerBtn" disabled>
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                    <span id="espTriggerBtnLabel">Jepret (3x Potret)</span>
+                  </button>
+                  <div class="pb-hint" id="espTriggerFeedback" role="status" aria-live="polite">
+                    Prosedur reguler: countdown 3 detik, 3x potret voting (minimal 2 ACCEPT).
                   </div>
                 </div>
               </div>
 
-              <div class="legend-row" aria-label="Legenda warna bounding box">
-                <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+              <!-- Tahap 2: Countdown 3-2-1 & Capturing 3x -->
+              <div class="pb-stage" id="pbCaptureStage">
+                <div class="pb-countdown-box" id="pbCountdownBox">
+                  <div class="pb-countdown-ring" aria-live="assertive">
+                    <span id="pbCountdownNum">3</span>
+                  </div>
+                  <div class="pb-ready-title" id="pbCountdownLabel">Bersiap memotret...</div>
+                  <div class="pb-ready-desc">Arahkan botol ke dalam baki kamera RVM.</div>
+                </div>
+
+                <div class="pb-progress-box" id="pbProgressBox" hidden>
+                  <div class="pb-progress-head">
+                    <span class="pb-progress-title" id="pbProgressTitle">Menunggu ESP32-CAM memotret...</span>
+                    <span class="badge badge-ghost mono" id="pbProgressCount">0 / 3</span>
+                  </div>
+                  <div class="pb-slots-grid" id="pbProgressGrid"></div>
+                </div>
+              </div>
+
+              <!-- Tahap 3: Hasil Voting & Detail 3 Potret -->
+              <div class="pb-stage" id="pbResultStage">
+                <div class="pb-verdict-banner wait" id="pbVerdictBanner">
+                  <div class="pb-verdict-left">
+                    <span class="ms-icon" id="pbVerdictIcon" aria-hidden="true">hourglass_top</span>
+                    <div>
+                      <div class="pb-verdict-title" id="pbVerdictTitle">Menunggu hasil...</div>
+                      <div class="pb-verdict-sub" id="pbVerdictSub">-</div>
+                    </div>
+                  </div>
+                  <span class="badge mono" id="pbVerdictScore">0 / 3</span>
+                </div>
+                <div class="pb-slots-grid" id="pbResultGrid"></div>
               </div>
             </div>
           </div>
@@ -709,6 +710,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224u"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224w"></script>
 </body>
 </html>

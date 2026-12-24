@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from datetime import datetime
+
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
 from app.config import (
@@ -112,6 +114,8 @@ async def get_status():
                 "last_seen": state.esp.last_seen,
                 "last_seen_short": state.esp.last_seen_short,
                 "request_count": state.esp.request_count,
+                "pending_command": state.esp.pending_command,
+                "command_requested_at": state.esp.command_requested_at,
                 "error_count": esp_error_count,
                 "last_resolution": esp_latest.get("resolution") if esp_latest else None,
                 "last_size_kb": esp_latest.get("size_kb") if esp_latest else None,
@@ -127,6 +131,41 @@ async def get_status():
             },
             "history": history_list,
         }
+
+
+@router.post("/api/esp/trigger")
+async def trigger_esp_capture():
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with state_lock:
+        state.esp.pending_command = "CAPTURE"
+        state.esp.command_requested_at = now_str
+    return {"ok": True, "command": "CAPTURE", "requested_at": now_str}
+
+
+@router.get("/api/esp/command")
+async def poll_esp_command(request: Request):
+    now = datetime.now()
+    client_ip = request.client.host if request.client and request.client.host else "-"
+    device_name = (
+        request.headers.get("x-device-name")
+        or request.headers.get("x-esp-name")
+        or ""
+    ).strip()[:64] or "ESP32-CAM"
+
+    with state_lock:
+        state.esp.established = True
+        state.esp.name = device_name
+        if client_ip != "-":
+            state.esp.ip = client_ip
+        state.esp.last_seen = now.strftime("%Y-%m-%d %H:%M:%S")
+        state.esp.last_seen_short = now.strftime("%H:%M:%S")
+
+        cmd = state.esp.pending_command or "NONE"
+        state.esp.pending_command = None
+        if cmd != "NONE":
+            state.esp.command_requested_at = None
+
+    return {"command": cmd}
 
 
 @router.get("/api/image/result")

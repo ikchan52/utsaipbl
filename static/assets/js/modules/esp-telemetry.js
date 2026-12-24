@@ -1,33 +1,332 @@
 import {
-  bindImageFallback,
-  formatEngineShort,
-  formatVerdictSummary,
-  hideImageElement,
-  showImageElement,
+  escapeHtml,
+  formatDecisionBadge,
+  formatRejectReason,
 } from "../core/utils.js?v=20261223b";
 
-export function initEspTelemetryModule() {
-  let lastEspScanId = null;
+const TOTAL_SHOTS = 3;
+const MIN_ACCEPT = 2;
+const COUNTDOWN_SEC = 3;
+const CAPTURE_TIMEOUT_MS = 45000;
 
-  bindImageFallback("liveRawImg", "liveRawPlaceholder", "liveRawViewport");
-  bindImageFallback("liveResultImg", "liveResultPlaceholder", "liveResultViewport");
+export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
+  let phase = "ready"; // "ready" | "countdown" | "capturing" | "result"
+  let espOnline = false;
+  let baselineScanId = 0;
+  let latestScanIdSeen = 0;
+  let capturedScans = [];
+  let countdownTimer = null;
+  let captureStartedAt = 0;
+  let viewMode = "raw"; // "raw" | "bbox"
 
-  function updateSlot(imgId, placeholderId, viewportId, endpoint, available, scanId) {
-    const img = document.getElementById(imgId);
-    const placeholder = document.getElementById(placeholderId);
-    const viewport = document.getElementById(viewportId);
+  const phaseBadgeEl = document.getElementById("pbPhaseBadge");
+  const viewToggleGroupEl = document.getElementById("pbViewToggleGroup");
+  const viewRawBtn = document.getElementById("pbViewRawBtn");
+  const viewBboxBtn = document.getElementById("pbViewBboxBtn");
+  const resetBtn = document.getElementById("pbResetBtn");
 
-    if (!available || !scanId) {
-      delete img.dataset.scanId;
-      img.removeAttribute("src");
-      hideImageElement(img, placeholder, viewport);
+  const readyStageEl = document.getElementById("pbReadyStage");
+  const readyBoxEl = document.getElementById("pbReadyBox");
+  const readyIconWrapEl = document.getElementById("pbReadyIconWrap");
+  const readyIconEl = document.getElementById("pbReadyIcon");
+  const readyTitleEl = document.getElementById("pbReadyTitle");
+  const readyDescEl = document.getElementById("pbReadyDesc");
+  const triggerBtn = document.getElementById("espTriggerBtn");
+  const triggerBtnLabel = document.getElementById("espTriggerBtnLabel");
+  const feedbackEl = document.getElementById("espTriggerFeedback");
+
+  const captureStageEl = document.getElementById("pbCaptureStage");
+  const countdownBoxEl = document.getElementById("pbCountdownBox");
+  const countdownNumEl = document.getElementById("pbCountdownNum");
+  const countdownLabelEl = document.getElementById("pbCountdownLabel");
+  const progressBoxEl = document.getElementById("pbProgressBox");
+  const progressTitleEl = document.getElementById("pbProgressTitle");
+  const progressCountEl = document.getElementById("pbProgressCount");
+  const progressGridEl = document.getElementById("pbProgressGrid");
+
+  const resultStageEl = document.getElementById("pbResultStage");
+  const verdictBannerEl = document.getElementById("pbVerdictBanner");
+  const verdictIconEl = document.getElementById("pbVerdictIcon");
+  const verdictTitleEl = document.getElementById("pbVerdictTitle");
+  const verdictSubEl = document.getElementById("pbVerdictSub");
+  const verdictScoreEl = document.getElementById("pbVerdictScore");
+  const resultGridEl = document.getElementById("pbResultGrid");
+
+  function setFeedback(text, isError = false) {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = text;
+    feedbackEl.classList.toggle("error", isError);
+  }
+
+  function setStage(nextPhase) {
+    phase = nextPhase;
+    if (readyStageEl) readyStageEl.classList.toggle("active", phase === "ready");
+    if (captureStageEl) captureStageEl.classList.toggle("active", phase === "countdown" || phase === "capturing");
+    if (resultStageEl) resultStageEl.classList.toggle("active", phase === "result");
+
+    if (countdownBoxEl) countdownBoxEl.hidden = phase !== "countdown";
+    if (progressBoxEl) progressBoxEl.hidden = phase !== "capturing";
+    if (viewToggleGroupEl) viewToggleGroupEl.hidden = phase !== "result";
+    if (resetBtn) resetBtn.hidden = phase !== "result";
+
+    if (phaseBadgeEl) {
+      const labelMap = {
+        ready: espOnline ? "Siap" : "Offline",
+        countdown: "Countdown",
+        capturing: "Memotret",
+        result: "Selesai",
+      };
+      phaseBadgeEl.textContent = labelMap[phase] || "Siaga";
+    }
+  }
+
+  function renderReadiness() {
+    if (readyBoxEl) readyBoxEl.classList.toggle("is-ready", espOnline);
+    if (readyIconEl) readyIconEl.textContent = espOnline ? "photo_camera" : "wifi_off";
+    if (readyTitleEl) {
+      readyTitleEl.textContent = espOnline
+        ? "Perangkat siap memotret"
+        : "Menunggu koneksi ESP32-CAM";
+    }
+    if (readyDescEl) {
+      readyDescEl.textContent = espOnline
+        ? "Klik tombol di bawah atau tekan Spasi. Sistem akan menghitung mundur 3 detik lalu mengambil 3 potret untuk voting."
+        : "Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke jaringan LAN atau ngrok yang sama.";
+    }
+    if (triggerBtn && phase === "ready") {
+      triggerBtn.disabled = !espOnline;
+    }
+    if (triggerBtnLabel && phase === "ready") {
+      triggerBtnLabel.textContent = "Jepret (3x Potret)";
+    }
+    if (phase === "ready" && phaseBadgeEl) {
+      phaseBadgeEl.textContent = espOnline ? "Siap" : "Offline";
+    }
+    if (readyIconWrapEl) {
+      readyIconWrapEl.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function syncViewModeButtons() {
+    const isRaw = viewMode === "raw";
+    if (viewRawBtn) {
+      viewRawBtn.classList.toggle("btn-primary", isRaw);
+      viewRawBtn.classList.toggle("btn-outline", !isRaw);
+      viewRawBtn.setAttribute("aria-pressed", String(isRaw));
+    }
+    if (viewBboxBtn) {
+      viewBboxBtn.classList.toggle("btn-primary", !isRaw);
+      viewBboxBtn.classList.toggle("btn-outline", isRaw);
+      viewBboxBtn.setAttribute("aria-pressed", String(!isRaw));
+    }
+  }
+
+  function renderShotSummary(item) {
+    const decision = item.decision || item.status;
+    const confPct = `${Math.round(Number(item.confidence || 0) * 100)}%`;
+    if (decision === "accept") {
+      return `Ukuran ${item.bottle_size || "-"} · ${confPct}`;
+    }
+    if (decision === "error") {
+      return "Error JPEG";
+    }
+    const reason = formatRejectReason(item.reject_reason);
+    return item.reject_reason === "no_bottle_detected"
+      ? reason
+      : `${reason} · ${confPct}`;
+  }
+
+  function renderProgressSlots() {
+    if (!progressGridEl) return;
+    if (progressCountEl) {
+      progressCountEl.textContent = `${capturedScans.length} / ${TOTAL_SHOTS}`;
+    }
+    if (progressTitleEl) {
+      progressTitleEl.textContent = capturedScans.length === 0
+        ? "Menunggu ESP32-CAM mengambil potret 1..."
+        : `Menerima potret ${capturedScans.length} dari ${TOTAL_SHOTS}...`;
+    }
+
+    const slots = [];
+    for (let i = 0; i < TOTAL_SHOTS; i++) {
+      const scan = capturedScans[i];
+      if (scan) {
+        const sid = Number(scan.scan_id);
+        slots.push(`
+          <div class="pb-slot-card">
+            <div class="pb-slot-media">
+              <img src="/api/history/${sid}/image/raw?t=${Date.now()}" width="320" height="240" alt="Potret ${i + 1} asli" />
+            </div>
+            <div class="pb-slot-body">
+              <div class="pb-slot-top">
+                <span class="pb-slot-title">Potret #${i + 1}</span>
+                <span class="badge pass">Masuk</span>
+              </div>
+              <div class="pb-slot-meta">Scan #${sid}</div>
+            </div>
+          </div>`);
+      } else {
+        slots.push(`
+          <div class="pb-slot-card">
+            <div class="pb-slot-media">
+              <div class="pb-slot-placeholder">
+                <span class="ms-icon" aria-hidden="true">hourglass_top</span>
+                <span>Menunggu potret #${i + 1}</span>
+              </div>
+            </div>
+            <div class="pb-slot-body">
+              <div class="pb-slot-top">
+                <span class="pb-slot-title">Potret #${i + 1}</span>
+                <span class="badge badge-ghost">Proses</span>
+              </div>
+              <div class="pb-slot-meta">-</div>
+            </div>
+          </div>`);
+      }
+    }
+    progressGridEl.innerHTML = slots.join("");
+  }
+
+  function renderResultStage(isTimeout = false) {
+    syncViewModeButtons();
+    const acceptCount = capturedScans.filter((s) => s.decision === "accept").length;
+    const isPass = acceptCount >= MIN_ACCEPT;
+
+    if (verdictBannerEl) {
+      verdictBannerEl.className = `pb-verdict-banner ${isPass ? "pass" : (isTimeout && capturedScans.length === 0 ? "wait" : "fail")}`;
+    }
+    if (verdictIconEl) {
+      verdictIconEl.textContent = isPass
+        ? "check_circle"
+        : (isTimeout && capturedScans.length === 0 ? "warning" : "cancel");
+    }
+    if (verdictTitleEl) {
+      if (isPass) {
+        verdictTitleEl.textContent = "LOLOS (BOTOL DITERIMA)";
+      } else if (isTimeout && capturedScans.length === 0) {
+        verdictTitleEl.textContent = "Waktu habis: belum ada foto masuk";
+      } else {
+        verdictTitleEl.textContent = "DITOLAK (BUKAN / TIDAK LOLOS)";
+      }
+    }
+    if (verdictSubEl) {
+      if (isTimeout && capturedScans.length < TOTAL_SHOTS) {
+        verdictSubEl.textContent = `Hanya menerima ${capturedScans.length} dari ${TOTAL_SHOTS} potret sebelum timeout.`;
+      } else {
+        verdictSubEl.textContent = isPass
+          ? `Memenuhi syarat voting (minimal ${MIN_ACCEPT} dari ${TOTAL_SHOTS} ACCEPT).`
+          : `Tidak memenuhi syarat voting (minimal ${MIN_ACCEPT} dari ${TOTAL_SHOTS} ACCEPT).`;
+      }
+    }
+    if (verdictScoreEl) {
+      verdictScoreEl.textContent = `${acceptCount} / ${TOTAL_SHOTS} ACCEPT`;
+    }
+
+    if (!resultGridEl) return;
+    const imgKind = viewMode === "bbox" ? "result" : "raw";
+    const cards = [];
+    for (let i = 0; i < TOTAL_SHOTS; i++) {
+      const scan = capturedScans[i];
+      if (!scan) {
+        cards.push(`
+          <div class="pb-slot-card">
+            <div class="pb-slot-media">
+              <div class="pb-slot-placeholder">
+                <span class="ms-icon" aria-hidden="true">hide_image</span>
+                <span>Tidak ada potret</span>
+              </div>
+            </div>
+            <div class="pb-slot-body">
+              <div class="pb-slot-top">
+                <span class="pb-slot-title">Potret #${i + 1}</span>
+                <span class="badge badge-ghost">Kosong</span>
+              </div>
+              <div class="pb-slot-meta">Tidak diterima dari ESP32-CAM</div>
+            </div>
+          </div>`);
+        continue;
+      }
+      const sid = Number(scan.scan_id);
+      const { badgeClass, label } = formatDecisionBadge(scan);
+      const summary = escapeHtml(renderShotSummary(scan));
+      cards.push(`
+        <div class="pb-slot-card">
+          <div class="pb-slot-media">
+            <img src="/api/history/${sid}/image/${imgKind}" width="320" height="240" alt="Potret ${i + 1} (${imgKind === "bbox" ? "bounding box" : "asli"})" />
+          </div>
+          <div class="pb-slot-body">
+            <div class="pb-slot-top">
+              <span class="pb-slot-title">Potret #${i + 1} · <span class="mono">#${sid}</span></span>
+              <span class="badge ${badgeClass}">${escapeHtml(label)}</span>
+            </div>
+            <div class="pb-slot-meta">${summary}</div>
+            <button type="button" class="btn btn-outline btn-sm btn-action" data-pb-detail="${sid}">
+              <span class="ms-icon ms-icon-sm" aria-hidden="true">visibility</span>
+              <span>Detail</span>
+            </button>
+          </div>
+        </div>`);
+    }
+    resultGridEl.innerHTML = cards.join("");
+  }
+
+  function clearCountdown() {
+    if (countdownTimer !== null) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+  }
+
+  function resetToReady() {
+    clearCountdown();
+    capturedScans = [];
+    viewMode = "raw";
+    setFeedback("Prosedur reguler: countdown 3 detik, 3x potret voting (minimal 2 ACCEPT).", false);
+    setStage("ready");
+    renderReadiness();
+  }
+
+  async function fireTrigger() {
+    baselineScanId = latestScanIdSeen;
+    capturedScans = [];
+    captureStartedAt = Date.now();
+    setStage("capturing");
+    renderProgressSlots();
+
+    try {
+      const res = await fetch("/api/esp/trigger", { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+    } catch (err) {
+      resetToReady();
+      setFeedback(`Gagal mengirim perintah jepret: ${err.message}`, true);
+    }
+  }
+
+  function startPhotobooth() {
+    if (phase !== "ready" && phase !== "result") return;
+    if (!espOnline) {
+      setFeedback("ESP32-CAM belum terhubung.", true);
       return;
     }
 
-    if (img.dataset.scanId !== String(scanId)) {
-      img.dataset.scanId = String(scanId);
-      showImageElement(img, placeholder, viewport, `${endpoint}?t=${Date.now()}`);
-    }
+    clearCountdown();
+    let remaining = COUNTDOWN_SEC;
+    if (countdownNumEl) countdownNumEl.textContent = String(remaining);
+    if (countdownLabelEl) countdownLabelEl.textContent = "Bersiap memotret...";
+    setStage("countdown");
+
+    countdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) {
+        if (countdownNumEl) countdownNumEl.textContent = String(remaining);
+      } else {
+        clearCountdown();
+        fireTrigger();
+      }
+    }, 1000);
   }
 
   function renderConnection(esp = {}) {
@@ -37,121 +336,97 @@ export function initEspTelemetryModule() {
     const espIpVal = document.getElementById("espIpVal");
     const espLastSeen = document.getElementById("espLastSeen");
 
+    espOnline = Boolean(esp.established);
     espCard.className = "kpi-cell";
-    if (esp.established) {
+    if (espOnline) {
       espCard.classList.add("pass");
       espConnText.textContent = "Terhubung";
       espNameVal.textContent = esp.name || "ESP32-CAM";
       espIpVal.textContent = esp.ip || "-";
       espLastSeen.textContent = esp.last_seen_short
-        ? `Aktif ${esp.last_seen_short} (${esp.request_count || 1}x)`
-        : `Aktif (${esp.request_count || 1}x)`;
+        ? `Aktif ${esp.last_seen_short}`
+        : "Siap menerima perintah";
     } else {
       espCard.classList.add("wait");
       espConnText.textContent = "Offline";
       espNameVal.textContent = "-";
       espIpVal.textContent = "-";
-      espLastSeen.textContent = "Menunggu /upload";
+      espLastSeen.textContent = "Menunggu koneksi";
     }
 
-    document.getElementById("espReqCount").textContent = esp.request_count ?? 0;
-    document.getElementById("espErrorCount").textContent = esp.error_count ?? 0;
-
-    const frameParts = [];
-    if (esp.last_resolution && esp.last_resolution !== "-") {
-      frameParts.push(esp.last_resolution);
-    }
-    if (esp.last_size_kb !== undefined && esp.last_size_kb !== null && esp.last_size_kb > 0) {
-      frameParts.push(`${Number(esp.last_size_kb).toFixed(1)} KB`);
-    }
-    document.getElementById("espLastFrame").textContent = frameParts.length > 0 ? frameParts.join(" · ") : "-";
-    document.getElementById("espLastNote").textContent = esp.last_note || "-";
-  }
-
-  function renderDetection(data) {
-    const espScan = data.esp?.latest_scan || null;
-    const modelLabel = data.engine?.model || "best.pt";
-    document.getElementById("liveLatencySplit").textContent = `Model: ${modelLabel}`;
-
-    if (!espScan) {
-      document.getElementById("liveScanId").textContent = "#0";
-      const verdict = document.getElementById("liveVerdict");
-      const verdictText = document.getElementById("liveVerdictText");
-      verdict.className = "verdict-chip wait";
-      verdictText.textContent = "Menunggu Foto";
-
-      document.getElementById("liveConfText").textContent = "0.00%";
-      const bar = document.getElementById("liveConfBar");
-      bar.style.width = "0%";
-      bar.style.backgroundColor = "var(--ink-secondary)";
-
-      document.getElementById("liveLatency").textContent = "-";
-      document.getElementById("liveBottleSize").textContent = "-";
-      document.getElementById("liveBottleCount").textContent = "0";
-      document.getElementById("liveHasCap").textContent = "-";
-      document.getElementById("liveDetectionType").textContent = "-";
-
-      if (lastEspScanId !== null) {
-        lastEspScanId = null;
-      }
-      updateSlot("liveRawImg", "liveRawPlaceholder", "liveRawViewport", "", false, null);
-      updateSlot("liveResultImg", "liveResultPlaceholder", "liveResultViewport", "", false, null);
-      return;
-    }
-
-    document.getElementById("liveScanId").textContent = `#${espScan.scan_id}`;
-
-    const verdict = document.getElementById("liveVerdict");
-    const verdictText = document.getElementById("liveVerdictText");
-    const verdictInfo = formatVerdictSummary(espScan);
-    verdict.className = `verdict-chip ${verdictInfo.variant}`;
-    verdictText.textContent = verdictInfo.text;
-
-    const confPct = Math.max(0, Math.min(100, (espScan.confidence || 0) * 100));
-    document.getElementById("liveConfText").textContent = `${confPct.toFixed(2)}%`;
-
-    const bar = document.getElementById("liveConfBar");
-    bar.style.width = `${confPct}%`;
-    bar.style.backgroundColor = espScan.decision === "accept"
-      ? "var(--pass-ink)"
-      : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
-
-    document.getElementById("liveLatency").textContent =
-      espScan.inference_ms > 0 ? `${Number(espScan.inference_ms).toFixed(1)} ms` : "-";
-
-    document.getElementById("liveBottleSize").textContent = espScan.bottle_size || "-";
-    document.getElementById("liveBottleCount").textContent = espScan.bottle_count ?? 0;
-    document.getElementById("liveHasCap").textContent = espScan.bottle_detected
-      ? (espScan.has_cap ? "Bertutup" : "Terbuka")
-      : "-";
-    document.getElementById("liveDetectionType").textContent = formatEngineShort(espScan.detection_type);
-
-    if (espScan.scan_id !== lastEspScanId) {
-      lastEspScanId = espScan.scan_id;
-      const hasSnap = Boolean(espScan.has_snapshot);
-      updateSlot(
-        "liveRawImg",
-        "liveRawPlaceholder",
-        "liveRawViewport",
-        `/api/history/${espScan.scan_id}/image/raw`,
-        hasSnap,
-        espScan.scan_id
-      );
-      updateSlot(
-        "liveResultImg",
-        "liveResultPlaceholder",
-        "liveResultViewport",
-        `/api/history/${espScan.scan_id}/image/result`,
-        hasSnap,
-        espScan.scan_id
-      );
-    }
+    renderReadiness();
   }
 
   function render(data) {
+    latestScanIdSeen = Number(data.scan_id || 0);
     renderConnection(data.esp);
-    renderDetection(data);
+
+    if (phase === "capturing") {
+      const history = Array.isArray(data.history) ? data.history : [];
+      const newEspScans = history
+        .filter((item) => item.source === "ESP32-CAM" && Number(item.scan_id) > baselineScanId)
+        .sort((a, b) => Number(a.scan_id) - Number(b.scan_id))
+        .slice(0, TOTAL_SHOTS);
+
+      if (newEspScans.length !== capturedScans.length) {
+        capturedScans = newEspScans;
+        renderProgressSlots();
+      }
+
+      if (capturedScans.length >= TOTAL_SHOTS) {
+        setStage("result");
+        renderResultStage(false);
+        return;
+      }
+
+      if (Date.now() - captureStartedAt >= CAPTURE_TIMEOUT_MS) {
+        setStage("result");
+        renderResultStage(true);
+      }
+    }
   }
+
+  if (triggerBtn) triggerBtn.addEventListener("click", startPhotobooth);
+  if (resetBtn) resetBtn.addEventListener("click", resetToReady);
+  if (viewRawBtn) {
+    viewRawBtn.addEventListener("click", () => {
+      viewMode = "raw";
+      renderResultStage(false);
+    });
+  }
+  if (viewBboxBtn) {
+    viewBboxBtn.addEventListener("click", () => {
+      viewMode = "bbox";
+      renderResultStage(false);
+    });
+  }
+  if (resultGridEl) {
+    resultGridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-pb-detail]");
+      if (!btn) return;
+      const sid = Number(btn.dataset.pbDetail);
+      if (!Number.isNaN(sid) && onOpenSnapshot) {
+        onOpenSnapshot(sid, btn);
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space") return;
+    const espView = document.getElementById("viewEsp");
+    if (!espView || !espView.classList.contains("active")) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button") return;
+    const modalOpen = !document.getElementById("snapshotModal")?.hidden || !document.getElementById("queueTagModal")?.hidden;
+    if (modalOpen) return;
+    if (espOnline && (phase === "ready" || phase === "result")) {
+      e.preventDefault();
+      startPhotobooth();
+    }
+  });
+
+  setStage("ready");
+  renderReadiness();
 
   return { render };
 }

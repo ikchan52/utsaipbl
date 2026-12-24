@@ -1,11 +1,11 @@
-import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224w";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224u";
 import { initHistoryModule } from "./modules/history.js?v=20261224s";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
-  esp: { navId: "navEsp", viewId: "viewEsp", title: "ESP Telemetry" },
+  esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
   manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
   history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
   queue: { navId: "navQueue", viewId: "viewQueue", title: "Antrean Anotasi" },
@@ -115,7 +115,9 @@ queueModule = initQueueModule({
   onQueueChanged: fetchStatus,
   onQueueSynced: (items) => historyModule.syncQueueStatus(items),
 });
-const espTelemetryModule = initEspTelemetryModule();
+const espTelemetryModule = initEspTelemetryModule({
+  onOpenSnapshot: (scanId, triggerEl) => historyModule.openSnapshotModal(scanId, triggerEl),
+});
 
 initManualCheck({
   onUploadSuccess: fetchStatus,

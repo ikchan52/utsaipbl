@@ -342,6 +342,10 @@ html[data-sidebar="collapsed"] #sidebarToggleBtn .ms-icon {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.kpi-strip.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .kpi-cell {
   padding: 16px 20px;
   display: flex;
@@ -859,6 +863,231 @@ html[data-theme="dark"] .table-scroll .table tbody tr:hover td {
 
 .queue-empty.error { color: var(--fail-ink); }
 
+/* ---------- Live ESP Cam Photobooth ---------- */
+.pb-stage {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pb-stage.active {
+  display: flex;
+}
+
+.pb-ready-box,
+.pb-countdown-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 44px 24px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-soft);
+}
+
+.pb-ready-box.is-ready {
+  border-style: solid;
+  border-color: var(--line);
+}
+
+.pb-ready-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--wait-bg);
+  color: var(--wait-ink);
+}
+
+.pb-ready-icon .ms-icon {
+  font-size: 28px;
+}
+
+.pb-ready-box.is-ready .pb-ready-icon {
+  background: var(--pass-bg);
+  color: var(--pass-ink);
+}
+
+.pb-ready-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pb-ready-desc {
+  max-width: 480px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.pb-shutter-btn {
+  margin-top: 6px;
+  min-width: 210px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.pb-hint {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.pb-hint.error {
+  color: var(--fail-ink);
+  font-weight: 500;
+}
+
+.pb-countdown-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--accent-shadow);
+}
+
+.pb-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pb-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pb-progress-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pb-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pb-slot-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pb-slot-media {
+  aspect-ratio: 4 / 3;
+  background: var(--surface-soft);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.pb-slot-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pb-slot-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.pb-slot-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.pb-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pb-slot-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pb-slot-meta {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.pb-verdict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.pb-verdict-banner.pass {
+  background: var(--pass-bg);
+  color: var(--pass-ink);
+  border-color: transparent;
+}
+
+.pb-verdict-banner.fail {
+  background: var(--fail-bg);
+  color: var(--fail-ink);
+  border-color: transparent;
+}
+
+.pb-verdict-banner.wait {
+  background: var(--wait-bg);
+  color: var(--wait-ink);
+  border-color: transparent;
+}
+
+.pb-verdict-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pb-verdict-left .ms-icon {
+  font-size: 26px;
+}
+
+.pb-verdict-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pb-verdict-sub {
+  font-size: 12.5px;
+  opacity: 0.9;
+}
+
 /* ---------- Modal ---------- */
 .modal-backdrop {
   position: fixed;
@@ -1088,7 +1317,11 @@ html[data-theme="dark"] .table-scroll .table tbody tr:hover td {
   .app-container { padding: 14px 14px 32px; }
   .kpi-strip,
   .kpi-strip.cols-4,
-  .kpi-strip.cols-3 {
+  .kpi-strip.cols-3,
+  .kpi-strip.cols-2 {
+    grid-template-columns: 1fr;
+  }
+  .pb-slots-grid {
     grid-template-columns: 1fr;
   }
   .kpi-cell { border-right: none; }

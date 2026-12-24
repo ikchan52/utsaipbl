@@ -8,13 +8,14 @@
 // ================= KONFIGURASI WIFI & SERVER LAPTOP =================
 const char* ssid       = "AquaHub";
 const char* password   = "12345678";
-String      serverName = "http://192.168.137.131:8000/upload"; // LAN (http://) atau ngrok (https://.../upload)
+String      serverName = "https://contributable-wade-histioid.ngrok-free.dev/upload"; // LAN (http://) atau ngrok (https://.../upload)
 
 // ================= PARAMETER POTRET, VOTING & RETRY =================
 #define JUMLAH_POTRET     3      // jumlah potret per pengecekan botol
 #define MIN_LOLOS_BOTOL   2      // minimal potret ACCEPT agar lolos (>= 2 dari 3)
 #define HTTP_TIMEOUT_MS   12000  // batas tunggu respons server (ms, aman untuk ngrok/HTTPS)
 #define MAX_RETRY         5      // batas retry per potret agar alat tidak hang
+#define COMMAND_POLL_MS   1500   // interval cek perintah tombol photobooth dari dashboard
 
 // ================= PIN FLASH & KAMERA AI-THINKER =================
 #define FLASH_GPIO_NUM    4
@@ -37,6 +38,7 @@ String      serverName = "http://192.168.137.131:8000/upload"; // LAN (http://) 
 #define PCLK_GPIO_NUM     22
 
 bool cameraReady = false;
+unsigned long lastCommandPoll = 0;
 
 struct PotretResult {
   bool   ok;
@@ -293,6 +295,56 @@ void jalankanValidasiPotret() {
   }
 }
 
+String buildCommandUrl() {
+  String url = serverName;
+  if (url.endsWith("/upload")) {
+    url = url.substring(0, url.length() - 7);
+  }
+  if (url.endsWith("/")) {
+    url = url.substring(0, url.length() - 1);
+  }
+  return url + "/api/esp/command";
+}
+
+// ================= POLLING PERINTAH TOMBOL PHOTOBOOTH DARI WEB =================
+void cekPerintahServer() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  String cmdUrl = buildCommandUrl();
+  HTTPClient http;
+  WiFiClientSecure secureClient;
+  bool isHttps = cmdUrl.startsWith("https://");
+
+  http.setTimeout(3000);
+  if (isHttps) {
+    secureClient.setInsecure();
+    http.begin(secureClient, cmdUrl);
+  } else {
+    http.begin(cmdUrl);
+  }
+  http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
+  http.addHeader("ngrok-skip-browser-warning", "true");
+
+  int code = http.GET();
+  if (code == 200) {
+    String payload = http.getString();
+    http.end();
+
+    String cmd = extractJsonStringField(payload, "command");
+    if (cmd == "CAPTURE") {
+      Serial.println("STATUS:TRIGGER_WEB_CAPTURE");
+      jalankanValidasiPotret();
+
+      // Buang sisa input Serial duplikat bila ada
+      while (Serial.available() > 0) {
+        Serial.read();
+      }
+    }
+  } else {
+    http.end();
+  }
+}
+
 void setup() {
   // Cegah false brownout reset saat WiFi TX + Flash aktif bersamaan
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
@@ -360,6 +412,12 @@ void loop() {
   // Jaga koneksi WiFi tetap hidup saat standby
   if (WiFi.status() != WL_CONNECTED) {
     pastikanWiFi();
+  }
+
+  // Cek tombol photobooth dari dashboard web (interval COMMAND_POLL_MS)
+  if (millis() - lastCommandPoll >= COMMAND_POLL_MS) {
+    lastCommandPoll = millis();
+    cekPerintahServer();
   }
 
   // Dengarkan perintah dari ESP32 Utama ("CEK_BOTOL") atau tes manual ("1")
