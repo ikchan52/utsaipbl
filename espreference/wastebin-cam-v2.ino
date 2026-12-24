@@ -8,14 +8,14 @@
 // ================= KONFIGURASI WIFI & SERVER LAPTOP =================
 const char* ssid       = "AquaHub";
 const char* password   = "12345678";
-String      serverName = "https://contributable-wade-histioid.ngrok-free.dev/upload"; // LAN (http://) atau ngrok (https://.../upload)
+String      serverName = "https://wastebin-api.ikchandra.com/upload"; // LAN (http://) atau Cloudflare Tunnel (https://.../upload)
 
 // ================= PARAMETER POTRET, VOTING & RETRY =================
 #define JUMLAH_POTRET     3      // jumlah potret per pengecekan botol
 #define MIN_LOLOS_BOTOL   2      // minimal potret ACCEPT agar lolos (>= 2 dari 3)
-#define HTTP_TIMEOUT_MS   12000  // batas tunggu respons server (ms, aman untuk ngrok/HTTPS)
+#define HTTP_TIMEOUT_MS   12000  // batas tunggu respons server (ms, aman untuk HTTPS/tunnel)
 #define MAX_RETRY         5      // batas retry per potret agar alat tidak hang
-#define COMMAND_POLL_MS   1500   // interval cek perintah tombol photobooth dari dashboard
+#define COMMAND_POLL_MS   2000   // interval cek perintah tombol photobooth dari dashboard
 
 // ================= PIN FLASH & KAMERA AI-THINKER =================
 #define FLASH_GPIO_NUM    4
@@ -176,21 +176,22 @@ PotretResult kirimSatuPotret(int nomorPotret) {
       continue;
     }
 
-    // 4. Kirim ke FastAPI server pbl-aiengine (mendukung HTTP LAN & HTTPS ngrok)
+    // 4. Kirim ke FastAPI server pbl-aiengine (mendukung HTTP LAN & HTTPS Cloudflare Tunnel)
     HTTPClient http;
     WiFiClientSecure secureClient;
     bool isHttps = serverName.startsWith("https://");
 
+    http.setConnectTimeout(HTTP_TIMEOUT_MS);
     http.setTimeout(HTTP_TIMEOUT_MS);
     if (isHttps) {
-      secureClient.setInsecure(); // enkripsi TLS aktif; skip validasi CA agar tahan rotasi cert ngrok
+      secureClient.setInsecure(); // enkripsi TLS aktif; skip validasi CA agar tahan rotasi cert
+      secureClient.setHandshakeTimeout(10);
       http.begin(secureClient, serverName);
     } else {
       http.begin(serverName);
     }
     http.addHeader("Content-Type", "image/jpeg");
     http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
-    http.addHeader("ngrok-skip-browser-warning", "true");
 
     int httpResponseCode = http.POST(fb->buf, fb->len);
     esp_camera_fb_return(fb); // bebaskan PSRAM segera
@@ -229,8 +230,16 @@ PotretResult kirimSatuPotret(int nomorPotret) {
 
       Serial.printf("STATUS:POTRET_%d_RESPON_INVALID_%d/%d\n", nomorPotret, percobaan, MAX_RETRY);
     } else {
-      Serial.printf("STATUS:POTRET_%d_HTTP_ERR_%d_%d/%d\n",
-                    nomorPotret, httpResponseCode, percobaan, MAX_RETRY);
+      Serial.printf("STATUS:POTRET_%d_HTTP_ERR_%d_%d/%d (%s)\n",
+                    nomorPotret, httpResponseCode, percobaan, MAX_RETRY,
+                    http.errorToString(httpResponseCode).c_str());
+      if (isHttps && httpResponseCode < 0) {
+        char tlsErr[128] = {0};
+        int errCode = secureClient.lastError(tlsErr, sizeof(tlsErr));
+        if (errCode != 0) {
+          Serial.printf("STATUS:TLS_ERR_%d_%s\n", errCode, tlsErr);
+        }
+      }
       http.end();
     }
 
@@ -315,15 +324,17 @@ void cekPerintahServer() {
   WiFiClientSecure secureClient;
   bool isHttps = cmdUrl.startsWith("https://");
 
-  http.setTimeout(3000);
+  http.setReuse(false);
+  http.setConnectTimeout(8000);
+  http.setTimeout(8000);
   if (isHttps) {
     secureClient.setInsecure();
+    secureClient.setHandshakeTimeout(10);
     http.begin(secureClient, cmdUrl);
   } else {
     http.begin(cmdUrl);
   }
   http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
-  http.addHeader("ngrok-skip-browser-warning", "true");
 
   int code = http.GET();
   if (code == 200) {
@@ -341,6 +352,14 @@ void cekPerintahServer() {
       }
     }
   } else {
+    Serial.printf("STATUS:POLL_ERR_%d (%s)\n", code, http.errorToString(code).c_str());
+    if (isHttps && code < 0) {
+      char tlsErr[128] = {0};
+      int errCode = secureClient.lastError(tlsErr, sizeof(tlsErr));
+      if (errCode != 0) {
+        Serial.printf("STATUS:POLL_TLS_ERR_%d_%s\n", errCode, tlsErr);
+      }
+    }
     http.end();
   }
 }
@@ -355,7 +374,7 @@ void setup() {
   pinMode(FLASH_GPIO_NUM, OUTPUT);
   digitalWrite(FLASH_GPIO_NUM, LOW);
 
-  camera_config_t config;
+  camera_config_t config = {};
   config.ledc_channel = LEDC_CHANNEL_0;
   config.ledc_timer   = LEDC_TIMER_0;
   config.pin_d0       = Y2_GPIO_NUM;
@@ -377,15 +396,22 @@ void setup() {
   config.xclk_freq_hz = 20000000;
   config.pixel_format = PIXFORMAT_JPEG;
 
-  if (psramFound()) {
+  bool hasPsram = psramFound();
+  if (hasPsram) {
     config.frame_size   = FRAMESIZE_SVGA; // 800x600
     config.jpeg_quality = 10;
-    config.fb_count     = 2;
-  } else {
-    config.frame_size   = FRAMESIZE_CIF;
-    config.jpeg_quality = 12;
     config.fb_count     = 1;
+    config.fb_location  = CAMERA_FB_IN_PSRAM;
+    config.grab_mode    = CAMERA_GRAB_LATEST;
+  } else {
+    config.frame_size   = FRAMESIZE_QVGA; // fallback aman di DRAM internal
+    config.jpeg_quality = 15;
+    config.fb_count     = 1;
+    config.fb_location  = CAMERA_FB_IN_DRAM;
+    config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY;
   }
+
+  Serial.printf("STATUS:PSRAM_%s_FREE_HEAP_%u\n", hasPsram ? "OK" : "NONE", ESP.getFreeHeap());
 
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
@@ -400,6 +426,10 @@ void setup() {
   WiFi.begin(ssid, password);
   pastikanWiFi();
 
+  Serial.printf("STATUS:NET_IP_%s_DNS_%s\n",
+                WiFi.localIP().toString().c_str(),
+                WiFi.dnsIP().toString().c_str());
+  Serial.printf("STATUS:TARGET_%s\n", serverName.c_str());
   Serial.println("STATUS:CAM_SIAP");
 }
 

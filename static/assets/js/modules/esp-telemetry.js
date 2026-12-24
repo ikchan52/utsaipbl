@@ -91,7 +91,7 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     if (readyDescEl) {
       readyDescEl.textContent = espOnline
         ? "Klik tombol di bawah atau tekan Spasi. Sistem akan menghitung mundur 3 detik lalu mengambil 3 potret untuk voting."
-        : "Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke jaringan LAN atau ngrok yang sama.";
+        : "Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke jaringan LAN atau Cloudflare Tunnel yang sama.";
     }
     if (triggerBtn && phase === "ready") {
       triggerBtn.disabled = !espOnline;

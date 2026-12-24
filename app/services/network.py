@@ -26,7 +26,7 @@ def _classify_ipv4(ip: str) -> tuple[str, int]:
     return "Lainnya", 1
 
 
-def _normalize_ngrok_base_url(raw_url: str | None) -> str:
+def _normalize_cftunnel_base_url(raw_url: str | None) -> str:
     clean = str(raw_url or "").strip().rstrip("/")
     if clean.lower().endswith("/upload"):
         clean = clean[:-7].rstrip("/")
@@ -36,7 +36,7 @@ def _normalize_ngrok_base_url(raw_url: str | None) -> str:
 def detect_network_info(
     port: int,
     browser_host: str | None,
-    ngrok_base_url: str = "",
+    cftunnel_base_url: str = "",
 ) -> dict:
     hostname = socket.gethostname()
     primary_ip = _detect_primary_ip()
@@ -82,9 +82,11 @@ def detect_network_info(
     upload_url = f"http://{primary_ip}:{port}/upload" if primary_ip else None
     esp_snippet = f'String serverName = "{upload_url}";' if upload_url else None
 
-    clean_ngrok = _normalize_ngrok_base_url(ngrok_base_url)
-    ngrok_upload_url = f"{clean_ngrok}/upload" if clean_ngrok else None
-    ngrok_esp_snippet = f'String serverName = "{ngrok_upload_url}";' if ngrok_upload_url else None
+    clean_cftunnel = _normalize_cftunnel_base_url(cftunnel_base_url)
+    cftunnel_upload_url = f"{clean_cftunnel}/upload" if clean_cftunnel else None
+    cftunnel_esp_snippet = (
+        f'String serverName = "{cftunnel_upload_url}";' if cftunnel_upload_url else None
+    )
 
     return {
         "hostname": hostname,
@@ -93,8 +95,8 @@ def detect_network_info(
         "primary_ip": primary_ip,
         "upload_url": upload_url,
         "esp_snippet": esp_snippet,
-        "ngrok_base_url": clean_ngrok or None,
-        "ngrok_upload_url": ngrok_upload_url,
-        "ngrok_esp_snippet": ngrok_esp_snippet,
+        "cftunnel_base_url": clean_cftunnel or None,
+        "cftunnel_upload_url": cftunnel_upload_url,
+        "cftunnel_esp_snippet": cftunnel_esp_snippet,
         "addresses": addresses,
     }

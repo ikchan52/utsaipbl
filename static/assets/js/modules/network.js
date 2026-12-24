@@ -7,7 +7,7 @@ export function initNetworkModule() {
 
   const refreshBtn = document.getElementById("networkRefreshBtn");
   const modeLanBtn = document.getElementById("networkModeLanBtn");
-  const modeNgrokBtn = document.getElementById("networkModeNgrokBtn");
+  const modeCfBtn = document.getElementById("networkModeCfBtn");
   const primaryLabelEl = document.getElementById("networkPrimaryLabel");
   const copyUrlBtn = document.getElementById("networkCopyUrlBtn");
   const copySnippetBtn = document.getElementById("networkCopySnippetBtn");
@@ -55,22 +55,22 @@ export function initNetworkModule() {
   }
 
   function syncModeButtons() {
-    const isNgrok = activeMode === "ngrok";
+    const isCf = activeMode === "cftunnel";
     if (modeLanBtn) {
-      modeLanBtn.classList.toggle("btn-primary", !isNgrok);
-      modeLanBtn.classList.toggle("btn-outline", isNgrok);
-      modeLanBtn.setAttribute("aria-pressed", String(!isNgrok));
+      modeLanBtn.classList.toggle("btn-primary", !isCf);
+      modeLanBtn.classList.toggle("btn-outline", isCf);
+      modeLanBtn.setAttribute("aria-pressed", String(!isCf));
     }
-    if (modeNgrokBtn) {
-      modeNgrokBtn.classList.toggle("btn-primary", isNgrok);
-      modeNgrokBtn.classList.toggle("btn-outline", !isNgrok);
-      modeNgrokBtn.setAttribute("aria-pressed", String(isNgrok));
+    if (modeCfBtn) {
+      modeCfBtn.classList.toggle("btn-primary", isCf);
+      modeCfBtn.classList.toggle("btn-outline", !isCf);
+      modeCfBtn.setAttribute("aria-pressed", String(isCf));
     }
   }
 
   function getActiveUploadUrl() {
-    if (activeMode === "ngrok") {
-      return networkData?.ngrok_upload_url || null;
+    if (activeMode === "cftunnel") {
+      return networkData?.cftunnel_upload_url || null;
     }
     const activeEntry = getActiveEntry();
     return activeEntry ? activeEntry.upload_url : null;
@@ -81,40 +81,40 @@ export function initNetworkModule() {
 
     syncModeButtons();
     const hostLabel = networkData.hostname || "-";
-    document.getElementById("networkHostPort").textContent = activeMode === "ngrok"
+    document.getElementById("networkHostPort").textContent = activeMode === "cftunnel"
       ? `Tunnel -> :${networkData.port}`
       : `Port ${networkData.port} | ${hostLabel}`;
 
     const addresses = Array.isArray(networkData.addresses) ? networkData.addresses : [];
     const activeEntry = getActiveEntry();
 
-    if (activeMode === "ngrok") {
-      if (primaryLabelEl) primaryLabelEl.textContent = "Base URL ngrok";
+    if (activeMode === "cftunnel") {
+      if (primaryLabelEl) primaryLabelEl.textContent = "Base URL Cloudflare Tunnel";
       browserHostNoteEl.textContent = "";
       browserHostNoteEl.className = "network-banner";
 
-      const ngrokBase = networkData.ngrok_base_url || "";
-      const ngrokUrl = networkData.ngrok_upload_url || "";
-      if (!ngrokUrl) {
+      const cfBase = networkData.cftunnel_base_url || "";
+      const cfUrl = networkData.cftunnel_upload_url || "";
+      if (!cfUrl) {
         document.getElementById("networkPrimaryIp").textContent = "Belum diisi";
         document.getElementById("networkUploadUrl").textContent = "-";
         document.getElementById("networkSnippetBox").textContent =
-          "// Isi NGROK_BASE_URL di file .env (tanpa /upload), lalu restart server.\n// Contoh: NGROK_BASE_URL=https://abcd-1234.ngrok-free.app";
+          "// Isi CFTUNNEL_BASE_URL di file .env (tanpa /upload), lalu restart server.\n// Contoh: CFTUNNEL_BASE_URL=https://wastebin-api.ikchandra.com";
         copyUrlBtn.disabled = true;
         copySnippetBtn.disabled = true;
         setNetworkBanner(
-          "NGROK_BASE_URL di file .env belum diisi. Jalankan `ngrok http 8000`, tempel URL HTTPS-nya ke .env, lalu restart server.",
+          "CFTUNNEL_BASE_URL di file .env belum diisi. Tempel URL HTTPS Cloudflare Tunnel ke .env, lalu restart server.",
           "warn"
         );
       } else {
-        document.getElementById("networkPrimaryIp").textContent = ngrokBase;
-        document.getElementById("networkUploadUrl").textContent = ngrokUrl;
+        document.getElementById("networkPrimaryIp").textContent = cfBase;
+        document.getElementById("networkUploadUrl").textContent = cfUrl;
         document.getElementById("networkSnippetBox").textContent =
-          networkData.ngrok_esp_snippet || `String serverName = "${ngrokUrl}";`;
+          networkData.cftunnel_esp_snippet || `String serverName = "${cfUrl}";`;
         copyUrlBtn.disabled = false;
         copySnippetBtn.disabled = false;
         setNetworkBanner(
-          "Mode ngrok aktif (HTTPS). Pastikan tunnel `ngrok http 8000` berjalan dan sketch ESP32-CAM memakai WiFiClientSecure.",
+          "Mode Cloudflare Tunnel aktif (HTTPS). Pastikan connector cloudflared berjalan dan sketch ESP32-CAM memakai WiFiClientSecure.",
           ""
         );
       }
@@ -122,7 +122,7 @@ export function initNetworkModule() {
       if (primaryLabelEl) primaryLabelEl.textContent = "IPv4 Dipilih";
 
       if (networkData.browser_host === "localhost" || networkData.browser_host === "127.0.0.1") {
-        browserHostNoteEl.textContent = `Dashboard dibuka lewat ${networkData.browser_host}. ESP32-CAM tidak bisa mengakses ${networkData.browser_host} dan harus memakai IPv4 LAN laptop di bawah (atau pindah ke mode ngrok).`;
+        browserHostNoteEl.textContent = `Dashboard dibuka lewat ${networkData.browser_host}. ESP32-CAM tidak bisa mengakses ${networkData.browser_host} dan harus memakai IPv4 LAN laptop di bawah (atau pindah ke mode Cloudflare Tunnel).`;
         browserHostNoteEl.className = "network-banner visible";
       } else {
         browserHostNoteEl.textContent = "";
@@ -248,9 +248,9 @@ export function initNetworkModule() {
       render();
     });
   }
-  if (modeNgrokBtn) {
-    modeNgrokBtn.addEventListener("click", () => {
-      activeMode = "ngrok";
+  if (modeCfBtn) {
+    modeCfBtn.addEventListener("click", () => {
+      activeMode = "cftunnel";
       setCopyFeedback("");
       render();
     });
