@@ -1,0 +1,27 @@
+services:
+  rvm-aiengine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rvm-aiengine:latest
+    container_name: rvm-aiengine
+    ports:
+      - "8000:8000"
+    environment:
+      - RVM_ENV=${RVM_ENV:-prod}
+      - ENABLE_DOCS=${ENABLE_DOCS:-true}
+      - SERVER_HOST=0.0.0.0
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./uploads:/app/uploads
+      - ./results:/app/results
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped

@@ -136,7 +136,37 @@ python3 -m venv .venv
 
 ---
 
-## 8. Troubleshooting Singkat
+## 8. Menjalankan dengan Docker Compose (Alternatif Tanpa `.venv`)
+
+Cocok untuk menjalankan server + dashboard + `best.pt` 6-kelas di laptop lain tanpa perlu install Python atau `.venv` (menggunakan **PyTorch CPU** agar image tetap ringan).
+
+### A. Build & Jalankan Langsung
+```powershell
+docker compose up --build -d
+```
+Lalu buka `http://127.0.0.1:8000` (Swagger UI tetap aktif di `http://127.0.0.1:8000/docs`).
+
+Untuk menghentikan container:
+```powershell
+docker compose down
+```
+
+### B. Kirim Image "Matang" (Offline via `.tar`)
+```powershell
+# Di laptop pembuat:
+docker compose build
+docker save -o rvm-aiengine.tar rvm-aiengine:latest
+
+# Di laptop teman (letakkan rvm-aiengine.tar + docker-compose.yml di 1 folder):
+docker load -i rvm-aiengine.tar
+docker compose up -d
+```
+
+> **Catatan:** Di dalam container Docker, folder `./uploads`, `./results`, dan `./logs` otomatis di-mount sebagai volume persisten. Menu **IP Laptop** akan membaca IP bridge container (`172.x.x.x`), jadi untuk ESP32-CAM tetap gunakan IPv4 Wi-Fi laptop (`ipconfig`) pada port `8000`.
+
+---
+
+## 9. Troubleshooting Singkat
 
 - **Perubahan CSS/JS belum muncul di mode `prod`:** Mode `prod` memakai cache `max-age=3600`. Tekan **`Ctrl + F5`** (hard refresh) di browser, atau jalankan server dengan `$env:RVM_ENV="dev"`.
 - **Port `8000` sudah dipakai aplikasi lain:** Cek dan hentikan proses yang memakai port `8000` (`netstat -ano | findstr :8000`, lalu `taskkill /PID <PID> /F`).
