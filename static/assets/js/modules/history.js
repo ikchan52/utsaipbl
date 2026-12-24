@@ -15,7 +15,27 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   let lastHistorySignature = "";
   let lastModalTriggerEl = null;
   let activeModalScanId = null;
-  const queuedIds = new Set();
+  const queueStatusMap = new Map();
+
+  function applyQueueBtnState(btn, status, hasSnapshot = true) {
+    if (!btn) return;
+    if (status === "exported") {
+      btn.classList.remove("btn-outline");
+      btn.classList.add("btn-exported");
+      btn.dataset.queued = "exported";
+      btn.textContent = "Sudah Diekspor";
+      btn.title = "Foto sudah diekspor ke ZIP";
+      btn.disabled = true;
+      return;
+    }
+    const isQueued = status === "pending" || status === "skipped";
+    btn.classList.remove("btn-exported");
+    btn.classList.add("btn-outline");
+    btn.dataset.queued = isQueued ? "true" : "false";
+    btn.textContent = isQueued ? "Batal Antre" : "+ Antrean";
+    btn.title = isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi";
+    btn.disabled = !hasSnapshot;
+  }
 
   const historyBodyEl = document.getElementById("historyBody");
   const refreshBtn = document.getElementById("historyRefreshBtn");
@@ -102,11 +122,17 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       const engineSub = item.bottle_detected
         ? `${formatEngineShort(item.detection_type)} | ${item.bottle_count ?? 1} botol`
         : formatEngineShort(item.detection_type);
-      const isQueued = queuedIds.has(Number(item.scan_id));
+      const sid = Number(item.scan_id);
+      const qStatus = queueStatusMap.get(sid) || null;
+      const isExported = qStatus === "exported";
+      const isQueued = qStatus === "pending" || qStatus === "skipped";
+      const queueBtnHtml = isExported
+        ? `<button type="button" class="btn btn-exported btn-xs" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">Sudah Diekspor</button>`
+        : `<button type="button" class="btn btn-outline btn-xs" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${isQueued ? "Batal Antre" : "+ Antrean"}</button>`;
       const snapBtn = item.has_snapshot
         ? `<div class="row-actions">
-             <button type="button" class="btn btn-outline btn-xs" data-scan-id="${Number(item.scan_id)}">Foto</button>
-             <button type="button" class="btn btn-outline btn-xs" data-queue-add="${Number(item.scan_id)}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${isQueued ? "Batal Antre" : "+ Antrean"}</button>
+             <button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Foto</button>
+             ${queueBtnHtml}
            </div>`
         : '<button type="button" class="btn btn-ghost btn-xs" disabled>Tidak Ada</button>';
 
@@ -186,9 +212,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     activeModalScanId = scanId;
     lastModalTriggerEl = triggerEl || document.activeElement;
     if (modalQueueBtn) {
-      const isQueued = queuedIds.has(scanId);
-      modalQueueBtn.disabled = !item.has_snapshot;
-      modalQueueBtn.textContent = isQueued ? "Batal Antre" : "+ Antrean";
+      applyQueueBtnState(modalQueueBtn, queueStatusMap.get(scanId) || null, Boolean(item.has_snapshot));
     }
 
     const decision = item.decision || item.status || "-";
@@ -321,30 +345,29 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (queueBtn && !queueBtn.disabled) {
       const scanId = Number(queueBtn.dataset.queueAdd);
       if (Number.isNaN(scanId)) return;
-      const isQueued = queueBtn.dataset.queued === "true";
+      const curStatus = queueStatusMap.get(scanId) || null;
+      if (curStatus === "exported") return;
+      const isQueued = curStatus === "pending" || curStatus === "skipped";
       queueBtn.disabled = true;
       if (isQueued && onRemoveFromQueue) {
         queueBtn.textContent = "Menghapus...";
         const ok = await onRemoveFromQueue(scanId);
         if (ok) {
-          queuedIds.delete(scanId);
-          queueBtn.dataset.queued = "false";
-          queueBtn.textContent = "+ Antrean";
+          queueStatusMap.delete(scanId);
+          applyQueueBtnState(queueBtn, null, true);
         } else {
-          queueBtn.textContent = "Batal Antre";
+          applyQueueBtnState(queueBtn, curStatus, true);
         }
       } else if (onAddToQueue) {
         queueBtn.textContent = "Menambah...";
         const ok = await onAddToQueue(scanId);
         if (ok) {
-          queuedIds.add(scanId);
-          queueBtn.dataset.queued = "true";
-          queueBtn.textContent = "Batal Antre";
+          queueStatusMap.set(scanId, "pending");
+          applyQueueBtnState(queueBtn, "pending", true);
         } else {
-          queueBtn.textContent = "+ Antrean";
+          applyQueueBtnState(queueBtn, null, true);
         }
       }
-      queueBtn.disabled = false;
       return;
     }
     const btn = e.target.closest("button[data-scan-id]");
@@ -358,28 +381,29 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   if (modalQueueBtn) {
     modalQueueBtn.addEventListener("click", async () => {
       if (activeModalScanId === null) return;
-      const isQueued = queuedIds.has(activeModalScanId);
+      const curStatus = queueStatusMap.get(activeModalScanId) || null;
+      if (curStatus === "exported") return;
+      const isQueued = curStatus === "pending" || curStatus === "skipped";
       modalQueueBtn.disabled = true;
       if (isQueued && onRemoveFromQueue) {
         modalQueueBtn.textContent = "Menghapus...";
         const ok = await onRemoveFromQueue(activeModalScanId);
         if (ok) {
-          queuedIds.delete(activeModalScanId);
-          modalQueueBtn.textContent = "+ Antrean";
+          queueStatusMap.delete(activeModalScanId);
+          applyQueueBtnState(modalQueueBtn, null, true);
         } else {
-          modalQueueBtn.textContent = "Batal Antre";
+          applyQueueBtnState(modalQueueBtn, curStatus, true);
         }
       } else if (onAddToQueue) {
         modalQueueBtn.textContent = "Menambah...";
         const ok = await onAddToQueue(activeModalScanId);
         if (ok) {
-          queuedIds.add(activeModalScanId);
-          modalQueueBtn.textContent = "Batal Antre";
+          queueStatusMap.set(activeModalScanId, "pending");
+          applyQueueBtnState(modalQueueBtn, "pending", true);
         } else {
-          modalQueueBtn.textContent = "+ Antrean";
+          applyQueueBtnState(modalQueueBtn, null, true);
         }
       }
-      modalQueueBtn.disabled = false;
     });
   }
 
@@ -390,22 +414,24 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     }
   });
 
-  function syncQueuedIds(scanIds = []) {
-    queuedIds.clear();
-    scanIds.forEach((id) => queuedIds.add(Number(id)));
+  function syncQueueStatus(items = []) {
+    queueStatusMap.clear();
+    items.forEach((it) => {
+      if (it && typeof it === "object") {
+        queueStatusMap.set(Number(it.scan_id), it.status || "pending");
+      } else {
+        queueStatusMap.set(Number(it), "pending");
+      }
+    });
 
     historyBodyEl.querySelectorAll("button[data-queue-add]").forEach((btn) => {
       const sid = Number(btn.dataset.queueAdd);
-      const isQueued = queuedIds.has(sid);
-      btn.dataset.queued = isQueued ? "true" : "false";
-      btn.textContent = isQueued ? "Batal Antre" : "+ Antrean";
-      btn.title = isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi";
-      btn.disabled = false;
+      applyQueueBtnState(btn, queueStatusMap.get(sid) || null, true);
     });
 
     if (modalQueueBtn && activeModalScanId !== null) {
-      const isQueued = queuedIds.has(activeModalScanId);
-      modalQueueBtn.textContent = isQueued ? "Batal Antre" : "+ Antrean";
+      const item = historyItemsMap.get(activeModalScanId);
+      applyQueueBtnState(modalQueueBtn, queueStatusMap.get(activeModalScanId) || null, Boolean(item?.has_snapshot));
     }
   }
 
@@ -414,6 +440,6 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     renderError,
     openSnapshotModal,
     closeSnapshotModal,
-    syncQueuedIds,
+    syncQueueStatus,
   };
 }

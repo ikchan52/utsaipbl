@@ -646,6 +646,16 @@ html[data-sidebar="collapsed"] #sidebarToggleBtn svg {
 
 /* Semantic dot badges (soft pill, works with existing JS classes) */
 .badge.pass { background: var(--pass-bg); color: var(--pass-ink); border-color: transparent; font-weight: 600; }
+
+.btn-exported,
+.btn-exported:disabled {
+  background: var(--pass-bg);
+  color: var(--pass-ink);
+  border-color: transparent;
+  font-weight: 600;
+  cursor: default;
+  opacity: 1;
+}
 .badge.fail { background: var(--fail-bg); color: var(--fail-ink); border-color: transparent; font-weight: 600; }
 .badge.wait { background: var(--wait-bg); color: var(--wait-ink); border-color: transparent; font-weight: 600; }
 .badge.info { background: var(--info-bg); color: var(--info-ink); border-color: transparent; font-weight: 600; }

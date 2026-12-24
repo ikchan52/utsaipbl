@@ -411,7 +411,7 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
       updateSummary(data.summary);
       renderGrid();
       if (onQueueSynced) {
-        onQueueSynced(queueItems.map((it) => Number(it.scan_id)));
+        onQueueSynced(queueItems);
       }
     } catch (_err) {
       setFeedback("Gagal memuat antrean dari server.", "error");

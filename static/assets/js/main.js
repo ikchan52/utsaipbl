@@ -1,8 +1,8 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224b";
-import { initHistoryModule } from "./modules/history.js?v=20261224b";
-import { initQueueModule } from "./modules/queue.js?v=20261224h";
+import { initHistoryModule } from "./modules/history.js?v=20261224i";
+import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "ESP Telemetry" },
@@ -79,7 +79,7 @@ const historyModule = initHistoryModule({
 queueModule = initQueueModule({
   onOpenSnapshot: (scanId, triggerEl) => historyModule.openSnapshotModal(scanId, triggerEl),
   onQueueChanged: fetchStatus,
-  onQueueSynced: (scanIds) => historyModule.syncQueuedIds(scanIds),
+  onQueueSynced: (items) => historyModule.syncQueueStatus(items),
 });
 const espTelemetryModule = initEspTelemetryModule();
 
