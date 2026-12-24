@@ -19,8 +19,12 @@ DEFAULT_AI_SETTINGS = {
     "conf_green_min": CONF_GREEN_MIN,
     "conf_size_min": CONF_SIZE_MIN,
     "conf_accept_min": CONF_ACCEPT_MIN,
-    "cam_distance_cm": 0.0,
+    "cam_distance_cm": 25.0,
     "cam_fov_deg": 56.0,
+    "radius_s_cm": 2.9,
+    "radius_m_cm": 3.3,
+    "radius_l_cm": 3.7,
+    "radius_xl_cm": 4.4,
 }
 
 
@@ -50,6 +54,10 @@ def _normalize_settings(raw: dict | None) -> dict:
         "conf_accept_min": _clamp_conf(src.get("conf_accept_min"), DEFAULT_AI_SETTINGS["conf_accept_min"], 0.10, 0.99),
         "cam_distance_cm": _clamp_float(src.get("cam_distance_cm"), DEFAULT_AI_SETTINGS["cam_distance_cm"], 0.0, 300.0, 1),
         "cam_fov_deg": _clamp_float(src.get("cam_fov_deg"), DEFAULT_AI_SETTINGS["cam_fov_deg"], 20.0, 120.0, 1),
+        "radius_s_cm": _clamp_float(src.get("radius_s_cm"), DEFAULT_AI_SETTINGS["radius_s_cm"], 0.0, 20.0, 1),
+        "radius_m_cm": _clamp_float(src.get("radius_m_cm"), DEFAULT_AI_SETTINGS["radius_m_cm"], 0.0, 20.0, 1),
+        "radius_l_cm": _clamp_float(src.get("radius_l_cm"), DEFAULT_AI_SETTINGS["radius_l_cm"], 0.0, 20.0, 1),
+        "radius_xl_cm": _clamp_float(src.get("radius_xl_cm"), DEFAULT_AI_SETTINGS["radius_xl_cm"], 0.0, 20.0, 1),
     }
 
 

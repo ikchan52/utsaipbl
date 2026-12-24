@@ -10,6 +10,13 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const sizeInput = document.getElementById("settingSizeMin");
   const camDistInput = document.getElementById("settingCamDistance");
   const camFovInput = document.getElementById("settingCamFov");
+  const radiusSInput = document.getElementById("settingRadiusS");
+  const radiusMInput = document.getElementById("settingRadiusM");
+  const radiusLInput = document.getElementById("settingRadiusL");
+  const radiusXLInput = document.getElementById("settingRadiusXL");
+  const guideBtn = document.getElementById("dimGuideBtn");
+  const guideModalEl = document.getElementById("dimGuideModal");
+  const guideCloseBtn = document.getElementById("dimGuideCloseBtn");
 
   const acceptVal = document.getElementById("settingAcceptMinVal");
   const capVal = document.getElementById("settingCapMinVal");
@@ -48,6 +55,10 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     if (sizeInput) sizeInput.value = String(Math.round(Number(s.conf_size_min ?? 0.30) * 100));
     if (camDistInput) camDistInput.value = String(Number(s.cam_distance_cm ?? 0));
     if (camFovInput) camFovInput.value = String(Number(s.cam_fov_deg ?? 56));
+    if (radiusSInput) radiusSInput.value = String(Number(s.radius_s_cm ?? 2.9));
+    if (radiusMInput) radiusMInput.value = String(Number(s.radius_m_cm ?? 3.3));
+    if (radiusLInput) radiusLInput.value = String(Number(s.radius_l_cm ?? 3.7));
+    if (radiusXLInput) radiusXLInput.value = String(Number(s.radius_xl_cm ?? 4.4));
     updateSliderLabels();
 
     const sys = data.system || {};
@@ -107,6 +118,10 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
         conf_size_min: Number(sizeInput.value) / 100,
         cam_distance_cm: Math.max(0, Number(camDistInput ? camDistInput.value : 0) || 0),
         cam_fov_deg: Math.min(120, Math.max(20, Number(camFovInput ? camFovInput.value : 56) || 56)),
+        radius_s_cm: Math.min(20, Math.max(0, Number(radiusSInput ? radiusSInput.value : 2.9) || 0)),
+        radius_m_cm: Math.min(20, Math.max(0, Number(radiusMInput ? radiusMInput.value : 3.3) || 0)),
+        radius_l_cm: Math.min(20, Math.max(0, Number(radiusLInput ? radiusLInput.value : 3.7) || 0)),
+        radius_xl_cm: Math.min(20, Math.max(0, Number(radiusXLInput ? radiusXLInput.value : 4.4) || 0)),
       };
       const res = await fetch("/api/settings", {
         method: "PUT",
@@ -144,6 +159,33 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
       if (resetBtn) resetBtn.disabled = false;
     }
   }
+
+  function openGuideModal() {
+    if (!guideModalEl) return;
+    guideModalEl.hidden = false;
+    guideModalEl.classList.add("open");
+    if (guideCloseBtn) guideCloseBtn.focus();
+  }
+
+  function closeGuideModal() {
+    if (!guideModalEl) return;
+    guideModalEl.classList.remove("open");
+    guideModalEl.hidden = true;
+    if (guideBtn) guideBtn.focus();
+  }
+
+  if (guideBtn) guideBtn.addEventListener("click", openGuideModal);
+  if (guideCloseBtn) guideCloseBtn.addEventListener("click", closeGuideModal);
+  if (guideModalEl) {
+    guideModalEl.addEventListener("click", (e) => {
+      if (e.target === guideModalEl) closeGuideModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && guideModalEl && !guideModalEl.hidden) {
+      closeGuideModal();
+    }
+  });
 
   [acceptInput, capInput, greenInput, sizeInput].forEach((el) => {
     if (el) el.addEventListener("input", updateSliderLabels);

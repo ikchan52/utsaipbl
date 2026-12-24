@@ -29,6 +29,10 @@ class AiSettingsPayload(BaseModel):
     conf_accept_min: float = Field(default=DEFAULT_AI_SETTINGS["conf_accept_min"], ge=0.10, le=0.99)
     cam_distance_cm: float = Field(default=DEFAULT_AI_SETTINGS["cam_distance_cm"], ge=0.0, le=300.0)
     cam_fov_deg: float = Field(default=DEFAULT_AI_SETTINGS["cam_fov_deg"], ge=20.0, le=120.0)
+    radius_s_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_s_cm"], ge=0.0, le=20.0)
+    radius_m_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_m_cm"], ge=0.0, le=20.0)
+    radius_l_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_l_cm"], ge=0.0, le=20.0)
+    radius_xl_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_xl_cm"], ge=0.0, le=20.0)
 
 
 def _snapshot_storage_stats() -> tuple[int, float]:

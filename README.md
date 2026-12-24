@@ -123,14 +123,38 @@ pbl-aiengine/
 | `CONF_CAP_MIN` | `0.25` | Sensitif menangkap `TUTUP` agar botol bertutup tetap ditolak. |
 | `CONF_GREEN_MIN` | `0.25` | Sensitif menangkap `HIJAU` agar botol hijau langsung ditolak. |
 | `CONF_SIZE_MIN` | `0.30` | Ambang minimum kandidat kelas ukuran (`S`, `M`, `L`, `XL`). |
-| `CONF_ACCEPT_MIN` | `0.85` | Ambang minimum sebelum mengeluarkan perintah `open_gate`. |
+| `CONF_ACCEPT_MIN` | `0.80` | Ambang minimum sebelum mengeluarkan perintah `open_gate`. |
 
 ### C. Aturan Keputusan (`evaluasi_keputusan_rvm`)
 1. **Deteksi Keberadaan (`no_bottle_detected`):** Jika tidak ada deteksi ukuran (`>= 0.30`), tutup (`>= 0.25`), maupun hijau (`>= 0.25`), hasil `reject` (`reject_gate`).
 2. **Single-Bottle Enforcement (`multiple_bottles_detected`):** Setiap kategori kotak dideduplikasi dengan IoU (`0.40`). Jumlah botol dihitung `max(len(size_boxes), len(cap_boxes), len(green_boxes))`. Jika `> 1`, hasil `reject`.
 3. **Cap-First Rule (`cap_detected`):** Kelas `TUTUP` (`>= 0.25`) diperiksa sebelum hijau & ukuran. Jika terdeteksi, keputusan dikunci ke `reject`, `has_cap: true`, dan `confidence` diisi skor `TUTUP` tertinggi.
 4. **Green-Reject Rule (`green_bottle_detected`):** Kelas `HIJAU` (`>= 0.25`) langsung ditolak (`reject`, `reject_gate`) dengan `confidence` dari skor `HIJAU` tertinggi.
-5. **Fail-Safe Confidence (`low_confidence_uncertain`):** Botol terbuka non-hijau hanya mendapat `accept` (`open_gate`) jika skor kelas ukuran mencapai `>= 0.85`. Di bawah `0.85`, keputusan dikunci ke `reject`.
+5. **Fail-Safe Confidence (`low_confidence_uncertain`):** Botol terbuka non-hijau hanya mendapat `accept` (`open_gate`) jika skor kelas ukuran mencapai `>= 0.80`. Di bawah `0.80`, keputusan dikunci ke `reject`.
+
+### D. Estimasi Dimensi Kasar & Koreksi Jari-Jari *(Eksperimental, Non-Keputusan)*
+Menu **Pengaturan** menyediakan fitur opsional untuk menghitung taksiran kasar panjang × lebar botol (`~P × L cm`) dari bounding box YOLO. **Fitur ini tidak memengaruhi keputusan `accept`/`reject` maupun klasifikasi `S/M/L/XL`** (keduanya tetap 100% ditentukan oleh `best.pt`).
+
+```text
+[Lensa Kamera]  <----------- Jarak Kamera (cm) ----------->  [Papan Hitam]
+                                          (  ●  )
+                                             ^ tengah botol
+                                          |<--->| jari-jari (½ diameter)
+```
+
+1. **Jarak Efektif:** `d_efektif = max(1.0, cam_distance_cm - radius_cm)`
+   - `cam_distance_cm` = jarak tegak lurus dari ujung lensa ke papan hitam di belakang botol (default `25.0 cm`; `0` = fitur nonaktif).
+   - `radius_cm` = kompensasi setengah diameter (jari-jari) botol sesuai kelas hasil `best.pt` (`S = 2.9`, `M = 3.3`, `L = 3.7`, `XL = 4.4 cm`, dapat diubah manual di menu **Pengaturan** atau diisi `0` bila jarak diukur langsung ke tengah botol).
+2. **Skala & Estimasi Ukuran:**
+   - `W_frame_cm = 2 × d_efektif × tan(FOV_horizontal / 2)` (default OV2640: `56°`).
+   - `cm_per_px = W_frame_cm / lebar_gambar_px`.
+   - `est_length_cm = max(w_px, h_px) × cm_per_px`, `est_width_cm = min(w_px, h_px) × cm_per_px`.
+3. **Output:** muncul pada label bounding box, kolom **`Estimasi (cm)`** di **Riwayat Scan**, **Modal Snapshot** (`Ukuran Botol`, `Dimensi Panjang`, `Dimensi Lebar`, serta **`Log JSON`**), dan field opsional `est_length_cm` / `est_width_cm` pada respons `POST /upload`.
+4. **Keterbatasan:** angka bersifat **taksiran kasar**. Karena bounding box YOLOv8 selalu tegak lurus (*axis-aligned*), botol yang miring diagonal akan memperbesar nilai kotak `P × L`.
+
+### E. Keamanan Endpoint & Tunnel
+* **`RVM_API_KEY` Mandatory:** `POST /upload` dan `GET /api/esp/command` wajib mengirim header `X-API-Key` yang cocok dengan `.env`. Server menolak start jika `RVM_API_KEY` kosong.
+* **Allowlist Cloudflare Tunnel (`restrict_public_tunnel`):** Request yang masuk melalui proxy/Cloudflare (`cf-connecting-ip`, `cf-ray`, atau `x-forwarded-for`) **hanya** diizinkan mengakses `POST /upload` dan `GET /api/esp/command`. Semua route dashboard, `/static/*`, `/docs`, dan API internal lainnya otomatis mengembalikan **`404 Not Found`**, sementara akses lokal `http://127.0.0.1:8000` tetap normal penuh.
 
 ---
 

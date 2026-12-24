@@ -64,14 +64,25 @@ Menerima 1 frame gambar botol, menjalankan inferensi model **YOLOv8n 6-kelas** (
 | `"multiple_bottles_detected"` | Terdeteksi 2 botol atau lebih sekaligus |
 | `"cap_detected"` | Tutup botol (`TUTUP`) terdeteksi (conf ≥ `0.25`) |
 | `"green_bottle_detected"` | Botol plastik hijau (`HIJAU`) terdeteksi (conf ≥ `0.25`) |
-| `"low_confidence_uncertain"` | Ukuran botol terbaca, tapi confidence < `0.85` (85%) |
+| `"low_confidence_uncertain"` | Ukuran botol terbaca, tapi confidence < `0.80` (80%) |
 
 ### Aturan Threshold Model (`best.pt`)
 - `CONF_RAW`: `0.10`
 - `CONF_CAP_MIN` (`TUTUP`): `0.25`
 - `CONF_GREEN_MIN` (`HIJAU`): `0.25`
 - `CONF_SIZE_MIN` (`S/M/L/XL`): `0.30`
-- `CONF_ACCEPT_MIN`: `0.85`
+- `CONF_ACCEPT_MIN`: `0.80`
+
+### Cara Kerja `est_length_cm` & `est_width_cm` *(Opsional, Non-Keputusan)*
+Kedua field ini bersifat **taksiran kasar** untuk keperluan diagnostik dan **tidak memengaruhi** `bottle_size`, `decision`, maupun `action`. Nilai akan bernilai `null` jika **`Jarak Kamera (cm)`** di menu **Pengaturan** diisi `0` atau jika tidak ada botol terdeteksi.
+
+1. Setelah `best.pt` menentukan kelas ukuran (`S / M / L / XL`), server mengurangi jarak kamera ke papan belakang dengan **jari-jari (½ diameter) botol** sesuai kelasnya:
+   - `d_efektif = max(1.0, cam_distance_cm - radius_cm)`
+   - Default jari-jari: `S = 2.9 cm`, `M = 3.3 cm`, `L = 3.7 cm`, `XL = 4.4 cm` (dapat diubah di menu **Pengaturan**; isi `0` jika jarak diukur langsung ke tengah botol).
+2. Lebar bidang gambar dihitung dari sudut pandang kamera (`cam_fov_deg`, default `56°` untuk OV2640):
+   - `W_frame_cm = 2 × d_efektif × tan(cam_fov_deg / 2)`
+   - `cm_per_px = W_frame_cm / lebar_gambar_px`
+3. Estimasi diambil dari sisi terpanjang (`est_length_cm`) dan terpendek (`est_width_cm`) bounding box YOLO. Karena kotak YOLOv8 selalu tegak lurus, botol yang miring diagonal akan menghasilkan angka yang lebih besar dari panjang aslinya.
 
 ---
 

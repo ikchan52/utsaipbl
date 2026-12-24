@@ -9,7 +9,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224ac" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224am" />
 </head>
 <body>
   <div class="app-shell">
@@ -157,6 +157,10 @@
                 <button type="button" class="btn btn-outline btn-sm btn-action" id="pbResetBtn" hidden>
                   <span class="ms-icon ms-icon-sm" aria-hidden="true">replay</span>
                   <span>Jepret Lagi</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm btn-action" id="pbDoneBtn" hidden>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">close</span>
+                  <span>Selesai</span>
                 </button>
               </div>
             </div>
@@ -610,9 +614,9 @@
                   <div class="slider-row">
                     <div class="slider-head">
                       <label for="settingAcceptMin">Accept Minimum (Lolos Gate)</label>
-                      <strong class="mono" id="settingAcceptMinVal">85%</strong>
+                      <strong class="mono" id="settingAcceptMinVal">80%</strong>
                     </div>
-                    <input type="range" id="settingAcceptMin" class="range range-primary range-sm" min="30" max="99" step="1" value="85" />
+                    <input type="range" id="settingAcceptMin" class="range range-primary range-sm" min="30" max="99" step="1" value="80" />
                   </div>
 
                   <div class="slider-row">
@@ -640,15 +644,39 @@
                   </div>
 
                   <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px;">
-                    <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Estimasi Dimensi Kasar (Eksperimental, non-keputusan)</span>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Estimasi Dimensi Kasar (Eksperimental, non-keputusan)</span>
+                      <button type="button" class="btn btn-ghost btn-xs" id="dimGuideBtn" aria-haspopup="dialog" aria-controls="dimGuideModal" style="gap:4px;">
+                        <span class="ms-icon ms-icon-sm" aria-hidden="true">help</span>
+                        <span>Panduan</span>
+                      </button>
+                    </div>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
                       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
                         <span>Jarak Kamera (cm, 0 = mati)</span>
-                        <input type="number" id="settingCamDistance" class="input input-bordered input-sm mono" min="0" max="300" step="0.5" value="0" />
+                        <input type="number" id="settingCamDistance" class="input input-bordered input-sm mono" min="0" max="300" step="0.5" value="25" />
                       </label>
                       <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
                         <span>FOV Horizontal (&deg;)</span>
                         <input type="number" id="settingCamFov" class="input input-bordered input-sm mono" min="20" max="120" step="0.5" value="56" />
+                      </label>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari S (cm)</span>
+                        <input type="number" id="settingRadiusS" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="2.9" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari M (cm)</span>
+                        <input type="number" id="settingRadiusM" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="3.3" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari L (cm)</span>
+                        <input type="number" id="settingRadiusL" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="3.7" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari XL (cm)</span>
+                        <input type="number" id="settingRadiusXL" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="4.4" />
                       </label>
                     </div>
                   </div>
@@ -847,6 +875,58 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224aj"></script>
+  <!-- Modal Panduan Estimasi Dimensi & Jari-Jari -->
+  <div id="dimGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dimGuideTitle" hidden>
+    <div class="modal-panel" style="max-width:560px;">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 id="dimGuideTitle" class="surface-title">Panduan Jarak Kamera &amp; Jari-Jari</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="dimGuideCloseBtn">Tutup</button>
+      </div>
+      <div class="surface-body" style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:var(--ink);">
+        <p style="margin:0;color:var(--ink-2);">
+          Fitur ini hanya untuk menghitung <strong>taksiran kasar P &times; L (cm)</strong> di dashboard &amp; JSON. Penentuan kelas <strong>S / M / L / XL</strong>, <strong>TUTUP</strong>, dan <strong>HIJAU</strong> tetap 100% dari model <code>best.pt</code>.
+        </p>
+
+        <pre class="mono" style="margin:0;padding:10px 12px;border-radius:8px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);font-size:11.5px;overflow-x:auto;">[Lensa] &lt;------- Jarak Kamera (cm) -------&gt; [Papan Hitam]
+                                    ( o ) &lt;- tengah botol
+                                    |&lt;-&gt;| jari-jari (1/2 lebar)</pre>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <strong>1. Jarak Kamera (cm)</strong>
+            <div style="color:var(--ink-2);">Ukur lurus dengan penggaris dari <strong>ujung kaca lensa ESP32-CAM</strong> sampai <strong>papan hitam di belakang botol</strong>. Isi <code>0</code> untuk mematikan estimasi.</div>
+          </div>
+          <div>
+            <strong>2. FOV Horizontal (&deg;)</strong>
+            <div style="color:var(--ink-2);">Sudut pandang lebar lensa (default OV2640: <code>56&deg;</code>). Jika hasil panjang terlalu kecil, naikkan angkanya; jika terlalu besar, turunkan.</div>
+          </div>
+          <div>
+            <strong>3. Jari-jari S / M / L / XL (cm)</strong>
+            <div style="color:var(--ink-2);">Setengah dari lebar/diameter badan botol untuk <strong>koreksi jarak efektif</strong> (<code>Jarak Kamera - Jari-jari</code>), bukan untuk menebak kelas ukuran. Isi <code>0</code> jika jarak diukur langsung ke tengah botol.</div>
+          </div>
+        </div>
+
+        <table class="table table-xs" style="border:1px solid var(--line);border-radius:8px;overflow:hidden;">
+          <thead>
+            <tr>
+              <th>Kelas</th>
+              <th>Diameter Kira-Kira</th>
+              <th>Default Jari-Jari</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">S (330 mL)</td><td class="mono">~5.8 cm</td><td class="mono">2.9 cm</td></tr>
+            <tr><td class="mono">M (600 mL)</td><td class="mono">~6.6 cm</td><td class="mono">3.3 cm</td></tr>
+            <tr><td class="mono">L (750-1000 mL)</td><td class="mono">~7.4 cm</td><td class="mono">3.7 cm</td></tr>
+            <tr><td class="mono">XL (1.500 mL)</td><td class="mono">~8.8 cm</td><td class="mono">4.4 cm</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/assets/js/main.js?v=20261224an"></script>
 </body>
 </html>

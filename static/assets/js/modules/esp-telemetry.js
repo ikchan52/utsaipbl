@@ -24,6 +24,8 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   const viewRawBtn = document.getElementById("pbViewRawBtn");
   const viewBboxBtn = document.getElementById("pbViewBboxBtn");
   const resetBtn = document.getElementById("pbResetBtn");
+  const doneBtn = document.getElementById("pbDoneBtn");
+  const espViewEl = document.getElementById("viewEsp");
 
   const readyStageEl = document.getElementById("pbReadyStage");
   const readyBoxEl = document.getElementById("pbReadyBox");
@@ -60,6 +62,7 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
 
   function setStage(nextPhase) {
     phase = nextPhase;
+    if (espViewEl) espViewEl.classList.toggle("is-focus-mode", phase !== "ready");
     if (readyStageEl) readyStageEl.classList.toggle("active", phase === "ready");
     if (captureStageEl) captureStageEl.classList.toggle("active", phase === "countdown" || phase === "capturing");
     if (resultStageEl) resultStageEl.classList.toggle("active", phase === "result");
@@ -68,6 +71,7 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     if (progressBoxEl) progressBoxEl.hidden = phase !== "capturing";
     if (viewToggleGroupEl) viewToggleGroupEl.hidden = phase !== "result";
     if (resetBtn) resetBtn.hidden = phase !== "result";
+    if (doneBtn) doneBtn.hidden = phase !== "result";
 
     if (phaseBadgeEl) {
       const labelMap = {
@@ -413,7 +417,8 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   }
 
   if (triggerBtn) triggerBtn.addEventListener("click", startPhotobooth);
-  if (resetBtn) resetBtn.addEventListener("click", resetToReady);
+  if (resetBtn) resetBtn.addEventListener("click", startPhotobooth);
+  if (doneBtn) doneBtn.addEventListener("click", resetToReady);
   if (viewRawBtn) {
     viewRawBtn.addEventListener("click", () => {
       viewMode = "raw";
@@ -438,13 +443,17 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space") return;
     const espView = document.getElementById("viewEsp");
     if (!espView || !espView.classList.contains("active")) return;
-    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-    if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button") return;
     const modalOpen = !document.getElementById("snapshotModal")?.hidden || !document.getElementById("queueTagModal")?.hidden;
     if (modalOpen) return;
+    if (e.key === "Escape" && phase === "result") {
+      resetToReady();
+      return;
+    }
+    if (e.code !== "Space") return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button") return;
     if (espOnline && (phase === "ready" || phase === "result")) {
       e.preventDefault();
       startPhotobooth();

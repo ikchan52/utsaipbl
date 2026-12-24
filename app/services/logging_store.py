@@ -1,6 +1,6 @@
 from collections import deque
 import csv
-from datetime import datetime, timezone
+from datetime import datetime
 import io
 import json
 from pathlib import Path
@@ -83,7 +83,7 @@ def normalize_log_entry(entry: dict, has_snapshot: bool) -> dict:
         "est_length_cm": entry.get("est_length_cm"),
         "est_width_cm": entry.get("est_width_cm"),
         "response_json": entry.get("response_json") if isinstance(entry.get("response_json"), dict) else {
-            "timestamp": entry.get("timestamp_utc") or entry.get("timestamp", "-"),
+            "timestamp": entry.get("timestamp", "-"),
             "bottle_detected": bottle_detected,
             "bottle_count": bottle_count,
             "bottle_size": entry.get("bottle_size"),
@@ -234,8 +234,8 @@ def delete_scan_from_history(scan_id: int) -> bool:
 
 
 def record_error_scan(source: str, client_ip: str, size_bytes: int, note: str) -> None:
-    now_local = datetime.now()
-    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_local = datetime.now().astimezone()
+    now_iso = now_local.isoformat(timespec="seconds")
     timestamp_full = now_local.strftime("%Y-%m-%d %H:%M:%S")
     time_short = now_local.strftime("%H:%M:%S")
     size_kb = round(size_bytes / 1024.0, 1)
@@ -246,7 +246,7 @@ def record_error_scan(source: str, client_ip: str, size_bytes: int, note: str) -
         entry = {
             "scan_id": scan_id,
             "timestamp": timestamp_full,
-            "timestamp_utc": now_utc,
+            "timestamp_utc": now_iso,
             "time_short": time_short,
             "source": source,
             "client_ip": client_ip,

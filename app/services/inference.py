@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime
 import math
 import time
 
@@ -292,16 +292,30 @@ def _draw_labeled_box(
     )
 
 
+_BOTTLE_RADIUS_CM = {
+    "S": 2.9,
+    "M": 3.3,
+    "L": 3.7,
+    "XL": 4.4,
+}
+_DEFAULT_BOTTLE_RADIUS_CM = 3.3
+
+
 def _estimate_box_cm(
     xyxy: tuple[float, float, float, float],
     img_width: int,
     cam_distance_cm: float,
     cam_fov_deg: float,
+    bottle_size: str | None = None,
+    radius_map: dict[str, float] | None = None,
 ) -> tuple[float, float] | None:
     if cam_distance_cm <= 0.0 or img_width <= 0:
         return None
+    radii = radius_map or _BOTTLE_RADIUS_CM
+    radius_cm = radii.get(bottle_size or "", radii.get("M", _DEFAULT_BOTTLE_RADIUS_CM))
+    effective_dist_cm = max(1.0, cam_distance_cm - radius_cm)
     half_fov_rad = math.radians(cam_fov_deg / 2.0)
-    frame_width_cm = 2.0 * cam_distance_cm * math.tan(half_fov_rad)
+    frame_width_cm = 2.0 * effective_dist_cm * math.tan(half_fov_rad)
     cm_per_px = frame_width_cm / float(img_width)
     w_px = max(0.0, xyxy[2] - xyxy[0])
     h_px = max(0.0, xyxy[3] - xyxy[1])
@@ -318,12 +332,14 @@ def _draw_annotations(
     accept_min: float = 0.85,
     cam_distance_cm: float = 0.0,
     cam_fov_deg: float = 56.0,
+    bottle_size: str | None = None,
+    radius_map: dict[str, float] | None = None,
 ) -> np.ndarray:
     canvas = image.copy()
     img_w = canvas.shape[1]
 
-    def _dim_suffix(box: dict) -> str:
-        est = _estimate_box_cm(box["xyxy"], img_w, cam_distance_cm, cam_fov_deg)
+    def _dim_suffix(box: dict, size_hint: str | None = None) -> str:
+        est = _estimate_box_cm(box["xyxy"], img_w, cam_distance_cm, cam_fov_deg, size_hint, radius_map)
         if not est:
             return ""
         return f" ~{est[0]:.1f}x{est[1]:.1f}cm"
@@ -335,7 +351,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             box["xyxy"],
-            f"{box['label']} {box['conf'] * 100:.1f}%{suffix}{_dim_suffix(box)}",
+            f"{box['label']} {box['conf'] * 100:.1f}%{suffix}{_dim_suffix(box, box['label'])}",
             color,
         )
 
@@ -343,7 +359,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             green["xyxy"],
-            f"HIJAU {green['conf'] * 100:.1f}%{_dim_suffix(green)}",
+            f"HIJAU {green['conf'] * 100:.1f}%{_dim_suffix(green, bottle_size)}",
             (133, 160, 22),
         )
 
@@ -351,7 +367,7 @@ def _draw_annotations(
         _draw_labeled_box(
             canvas,
             cap["xyxy"],
-            f"TUTUP {cap['conf'] * 100:.1f}%{_dim_suffix(cap)}",
+            f"TUTUP {cap['conf'] * 100:.1f}%{_dim_suffix(cap, bottle_size)}",
             (38, 38, 220),
         )
 
@@ -378,6 +394,12 @@ def run_inference(
     accept_min = float(thresholds["conf_accept_min"])
     cam_distance_cm = float(thresholds.get("cam_distance_cm", 0.0))
     cam_fov_deg = float(thresholds.get("cam_fov_deg", 56.0))
+    radius_map = {
+        "S": float(thresholds.get("radius_s_cm", _BOTTLE_RADIUS_CM["S"])),
+        "M": float(thresholds.get("radius_m_cm", _BOTTLE_RADIUS_CM["M"])),
+        "L": float(thresholds.get("radius_l_cm", _BOTTLE_RADIUS_CM["L"])),
+        "XL": float(thresholds.get("radius_xl_cm", _BOTTLE_RADIUS_CM["XL"])),
+    }
 
     with inference_lock:
         t0 = time.perf_counter()
@@ -386,8 +408,8 @@ def run_inference(
 
     cap_boxes, green_boxes, size_boxes, raw_candidates = _extract_detections(results, thresholds)
 
-    now_local = datetime.now()
-    timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_local = datetime.now().astimezone()
+    timestamp_iso = now_local.isoformat(timespec="seconds")
     timestamp_local = now_local.strftime("%Y-%m-%d %H:%M:%S")
     time_short = now_local.strftime("%H:%M:%S")
 
@@ -396,7 +418,7 @@ def run_inference(
         green_boxes=green_boxes,
         size_boxes=size_boxes,
         raw_candidates=raw_candidates,
-        timestamp_utc=timestamp_utc,
+        timestamp_utc=timestamp_iso,
         accept_min=accept_min,
     )
 
@@ -409,7 +431,14 @@ def run_inference(
         else (green_boxes[0] if green_boxes else (cap_boxes[0] if cap_boxes else None))
     )
     if primary_box and cam_distance_cm > 0.0:
-        est = _estimate_box_cm(primary_box["xyxy"], width, cam_distance_cm, cam_fov_deg)
+        est = _estimate_box_cm(
+            primary_box["xyxy"],
+            width,
+            cam_distance_cm,
+            cam_fov_deg,
+            verdict["bottle_size"],
+            radius_map,
+        )
         if est:
             est_length_cm, est_width_cm = est
             est_dim_cm = f"{est_length_cm:.1f}x{est_width_cm:.1f}"
@@ -423,6 +452,8 @@ def run_inference(
         accept_min=accept_min,
         cam_distance_cm=cam_distance_cm,
         cam_fov_deg=cam_fov_deg,
+        bottle_size=verdict["bottle_size"],
+        radius_map=radius_map,
     )
     encoded_ok, encoded_buf = cv2.imencode(".jpg", annotated_image)
     result_bytes = encoded_buf.tobytes() if encoded_ok else raw_bytes
@@ -461,7 +492,7 @@ def run_inference(
         result_snap_path.write_bytes(result_bytes)
 
         state.last_updated = timestamp_local
-        state.last_updated_utc = timestamp_utc
+        state.last_updated_utc = timestamp_iso
         state.status = verdict["decision"]
         state.decision = verdict["decision"]
         state.action = verdict["action"]
@@ -478,7 +509,7 @@ def run_inference(
         entry = {
             "scan_id": scan_id,
             "timestamp": timestamp_local,
-            "timestamp_utc": timestamp_utc,
+            "timestamp_utc": timestamp_iso,
             "time_short": time_short,
             "source": source,
             "client_ip": client_ip,
