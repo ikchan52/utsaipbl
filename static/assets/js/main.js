@@ -1,7 +1,7 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224b";
-import { initHistoryModule } from "./modules/history.js?v=20261224m";
+import { initHistoryModule } from "./modules/history.js?v=20261224s";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
@@ -64,6 +64,10 @@ function applyThemeUi(theme) {
   document.getElementById("themeToggleLabel").textContent = isDark ? "Mode Terang" : "Mode Gelap";
   document.getElementById("themeStateBadge").textContent = isDark ? "Dark" : "Light";
   document.getElementById("mobileThemeLabel").textContent = isDark ? "Terang" : "Gelap";
+  const themeToggleIconEl = document.getElementById("themeToggleIcon");
+  if (themeToggleIconEl) {
+    themeToggleIconEl.textContent = isDark ? "light_mode" : "dark_mode";
+  }
 }
 
 function toggleTheme() {

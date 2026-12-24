@@ -13,12 +13,10 @@ const MONTH_SHORT_ID = [
 ];
 
 function formatCompactTimestamp(timestamp, timeShort) {
-  const match = String(timestamp || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+  const match = String(timestamp || "").match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2})/);
   if (match) {
-    const day = Number(match[3]);
-    const monthIdx = Number(match[2]) - 1;
-    const month = MONTH_SHORT_ID[monthIdx] || match[2];
-    return `${day} ${month}, ${match[4]}`;
+    const yy = match[1].slice(-2);
+    return `${match[3]}/${match[2]}/${yy} - ${match[4]}`;
   }
   return timeShort || timestamp || "-";
 }
@@ -31,6 +29,20 @@ function formatFullTimestamp(timestamp) {
     return `${day} ${month} ${match[1]}, ${match[4]}`;
   }
   return timestamp || "-";
+}
+
+function renderIconLabel(iconName, text) {
+  return `<span class="ms-icon ms-icon-sm" aria-hidden="true">${iconName}</span><span>${escapeHtml(text)}</span>`;
+}
+
+function queueBtnMarkup(status) {
+  if (status === "exported") {
+    return renderIconLabel("check_circle", "Sudah Diekspor");
+  }
+  if (status === "pending" || status === "skipped") {
+    return renderIconLabel("remove_circle", "Batal Antre");
+  }
+  return renderIconLabel("add_circle", "Antrean");
 }
 
 function formatRowSummary(item) {
@@ -78,7 +90,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       btn.classList.remove("btn-outline");
       btn.classList.add("btn-exported");
       btn.dataset.queued = "exported";
-      btn.textContent = "Sudah Diekspor";
+      btn.innerHTML = queueBtnMarkup("exported");
       btn.title = "Foto sudah diekspor ke ZIP";
       btn.disabled = true;
       return;
@@ -87,7 +99,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     btn.classList.remove("btn-exported");
     btn.classList.add("btn-outline");
     btn.dataset.queued = isQueued ? "true" : "false";
-    btn.textContent = isQueued ? "Batal Antre" : "+ Antrean";
+    btn.innerHTML = queueBtnMarkup(isQueued ? status : null);
     btn.title = isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi";
     btn.disabled = !hasSnapshot;
   }
@@ -173,23 +185,23 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       const isExported = qStatus === "exported";
       const isQueued = qStatus === "pending" || qStatus === "skipped";
       const queueBtnHtml = isExported
-        ? `<button type="button" class="btn btn-exported btn-xs" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">Sudah Diekspor</button>`
-        : `<button type="button" class="btn btn-outline btn-xs" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${isQueued ? "Batal Antre" : "+ Antrean"}</button>`;
+        ? `<button type="button" class="btn btn-exported btn-sm btn-action" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">${queueBtnMarkup("exported")}</button>`
+        : `<button type="button" class="btn btn-outline btn-sm btn-action" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${queueBtnMarkup(isQueued ? qStatus : null)}</button>`;
       const actionHtml = item.has_snapshot
         ? `<div class="row-actions">
-             <button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Detail</button>
+             <button type="button" class="btn btn-outline btn-sm btn-action" data-scan-id="${sid}">${renderIconLabel("visibility", "Detail")}</button>
              ${queueBtnHtml}
            </div>`
-        : '<button type="button" class="btn btn-ghost btn-xs" disabled>Tidak Ada</button>';
+        : `<button type="button" class="btn btn-ghost btn-sm btn-action" disabled>${renderIconLabel("hide_image", "Tidak Ada")}</button>`;
 
       return `
         <tr>
-          <td class="mono">#${sid}</td>
-          <td class="mono">${escapeHtml(timeText)}</td>
-          <td>${sourceText}</td>
-          <td><span class="badge ${badgeClass}">${label}</span></td>
+          <td class="cell-num cell-center">#${sid}</td>
+          <td class="cell-num cell-center">${escapeHtml(timeText)}</td>
+          <td class="cell-nowrap cell-center">${sourceText}</td>
+          <td class="cell-nowrap cell-center"><span class="badge ${badgeClass}">${label}</span></td>
           <td class="diag-note">${summaryText}</td>
-          <td>${actionHtml}</td>
+          <td class="cell-nowrap cell-center">${actionHtml}</td>
         </tr>`;
     }).join("");
   }
@@ -418,7 +430,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     const isQueued = curStatus === "pending" || curStatus === "skipped";
     btn.disabled = true;
     if (isQueued && onRemoveFromQueue) {
-      btn.textContent = "Menghapus...";
+      btn.innerHTML = renderIconLabel("hourglass_top", "Menghapus...");
       const ok = await onRemoveFromQueue(scanId);
       if (ok) {
         queueStatusMap.delete(scanId);
@@ -427,7 +439,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
         applyQueueBtnState(btn, curStatus, true);
       }
     } else if (onAddToQueue) {
-      btn.textContent = "Menambah...";
+      btn.innerHTML = renderIconLabel("hourglass_top", "Menambah...");
       const ok = await onAddToQueue(scanId);
       if (ok) {
         queueStatusMap.set(scanId, "pending");

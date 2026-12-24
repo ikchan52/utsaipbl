@@ -42,12 +42,18 @@
   width: 38px;
   height: 38px;
   flex: 0 0 38px;
-  border-radius: 12px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: #ffffff;
+  overflow: hidden;
   box-shadow: var(--accent-shadow);
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-name {
@@ -107,6 +113,10 @@
   border-color: transparent;
 }
 
+.nav-link-btn.active .ms-icon {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
 .nav-link-left {
   display: inline-flex;
   align-items: center;
@@ -115,9 +125,10 @@
 }
 
 .nav-svg {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  flex: 0 0 20px;
 }
 
 .sidebar-bottom {
@@ -157,7 +168,7 @@ html[data-sidebar="collapsed"] .nav-link-btn {
   padding: 11px;
 }
 
-html[data-sidebar="collapsed"] #sidebarToggleBtn svg {
+html[data-sidebar="collapsed"] #sidebarToggleBtn .ms-icon {
   transform: rotate(180deg);
 }
 
@@ -305,6 +316,12 @@ html[data-sidebar="collapsed"] #sidebarToggleBtn svg {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.btn-action {
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 13px;
 }
 
 /* ---------- Unified KPI Strip (SIPADU divide-x style) ---------- */
@@ -631,28 +648,76 @@ html[data-sidebar="collapsed"] #sidebarToggleBtn svg {
   max-height: clamp(260px, 56vh, 520px);
 }
 
+.table-scroll .table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
 .table-scroll .table thead th {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--surface-soft);
+  padding: 11px 14px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ink-3);
-  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table-scroll .table thead th:last-child {
+  border-right: none;
 }
 
 .table-scroll .table tbody td {
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
-  vertical-align: top;
+  border-right: 1px solid var(--line);
+  vertical-align: middle;
   color: var(--ink);
   font-size: 13px;
+  background: var(--surface);
+  transition: background-color 0.12s ease;
+}
+
+.table-scroll .table tbody td:last-child {
+  border-right: none;
+}
+
+.table-scroll .table tbody tr:nth-child(even) td {
+  background: var(--surface-soft);
+}
+
+.table-scroll .table tbody tr:hover td {
+  background: rgba(30, 64, 175, 0.06);
+}
+
+html[data-theme="dark"] .table-scroll .table tbody tr:hover td {
+  background: rgba(59, 130, 246, 0.12);
 }
 
 .table-scroll .table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.cell-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+.cell-center {
+  text-align: center;
 }
 
 .table-state-cell {

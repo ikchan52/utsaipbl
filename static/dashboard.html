@@ -4,10 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lorenk Squad - RVM AI Engine</title>
+  <link rel="icon" type="image/png" href="/static/logo/logorvm.png" />
+  <link rel="apple-touch-icon" href="/static/logo/logorvm.png" />
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
-  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224g" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224n" />
+  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224t" />
 </head>
 <body>
   <div class="app-shell">
@@ -15,13 +17,7 @@
       <div class="sidebar-brand-row">
         <div class="brand-lockup">
           <span class="brand-icon" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+            <img src="/static/logo/logorvm.png" width="38" height="38" alt="Logo RVM" class="brand-logo-img" />
           </span>
           <div class="brand-text">
             <div class="brand-name">Lorenk Squad</div>
@@ -30,9 +26,7 @@
         </div>
 
         <button type="button" class="btn btn-ghost btn-square btn-sm" id="sidebarToggleBtn" aria-expanded="true" aria-label="Perkecil sidebar" title="Perkecil sidebar">
-          <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
+          <span class="ms-icon" aria-hidden="true">chevron_left</span>
         </button>
 
         <div class="mobile-bar-actions">
@@ -49,45 +43,28 @@
         <nav aria-label="Menu utama" style="display:flex;flex-direction:column;gap:4px;">
           <button type="button" class="nav-link-btn active" id="navEsp" data-menu="esp" aria-current="page" title="ESP Telemetry">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">photo_camera</span>
               <span class="nav-text">ESP Telemetry</span>
             </span>
           </button>
 
           <button type="button" class="nav-link-btn" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">upload</span>
               <span class="nav-text">Manual Check</span>
             </span>
           </button>
 
           <button type="button" class="nav-link-btn" id="navHistory" data-menu="history" aria-current="false" title="Riwayat Scan">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="13" y2="17" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">description</span>
               <span class="nav-text">Riwayat Scan</span>
             </span>
           </button>
 
           <button type="button" class="nav-link-btn" id="navQueue" data-menu="queue" aria-current="false" title="Antrean Anotasi">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <path d="M17.5 14v7M14 17.5h7" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">dashboard_customize</span>
               <span class="nav-text">Antrean Anotasi</span>
             </span>
             <span class="badge badge-sm badge-primary nav-meta" id="navQueueBadge" hidden></span>
@@ -95,11 +72,7 @@
 
           <button type="button" class="nav-link-btn" id="navNetwork" data-menu="network" aria-current="false" title="IP Laptop">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">laptop</span>
               <span class="nav-text">IP Laptop</span>
             </span>
           </button>
@@ -108,10 +81,7 @@
         <div class="sidebar-bottom">
           <button type="button" class="nav-link-btn" id="themeToggleBtn" aria-pressed="false" title="Ganti tema tampilan">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-              </svg>
+              <span class="ms-icon nav-svg" id="themeToggleIcon" aria-hidden="true">dark_mode</span>
               <span class="nav-text" id="themeToggleLabel">Mode Gelap</span>
             </span>
             <span class="badge badge-sm badge-ghost nav-meta" id="themeStateBadge">Light</span>
@@ -119,11 +89,7 @@
 
           <a class="nav-link-btn" href="/docs" target="_blank" rel="noopener noreferrer" title="Swagger Docs (/docs)" aria-label="Swagger Docs">
             <span class="nav-link-left">
-              <svg class="nav-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
+              <span class="ms-icon nav-svg" aria-hidden="true">open_in_new</span>
               <span class="nav-text">Swagger Docs</span>
             </span>
             <span class="badge badge-sm badge-ghost mono nav-meta">/docs</span>
@@ -602,8 +568,9 @@
           <span class="badge badge-ghost" id="snapshotModalSourceBadge" hidden>-</span>
         </div>
         <div class="row-actions">
-          <button type="button" class="btn btn-outline btn-sm" id="snapshotModalQueueBtn">
-            + Antrean
+          <button type="button" class="btn btn-outline btn-sm btn-action" id="snapshotModalQueueBtn">
+            <span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span>
+            <span>Antrean</span>
           </button>
           <button type="button" class="btn btn-outline btn-sm" id="snapshotModalCloseBtn">
             Tutup
@@ -736,6 +703,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224n"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224s"></script>
 </body>
 </html>
