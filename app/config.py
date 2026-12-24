@@ -64,6 +64,14 @@ LABEL_STUDIO_CONFIGURED = bool(
     LABEL_STUDIO_URL and LABEL_STUDIO_PROJECT_ID and LABEL_STUDIO_API_TOKEN
 )
 
+# Optional path to existing raw images folder so export sequence numbers avoid collisions
+_raw_dir_env = os.environ.get("DATASET_RAW_DIR", "").strip()
+if _raw_dir_env:
+    _raw_dir_path = Path(_raw_dir_env)
+    DATASET_RAW_DIR = _raw_dir_path if _raw_dir_path.is_absolute() else (BASE_DIR / _raw_dir_path).resolve()
+else:
+    DATASET_RAW_DIR = (BASE_DIR.parent / "pbl-aiengine-training" / "datasets" / "raw" / "images").resolve()
+
 # Asymmetric thresholding for best.pt RVM 6-class model
 CONF_RAW = 0.10
 CONF_CAP_MIN = 0.25

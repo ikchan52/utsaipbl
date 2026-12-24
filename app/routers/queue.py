@@ -9,6 +9,9 @@ from app.services.label_studio import push_pending_to_label_studio
 from app.services.logging_store import find_scan_entry, snapshot_paths
 from app.services.queue_store import (
     build_pending_queue_zip,
+    build_tag_dict,
+    collect_max_sequence_map,
+    ensure_item_tag,
     is_valid_queue_status,
     load_queue_items,
     load_queue_settings,
@@ -28,8 +31,18 @@ class QueueSettingsPayload(BaseModel):
     auto_queue_green: bool
 
 
+class QueueTagPayload(BaseModel):
+    bottle_name: str = ""
+    volume_ml: int | str | None = None
+    size: str | None = None
+    is_green: bool = False
+    is_capped: bool = False
+    is_bg: bool = False
+
+
 class QueueStatusPayload(BaseModel):
-    status: str
+    status: str | None = None
+    tag: QueueTagPayload | None = None
 
 
 @router.get("")
@@ -44,12 +57,13 @@ async def get_queue(status: str = "all"):
     for it in filtered:
         sid = int(it.get("scan_id") or 0)
         raw_snap, _ = snapshot_paths(sid)
-        enriched.append({**it, "has_snapshot": raw_snap.exists()})
+        enriched.append({**it, "tag": ensure_item_tag(it), "has_snapshot": raw_snap.exists()})
 
     return {
         "summary": summary,
         "settings": settings,
         "label_studio_configured": LABEL_STUDIO_CONFIGURED,
+        "max_sequences": collect_max_sequence_map(items),
         "items": enriched,
     }
 
@@ -133,19 +147,37 @@ async def add_to_queue(scan_id: int):
 
 
 @router.patch("/{scan_id}")
-async def update_queue_item_status(scan_id: int, payload: QueueStatusPayload):
-    next_status = payload.status.strip().lower()
-    if not is_valid_queue_status(next_status):
-        raise HTTPException(
-            status_code=400,
-            detail="Status tidak valid. Gunakan: pending, exported, atau skipped.",
-        )
+async def update_queue_item(scan_id: int, payload: QueueStatusPayload):
+    if payload.status is None and payload.tag is None:
+        raise HTTPException(status_code=400, detail="Tidak ada perubahan yang dikirim.")
+
+    next_status: str | None = None
+    if payload.status is not None:
+        next_status = payload.status.strip().lower()
+        if not is_valid_queue_status(next_status):
+            raise HTTPException(
+                status_code=400,
+                detail="Status tidak valid. Gunakan: pending, exported, atau skipped.",
+            )
+
     with queue_lock:
         items = load_queue_items()
         target = next((it for it in items if int(it.get("scan_id") or 0) == scan_id), None)
         if target is None:
             raise HTTPException(status_code=404, detail="Item antrean tidak ditemukan.")
-        target["status"] = next_status
+        if next_status is not None:
+            target["status"] = next_status
+        if payload.tag is not None:
+            target["tag"] = build_tag_dict(
+                scan_id,
+                bottle_name=payload.tag.bottle_name,
+                volume_ml=payload.tag.volume_ml,
+                size=payload.tag.size,
+                is_green=payload.tag.is_green,
+                is_capped=payload.tag.is_capped,
+                is_bg=payload.tag.is_bg,
+                tagged=True,
+            )
         target["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         save_queue_items(items)
         summary = queue_summary(items)

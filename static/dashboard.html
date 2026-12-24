@@ -6,8 +6,8 @@
   <title>Lorenk Squad - RVM AI Engine</title>
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
-  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224b" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224b" />
+  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224g" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224g" />
 </head>
 <body>
   <div class="app-shell">
@@ -477,10 +477,6 @@
                 </button>
               </div>
               <div class="row-actions">
-                <label class="queue-toggle-label" for="queueIncludeLabels">
-                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueIncludeLabels" checked />
-                  <span>Sertakan label .txt</span>
-                </label>
                 <button type="button" class="btn btn-outline btn-sm" id="queueRefreshBtn">
                   Muat Ulang
                 </button>
@@ -506,6 +502,10 @@
                 <label class="queue-toggle-label" for="queueToggleGreen">
                   <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleGreen" checked />
                   <span>Auto Botol Hijau</span>
+                </label>
+                <label class="queue-toggle-label" for="queueIncludeLabels">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueIncludeLabels" checked />
+                  <span>Sertakan label .txt</span>
                 </label>
               </div>
 
@@ -640,6 +640,100 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224c"></script>
+  <div id="queueTagModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="queueTagModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 class="surface-title" id="queueTagModalTitle">Tag Foto Anotasi</h2>
+          <span class="badge badge-ghost mono" id="queueTagPredBadge">-</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="queueTagCloseBtn">
+          Tutup
+        </button>
+      </div>
+      <div class="surface-body">
+        <div class="tag-modal-grid">
+          <div>
+            <div class="viewport-label">Foto Asli (Tanpa Bounding Box)</div>
+            <div class="viewport has-media" id="queueTagViewport">
+              <img id="queueTagImg" width="640" height="480" alt="Foto asli yang sedang di-tag" />
+              <div id="queueTagImgEmpty" class="empty-state is-hidden">Foto asli tidak ditemukan.</div>
+            </div>
+          </div>
+
+          <form class="tag-form" id="queueTagForm">
+            <div class="tag-name-vol-row">
+              <div class="tag-field">
+                <label class="tag-field-label" for="queueTagNameInput">Nama Botol</label>
+                <input type="text" id="queueTagNameInput" class="input input-bordered input-sm" placeholder="Contoh: Pocari Sweat, Aqua" maxlength="60" autocomplete="off" />
+              </div>
+              <div class="tag-field">
+                <label class="tag-field-label" for="queueTagVolumeInput">Volume (mL)</label>
+                <input type="number" id="queueTagVolumeInput" class="input input-bordered input-sm mono" placeholder="600" min="1" max="10000" inputmode="numeric" />
+              </div>
+            </div>
+
+            <div class="tag-vol-chips" id="queueTagVolChips">
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="330">330</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="350">350</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="500">500</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="600">600</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="750">750</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="1000">1000</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="1500">1500</button>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Tipe / Warna Khusus</span>
+              <div class="tag-check-row">
+                <label class="queue-toggle-label" for="queueTagIsGreen">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueTagIsGreen" />
+                  <span>Botol Hijau (HIJAU)</span>
+                </label>
+                <label class="queue-toggle-label" for="queueTagIsBg">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueTagIsBg" />
+                  <span>Bukan Botol / Kosong (BG)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Ukuran Botol</span>
+              <div class="tag-size-group" id="queueTagSizeGroup">
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="S">S</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="M">M</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="L">L</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="XL">XL</button>
+              </div>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Status Tutup</span>
+              <div class="tag-cap-group" id="queueTagCapGroup">
+                <button type="button" class="btn btn-outline btn-sm" data-tag-cap="false">Uncapped (Terbuka)</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-cap="true">Capped (Bertutup)</button>
+              </div>
+            </div>
+
+            <div class="tag-preview-box">
+              <span>Kelas YOLO final: <strong id="queueTagPreviewClass">-</strong></span>
+              <span>Nama file ekspor: <strong id="queueTagPreviewFile">-</strong></span>
+            </div>
+
+            <div class="tag-modal-actions">
+              <button type="submit" class="btn btn-outline btn-sm" id="queueTagSaveBtn">
+                Simpan Tag
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="queueTagSaveNextBtn">
+                Simpan &amp; Lanjut
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/assets/js/main.js?v=20261224g"></script>
 </body>
 </html>

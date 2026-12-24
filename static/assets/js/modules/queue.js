@@ -1,4 +1,9 @@
-import { escapeHtml, formatRejectReason } from "../core/utils.js?v=20261223c";
+import {
+  bindImageFallback,
+  escapeHtml,
+  formatRejectReason,
+  showImageElement,
+} from "../core/utils.js?v=20261223b";
 
 const REASON_QUEUED_MAP = {
   manual: "Manual",
@@ -13,8 +18,52 @@ const STATUS_BADGE_MAP = {
   skipped: { cls: "wait", label: "Dilewati" },
 };
 
-export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced }) {
+function sanitizeSlug(raw) {
+  const tokens = String(raw || "").trim().split(/[\s_]+/).filter(Boolean);
+  return tokens
+    .map((tok) => {
+      const cleaned = tok.replace(/[^A-Za-z0-9-]+/g, "").replace(/^-+|-+$/g, "");
+      if (!cleaned) return "";
+      return cleaned[0].toUpperCase() + cleaned.slice(1);
+    })
+    .filter(Boolean)
+    .join("")
+    .slice(0, 40);
+}
+
+function normalizeVolumeMl(raw) {
+  const digits = String(raw ?? "").replace(/[^0-9]/g, "");
+  if (!digits) return null;
+  const num = Number(digits);
+  return num >= 1 && num <= 10000 ? num : null;
+}
+
+function resolveTargetClass(tag) {
+  if (tag.is_bg) return null;
+  if (tag.is_green) return "HIJAU";
+  if (tag.is_capped) return "TUTUP";
+  return tag.size || null;
+}
+
+function buildBaseStem(tag) {
+  if (tag.is_bg) return "BG";
+  const parts = [resolveTargetClass(tag) || "UNLABELED"];
+  const slug = sanitizeSlug(tag.bottle_name);
+  const vol = normalizeVolumeMl(tag.volume_ml);
+  if (slug) parts.push(slug);
+  if (vol !== null) parts.push(`${vol}ml`);
+  return parts.join("_");
+}
+
+function buildExportFilename(tag, maxSequences = {}) {
+  const base = buildBaseStem(tag);
+  const nextNum = Number(maxSequences[base] || 0) + 1;
+  return `${base}_${String(nextNum).padStart(3, "0")}.jpg`;
+}
+
+export function initQueueModule({ onQueueChanged, onQueueSynced }) {
   let queueItems = [];
+  let maxSequences = {};
   let labelStudioConfigured = false;
   let settings = {
     auto_queue_esp: true,
@@ -22,6 +71,17 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
     auto_queue_green: true,
   };
   let statusFilter = "pending";
+  let lastUndoAction = null;
+  let activeTagScanId = null;
+  let lastTagTriggerEl = null;
+  let draftTag = {
+    bottle_name: "",
+    volume_ml: null,
+    size: null,
+    is_green: false,
+    is_capped: false,
+    is_bg: false,
+  };
 
   const gridEl = document.getElementById("queueGrid");
   const filterEl = document.getElementById("queueStatusFilter");
@@ -32,11 +92,30 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
   const includeLabelsEl = document.getElementById("queueIncludeLabels");
   const feedbackEl = document.getElementById("queueFeedback");
   const navBadgeEl = document.getElementById("navQueueBadge");
-  let lastUndoAction = null;
 
   const toggleEspEl = document.getElementById("queueToggleEsp");
   const toggleUncertainEl = document.getElementById("queueToggleUncertain");
   const toggleGreenEl = document.getElementById("queueToggleGreen");
+
+  // 2-column Tag Modal elements
+  const tagModalEl = document.getElementById("queueTagModal");
+  const tagModalTitleEl = document.getElementById("queueTagModalTitle");
+  const tagPredBadgeEl = document.getElementById("queueTagPredBadge");
+  const tagCloseBtn = document.getElementById("queueTagCloseBtn");
+  const tagForm = document.getElementById("queueTagForm");
+  const tagNameInput = document.getElementById("queueTagNameInput");
+  const tagVolumeInput = document.getElementById("queueTagVolumeInput");
+  const tagVolChips = document.getElementById("queueTagVolChips");
+  const tagIsGreenEl = document.getElementById("queueTagIsGreen");
+  const tagIsBgEl = document.getElementById("queueTagIsBg");
+  const tagSizeGroup = document.getElementById("queueTagSizeGroup");
+  const tagCapGroup = document.getElementById("queueTagCapGroup");
+  const tagPreviewClassEl = document.getElementById("queueTagPreviewClass");
+  const tagPreviewFileEl = document.getElementById("queueTagPreviewFile");
+  const tagSaveBtn = document.getElementById("queueTagSaveBtn");
+  const tagSaveNextBtn = document.getElementById("queueTagSaveNextBtn");
+
+  bindImageFallback("queueTagImg", "queueTagImgEmpty", "queueTagViewport");
 
   function setFeedback(text, variant = "") {
     if (!feedbackEl) return;
@@ -99,6 +178,17 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
     if (toggleGreenEl) toggleGreenEl.checked = Boolean(settings.auto_queue_green);
   }
 
+  function formatTagSummary(tag = {}) {
+    if (tag.is_bg) return "BG";
+    const cls = tag.target_class || "Belum dipilih";
+    const slug = sanitizeSlug(tag.bottle_name);
+    const vol = normalizeVolumeMl(tag.volume_ml);
+    const parts = [cls];
+    if (slug) parts.push(slug);
+    if (vol !== null) parts.push(`${vol}ml`);
+    return parts.join("_");
+  }
+
   function renderGrid() {
     if (!gridEl) return;
     const filtered = statusFilter === "all"
@@ -127,20 +217,24 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
       const reasonLabel = REASON_QUEUED_MAP[item.reason_queued] || item.reason_queued || "-";
       const confPct = `${(Number(item.pred_conf || 0) * 100).toFixed(1)}%`;
       const rejectLabel = item.reject_reason ? formatRejectReason(item.reject_reason) : "Accept";
-      const boxCount = Array.isArray(item.yolo_boxes) ? item.yolo_boxes.length : 0;
+      const tag = item.tag || {};
+      const tagLabel = formatTagSummary(tag);
+      const tagBadgeCls = tag.tagged ? "pass" : "wait";
 
       const actionBtn = item.status === "pending"
         ? `<div class="queue-row">
+             <button type="button" class="btn btn-primary btn-xs" style="flex:1" data-queue-action="tag" data-scan-id="${sid}">Tag</button>
              <button type="button" class="btn btn-outline btn-xs" style="flex:1" data-queue-action="skip" data-scan-id="${sid}">Lewati</button>
-             <button type="button" class="btn btn-error btn-outline btn-xs" style="flex:1" data-queue-action="remove" data-scan-id="${sid}" title="Keluarkan dari antrean">Batal</button>
+             <button type="button" class="btn btn-error btn-outline btn-xs" data-queue-action="remove" data-scan-id="${sid}" title="Keluarkan dari antrean">Batal</button>
            </div>`
         : `<div class="queue-row">
+             <button type="button" class="btn btn-outline btn-xs" style="flex:1" data-queue-action="tag" data-scan-id="${sid}">Tag</button>
              <button type="button" class="btn btn-outline btn-xs" style="flex:1" data-queue-action="restore" data-scan-id="${sid}">Kembalikan</button>
-             <button type="button" class="btn btn-error btn-outline btn-xs" style="flex:1" data-queue-action="remove" data-scan-id="${sid}" title="Keluarkan dari antrean">Batal</button>
+             <button type="button" class="btn btn-error btn-outline btn-xs" data-queue-action="remove" data-scan-id="${sid}" title="Keluarkan dari antrean">Batal</button>
            </div>`;
 
       const thumbHtml = item.has_snapshot
-        ? `<button type="button" class="queue-thumb-btn" data-queue-action="preview" data-scan-id="${sid}" aria-label="Lihat detail foto scan ${sid}">
+        ? `<button type="button" class="queue-thumb-btn" data-queue-action="tag" data-scan-id="${sid}" aria-label="Tag foto scan ${sid}">
              <img src="/api/history/${sid}/image/raw" width="320" height="240" loading="lazy" alt="Foto asli scan ${sid}" />
            </button>`
         : `<div class="queue-thumb-missing">Foto tidak ada</div>`;
@@ -153,9 +247,9 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
               <span class="mono" style="font-size:12.5px;font-weight:700;">#${sid}</span>
               <span class="badge badge-sm ${badge.cls}">${badge.label}</span>
             </div>
-            <div class="queue-row" style="font-size:12px;font-weight:600;color:var(--ink-2);">
-              <span>${escapeHtml(item.pred_label || "-")} (${confPct})</span>
-              <span class="mono">${boxCount} box</span>
+            <div class="queue-row">
+              <span class="badge badge-sm ${tagBadgeCls}">${escapeHtml(tagLabel)}</span>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);">${confPct}</span>
             </div>
             <div class="queue-sub">${escapeHtml(reasonLabel)} | ${escapeHtml(rejectLabel)}</div>
             <div style="margin-top:4px;">
@@ -164,6 +258,145 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
           </div>
         </article>`;
     }).join("");
+  }
+
+  function syncTagFormUi() {
+    if (!tagModalEl) return;
+    tagIsGreenEl.checked = Boolean(draftTag.is_green);
+    tagIsBgEl.checked = Boolean(draftTag.is_bg);
+
+    const disableBottleFields = Boolean(draftTag.is_bg);
+    tagNameInput.disabled = disableBottleFields;
+    tagVolumeInput.disabled = disableBottleFields;
+    tagIsGreenEl.disabled = disableBottleFields;
+
+    if (tagVolChips) {
+      const currentVol = normalizeVolumeMl(draftTag.volume_ml);
+      tagVolChips.querySelectorAll("button[data-tag-vol]").forEach((btn) => {
+        const selected = !disableBottleFields && currentVol === Number(btn.dataset.tagVol);
+        btn.disabled = disableBottleFields;
+        btn.classList.toggle("btn-primary", selected);
+        btn.classList.toggle("btn-outline", !selected);
+      });
+    }
+
+    tagSizeGroup.querySelectorAll("button[data-tag-size]").forEach((btn) => {
+      const selected = !disableBottleFields && draftTag.size === btn.dataset.tagSize;
+      btn.disabled = disableBottleFields;
+      btn.classList.toggle("btn-primary", selected);
+      btn.classList.toggle("btn-outline", !selected);
+      btn.setAttribute("aria-pressed", String(selected));
+    });
+
+    tagCapGroup.querySelectorAll("button[data-tag-cap]").forEach((btn) => {
+      const isTrue = btn.dataset.tagCap === "true";
+      const selected = !disableBottleFields && Boolean(draftTag.is_capped) === isTrue;
+      btn.disabled = disableBottleFields;
+      btn.classList.toggle("btn-primary", selected);
+      btn.classList.toggle("btn-outline", !selected);
+      btn.setAttribute("aria-pressed", String(selected));
+    });
+
+    const targetCls = resolveTargetClass(draftTag);
+    if (draftTag.is_bg) {
+      tagPreviewClassEl.textContent = "BG (0 box / kosong)";
+    } else if (draftTag.is_green && draftTag.is_capped) {
+      tagPreviewClassEl.textContent = "HIJAU (prioritas di atas TUTUP)";
+    } else {
+      tagPreviewClassEl.textContent = targetCls || "Pilih ukuran / HIJAU / BG";
+    }
+    tagPreviewFileEl.textContent = activeTagScanId
+      ? buildExportFilename(draftTag, maxSequences)
+      : "-";
+  }
+
+  function openTagModal(scanId, triggerEl) {
+    const item = queueItems.find((it) => Number(it.scan_id) === Number(scanId));
+    if (!item || !tagModalEl) return;
+
+    activeTagScanId = Number(item.scan_id);
+    lastTagTriggerEl = triggerEl || document.activeElement;
+    const tag = item.tag || {};
+    draftTag = {
+      bottle_name: tag.bottle_name || "",
+      volume_ml: normalizeVolumeMl(tag.volume_ml),
+      size: tag.size || null,
+      is_green: Boolean(tag.is_green),
+      is_capped: Boolean(tag.is_capped),
+      is_bg: Boolean(tag.is_bg),
+    };
+    tagNameInput.value = draftTag.bottle_name;
+    tagVolumeInput.value = draftTag.volume_ml ?? "";
+
+    const confPct = `${(Number(item.pred_conf || 0) * 100).toFixed(1)}%`;
+    tagModalTitleEl.textContent = `Tag Foto Scan #${activeTagScanId}`;
+    tagPredBadgeEl.textContent = `AI: ${item.pred_label || "-"} (${confPct})`;
+
+    showImageElement(
+      document.getElementById("queueTagImg"),
+      document.getElementById("queueTagImgEmpty"),
+      document.getElementById("queueTagViewport"),
+      `/api/history/${activeTagScanId}/image/raw?t=${Date.now()}`
+    );
+
+    syncTagFormUi();
+    tagModalEl.hidden = false;
+    tagNameInput.focus();
+  }
+
+  function closeTagModal() {
+    if (!tagModalEl || tagModalEl.hidden) return;
+    tagModalEl.hidden = true;
+    activeTagScanId = null;
+    if (lastTagTriggerEl && document.contains(lastTagTriggerEl)) {
+      lastTagTriggerEl.focus();
+    }
+    lastTagTriggerEl = null;
+  }
+
+  async function saveActiveTag({ advanceNext = false } = {}) {
+    if (activeTagScanId === null) return;
+    const savedId = activeTagScanId;
+    draftTag.bottle_name = tagNameInput.value.trim();
+    draftTag.volume_ml = normalizeVolumeMl(tagVolumeInput.value);
+
+    tagSaveBtn.disabled = true;
+    tagSaveNextBtn.disabled = true;
+    try {
+      const res = await fetch(`/api/queue/${savedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: draftTag }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+      updateSummary(data.summary);
+      setFeedback(`Tag scan #${savedId} tersimpan (${data.item?.tag?.export_stem || savedId}.jpg).`);
+      await fetchQueue();
+
+      if (advanceNext) {
+        const pendingItems = queueItems.filter((it) => it.status === "pending");
+        const curIdx = pendingItems.findIndex((it) => Number(it.scan_id) === savedId);
+        const nextItem = curIdx >= 0
+          ? pendingItems[curIdx + 1]
+          : pendingItems.find((it) => Number(it.scan_id) !== savedId);
+        if (nextItem) {
+          openTagModal(Number(nextItem.scan_id), null);
+        } else {
+          closeTagModal();
+          setFeedback(`Semua foto pending sudah di-review (terakhir #${savedId}).`);
+        }
+      } else {
+        closeTagModal();
+      }
+    } catch (err) {
+      setFeedback(`Gagal menyimpan tag #${savedId}: ${err.message}`, "error");
+    } finally {
+      tagSaveBtn.disabled = false;
+      tagSaveNextBtn.disabled = false;
+    }
   }
 
   async function fetchQueue() {
@@ -178,6 +411,7 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
       }
       const data = await res.json();
       queueItems = Array.isArray(data.items) ? data.items : [];
+      maxSequences = data.max_sequences && typeof data.max_sequences === "object" ? data.max_sequences : {};
       labelStudioConfigured = Boolean(data.label_studio_configured);
       if (data.settings) {
         settings = data.settings;
@@ -375,6 +609,7 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
     }
   }
 
+  // Event bindings
   if (filterEl) {
     filterEl.addEventListener("change", () => {
       statusFilter = filterEl.value;
@@ -403,15 +638,90 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
       const scanId = Number(btn.dataset.scanId);
       if (Number.isNaN(scanId)) return;
 
-      if (action === "skip") {
+      if (action === "tag") {
+        openTagModal(scanId, btn);
+      } else if (action === "skip") {
         setItemStatus(scanId, "skipped");
       } else if (action === "restore") {
         setItemStatus(scanId, "pending");
       } else if (action === "remove") {
         removeFromQueue(scanId);
-      } else if (action === "preview" && onOpenSnapshot) {
-        onOpenSnapshot(scanId, btn);
       }
+    });
+  }
+
+  // Tag Modal bindings
+  if (tagCloseBtn) tagCloseBtn.addEventListener("click", closeTagModal);
+  if (tagModalEl) {
+    tagModalEl.addEventListener("click", (e) => {
+      if (e.target.id === "queueTagModal") closeTagModal();
+    });
+  }
+  if (tagNameInput) {
+    tagNameInput.addEventListener("input", () => {
+      draftTag.bottle_name = tagNameInput.value;
+      syncTagFormUi();
+    });
+  }
+  if (tagVolumeInput) {
+    tagVolumeInput.addEventListener("input", () => {
+      draftTag.volume_ml = normalizeVolumeMl(tagVolumeInput.value);
+      syncTagFormUi();
+    });
+  }
+  if (tagVolChips) {
+    tagVolChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tag-vol]");
+      if (!btn || btn.disabled) return;
+      draftTag.volume_ml = Number(btn.dataset.tagVol);
+      tagVolumeInput.value = String(draftTag.volume_ml);
+      syncTagFormUi();
+    });
+  }
+  if (tagIsGreenEl) {
+    tagIsGreenEl.addEventListener("change", () => {
+      draftTag.is_green = tagIsGreenEl.checked;
+      syncTagFormUi();
+    });
+  }
+  if (tagIsBgEl) {
+    tagIsBgEl.addEventListener("change", () => {
+      draftTag.is_bg = tagIsBgEl.checked;
+      if (draftTag.is_bg) {
+        draftTag.is_green = false;
+        draftTag.is_capped = false;
+        draftTag.size = null;
+        draftTag.volume_ml = null;
+        tagVolumeInput.value = "";
+      }
+      syncTagFormUi();
+    });
+  }
+  if (tagSizeGroup) {
+    tagSizeGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tag-size]");
+      if (!btn || btn.disabled) return;
+      draftTag.size = btn.dataset.tagSize;
+      syncTagFormUi();
+    });
+  }
+  if (tagCapGroup) {
+    tagCapGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tag-cap]");
+      if (!btn || btn.disabled) return;
+      draftTag.is_capped = btn.dataset.tagCap === "true";
+      syncTagFormUi();
+    });
+  }
+  if (tagForm) {
+    tagForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveActiveTag({ advanceNext: false });
+    });
+  }
+  if (tagSaveNextBtn) {
+    tagSaveNextBtn.addEventListener("click", () => {
+      saveActiveTag({ advanceNext: true });
     });
   }
 
@@ -420,5 +730,6 @@ export function initQueueModule({ onOpenSnapshot, onQueueChanged, onQueueSynced 
     addToQueue,
     removeFromQueue,
     updateBadgeFromStatus,
+    closeTagModal,
   };
 }

@@ -13,7 +13,13 @@ from app.config import (
     QUEUE_CLASSES,
 )
 from app.services.logging_store import snapshot_paths
-from app.services.queue_store import load_queue_items, save_queue_items
+from app.services.queue_store import (
+    allocate_export_stems,
+    apply_tag_to_boxes,
+    ensure_item_tag,
+    load_queue_items,
+    save_queue_items,
+)
 from app.state import queue_lock
 
 
@@ -69,21 +75,31 @@ def push_pending_to_label_studio(include_labels: bool = True) -> dict:
     if not exportable:
         return {"pushed_count": 0, "failed_count": 0, "errors": []}
 
+    allocated = allocate_export_stems(exportable, items)
     tasks = []
     sent_ids: list[int] = []
     for it in exportable:
         sid = int(it.get("scan_id") or 0)
         raw_snap, _ = snapshot_paths(sid)
+        tag = ensure_item_tag(it)
+        final_stem = allocated[sid]
         encoded = base64.b64encode(raw_snap.read_bytes()).decode("ascii")
         task: dict = {
             "data": {
                 LABEL_STUDIO_TO_NAME: f"data:image/jpeg;base64,{encoded}",
                 "scan_id": sid,
+                "filename": f"{final_stem}.jpg",
+                "bottle_name": tag["bottle_name"],
+                "volume_ml": tag["volume_ml"],
+                "target_class": tag["target_class"] or "BG",
+                "is_green": tag["is_green"],
+                "is_capped": tag["is_capped"],
                 "source": it.get("source", "-"),
             }
         }
         if include_labels:
-            ls_results = _yolo_boxes_to_ls_results(it.get("yolo_boxes") or [])
+            remapped = apply_tag_to_boxes(it.get("yolo_boxes") or [], tag)
+            ls_results = _yolo_boxes_to_ls_results(remapped)
             if ls_results:
                 task["predictions"] = [
                     {
@@ -114,7 +130,11 @@ def push_pending_to_label_studio(include_labels: bool = True) -> dict:
     with queue_lock:
         fresh_items = load_queue_items()
         for it in fresh_items:
-            if int(it.get("scan_id") or 0) in sent_set:
+            sid = int(it.get("scan_id") or 0)
+            if sid in sent_set:
+                tag = ensure_item_tag(it)
+                tag["export_stem"] = allocated[sid]
+                it["tag"] = tag
                 it["status"] = "exported"
                 it["updated_at"] = now_str
         save_queue_items(fresh_items)
