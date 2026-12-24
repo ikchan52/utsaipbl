@@ -62,13 +62,6 @@
             </span>
           </button>
 
-          <button type="button" class="nav-link-btn" id="navStats" data-menu="stats" aria-current="false" title="Statistik">
-            <span class="nav-link-left">
-              <span class="ms-icon nav-svg" aria-hidden="true">bar_chart</span>
-              <span class="nav-text">Statistik</span>
-            </span>
-          </button>
-
           <button type="button" class="nav-link-btn" id="navQueue" data-menu="queue" aria-current="false" title="Antrean Anotasi">
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">dashboard_customize</span>
@@ -603,68 +596,7 @@
           </div>
         </section>
 
-        <!-- MENU 6: STATISTIK -->
-        <section id="viewStats" class="view" aria-labelledby="pageTitle">
-          <div class="kpi-strip cols-4">
-            <div class="kpi-cell pass">
-              <span class="kpi-label">Accept Rate</span>
-              <span class="kpi-value mono" id="statsAcceptRate">0.0%</span>
-              <span class="kpi-sub" id="statsAcceptSub">0 accept dari 0 valid</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Total Scan</span>
-              <span class="kpi-value mono" id="statsTotalScan">0</span>
-              <span class="kpi-sub" id="statsRejectSub">0 reject · 0 error</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Avg Inference</span>
-              <span class="kpi-value mono" id="statsAvgMs">-</span>
-              <span class="kpi-sub" id="statsModelSub">Model: best.pt</span>
-            </div>
-            <div class="kpi-cell">
-              <span class="kpi-label">Sumber Scan</span>
-              <span class="kpi-value mono" id="statsSourceSplit">0 / 0</span>
-              <span class="kpi-sub" id="statsSourceSub">ESP32 / Manual</span>
-            </div>
-          </div>
-
-          <div class="stats-grid">
-            <div class="surface-card">
-              <div class="surface-head">
-                <h2 class="surface-title">Alasan Penolakan</h2>
-              </div>
-              <div class="surface-body">
-                <div class="stat-bar-list" id="statsRejectBars">
-                  <div class="stat-empty">Memuat statistik...</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="surface-card">
-              <div class="surface-head">
-                <h2 class="surface-title">Distribusi Ukuran Botol</h2>
-              </div>
-              <div class="surface-body">
-                <div class="stat-bar-list" id="statsSizeBars">
-                  <div class="stat-empty">Memuat statistik...</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="surface-card">
-            <div class="surface-head">
-              <h2 class="surface-title">Sebaran Confidence</h2>
-            </div>
-            <div class="surface-body">
-              <div class="stat-bar-list" id="statsConfBars">
-                <div class="stat-empty">Memuat statistik...</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- MENU 7: PENGATURAN -->
+        <!-- MENU 6: PENGATURAN -->
         <section id="viewSettings" class="view" aria-labelledby="pageTitle">
           <div class="settings-grid">
             <div class="surface-card">
@@ -900,6 +832,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224ac"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261224ad"></script>
 </body>
 </html>

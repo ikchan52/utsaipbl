@@ -3,14 +3,12 @@ import { initManualCheck } from "./modules/manual-check.js?v=20261224ac";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261224ac";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
-import { initStatsModule } from "./modules/stats.js?v=20261224ac";
 import { initSettingsModule } from "./modules/settings.js?v=20261224ac";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
   manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
   history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
-  stats: { navId: "navStats", viewId: "viewStats", title: "Statistik" },
   queue: { navId: "navQueue", viewId: "viewQueue", title: "Antrean Anotasi" },
   network: { navId: "navNetwork", viewId: "viewNetwork", title: "IP Laptop" },
   settings: { navId: "navSettings", viewId: "viewSettings", title: "Pengaturan" },
@@ -108,7 +106,6 @@ function setMobileNavOpen(open) {
 }
 
 const networkModule = initNetworkModule();
-const statsModule = initStatsModule();
 const settingsModule = initSettingsModule({
   onSettingsChanged: fetchStatus,
 });
@@ -148,7 +145,6 @@ function renderStatus(data) {
 
   espTelemetryModule.render(data);
   historyModule.updatePanel(data);
-  statsModule.render(data);
   queueModule.updateBadgeFromStatus(data.queue_pending_count);
 }
 
