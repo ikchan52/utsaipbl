@@ -123,17 +123,8 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
         ? `${formatEngineShort(item.detection_type)} | ${item.bottle_count ?? 1} botol`
         : formatEngineShort(item.detection_type);
       const sid = Number(item.scan_id);
-      const qStatus = queueStatusMap.get(sid) || null;
-      const isExported = qStatus === "exported";
-      const isQueued = qStatus === "pending" || qStatus === "skipped";
-      const queueBtnHtml = isExported
-        ? `<button type="button" class="btn btn-exported btn-xs" data-queue-add="${sid}" data-queued="exported" disabled title="Foto sudah diekspor ke ZIP">Sudah Diekspor</button>`
-        : `<button type="button" class="btn btn-outline btn-xs" data-queue-add="${sid}" data-queued="${isQueued ? "true" : "false"}" title="${isQueued ? "Keluarkan dari Antrean Anotasi" : "Masukkan ke Antrean Anotasi"}">${isQueued ? "Batal Antre" : "+ Antrean"}</button>`;
       const snapBtn = item.has_snapshot
-        ? `<div class="row-actions">
-             <button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Foto</button>
-             ${queueBtnHtml}
-           </div>`
+        ? `<button type="button" class="btn btn-outline btn-xs" data-scan-id="${sid}">Lihat Selengkapnya</button>`
         : '<button type="button" class="btn btn-ghost btn-xs" disabled>Tidak Ada</button>';
 
       return `
@@ -340,36 +331,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   exportBtn.addEventListener("click", exportCsv);
   clearBtn.addEventListener("click", clearAll);
 
-  historyBodyEl.addEventListener("click", async (e) => {
-    const queueBtn = e.target.closest("button[data-queue-add]");
-    if (queueBtn && !queueBtn.disabled) {
-      const scanId = Number(queueBtn.dataset.queueAdd);
-      if (Number.isNaN(scanId)) return;
-      const curStatus = queueStatusMap.get(scanId) || null;
-      if (curStatus === "exported") return;
-      const isQueued = curStatus === "pending" || curStatus === "skipped";
-      queueBtn.disabled = true;
-      if (isQueued && onRemoveFromQueue) {
-        queueBtn.textContent = "Menghapus...";
-        const ok = await onRemoveFromQueue(scanId);
-        if (ok) {
-          queueStatusMap.delete(scanId);
-          applyQueueBtnState(queueBtn, null, true);
-        } else {
-          applyQueueBtnState(queueBtn, curStatus, true);
-        }
-      } else if (onAddToQueue) {
-        queueBtn.textContent = "Menambah...";
-        const ok = await onAddToQueue(scanId);
-        if (ok) {
-          queueStatusMap.set(scanId, "pending");
-          applyQueueBtnState(queueBtn, "pending", true);
-        } else {
-          applyQueueBtnState(queueBtn, null, true);
-        }
-      }
-      return;
-    }
+  historyBodyEl.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-scan-id]");
     if (!btn || btn.disabled) return;
     const scanId = Number(btn.dataset.scanId);
@@ -422,11 +384,6 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       } else {
         queueStatusMap.set(Number(it), "pending");
       }
-    });
-
-    historyBodyEl.querySelectorAll("button[data-queue-add]").forEach((btn) => {
-      const sid = Number(btn.dataset.queueAdd);
-      applyQueueBtnState(btn, queueStatusMap.get(sid) || null, true);
     });
 
     if (modalQueueBtn && activeModalScanId !== null) {

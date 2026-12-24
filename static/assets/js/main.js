@@ -1,7 +1,7 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224b";
-import { initHistoryModule } from "./modules/history.js?v=20261224i";
+import { initHistoryModule } from "./modules/history.js?v=20261224j";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
 
 const MENU_CONFIG = {
