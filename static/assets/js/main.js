@@ -2,7 +2,7 @@ import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261224b";
 import { initNetworkModule } from "./modules/network.js?v=20261224b";
 import { initHistoryModule } from "./modules/history.js?v=20261224b";
-import { initQueueModule } from "./modules/queue.js?v=20261224g";
+import { initQueueModule } from "./modules/queue.js?v=20261224h";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "ESP Telemetry" },

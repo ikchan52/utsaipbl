@@ -54,16 +54,6 @@ STATIC_CACHE_CONTROL = "no-store" if IS_DEV else "public, max-age=3600"
 SERVER_HOST = os.environ.get("SERVER_HOST", "0.0.0.0")
 SERVER_PORT = 8000
 
-# Optional Label Studio API integration
-LABEL_STUDIO_URL = os.environ.get("LABEL_STUDIO_URL", "").strip().rstrip("/")
-LABEL_STUDIO_PROJECT_ID = os.environ.get("LABEL_STUDIO_PROJECT_ID", "").strip()
-LABEL_STUDIO_API_TOKEN = os.environ.get("LABEL_STUDIO_API_TOKEN", "").strip()
-LABEL_STUDIO_FROM_NAME = os.environ.get("LABEL_STUDIO_FROM_NAME", "label").strip() or "label"
-LABEL_STUDIO_TO_NAME = os.environ.get("LABEL_STUDIO_TO_NAME", "image").strip() or "image"
-LABEL_STUDIO_CONFIGURED = bool(
-    LABEL_STUDIO_URL and LABEL_STUDIO_PROJECT_ID and LABEL_STUDIO_API_TOKEN
-)
-
 # Optional path to existing raw images folder so export sequence numbers avoid collisions
 _raw_dir_env = os.environ.get("DATASET_RAW_DIR", "").strip()
 if _raw_dir_env:

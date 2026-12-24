@@ -91,19 +91,18 @@ curl.exe -X POST "http://127.0.0.1:8000/upload" --data-binary "@uploads/esp32cam
 
 ---
 
-## 6. Integrasi Opsional Label Studio (`.env`)
+## 6. Konfigurasi Opsional (`.env`)
 
-File `.env` (sudah masuk `.gitignore`) dibaca **otomatis oleh `app/config.py`**, sehingga peringatan editor seperti `python.terminal.useEnvFile` aman diabaikan. Untuk mengaktifkan tombol **`Push Label Studio`** di menu **Antrean Anotasi**, isi 3 baris berikut di `.env` lalu restart server:
+File `.env` (sudah masuk `.gitignore`) dibaca **otomatis oleh `app/config.py`**, sehingga peringatan editor seperti `python.terminal.useEnvFile` aman diabaikan. Salin `.env.example` menjadi `.env` jika ingin menyesuaikan mode server atau path dataset untuk nomor urut ekspor ZIP otomatis:
 
 ```env
-LABEL_STUDIO_URL=http://localhost:8080
-LABEL_STUDIO_PROJECT_ID=angka_project_id_kamu
-LABEL_STUDIO_API_TOKEN=token_dari_account_settings
-LABEL_STUDIO_FROM_NAME=label
-LABEL_STUDIO_TO_NAME=image
+RVM_ENV=prod
+ENABLE_DOCS=true
+SERVER_HOST=0.0.0.0
+DATASET_RAW_DIR=..\pbl-aiengine-training\datasets\raw\images
 ```
 
-*(Selama belum diisi, tombol **`Ekspor ZIP`** tetap bisa dipakai normal secara offline.)*
+*(Ekspor dataset dilakukan manual lewat tombol **`Ekspor ZIP`** di menu **Antrean Anotasi**, lalu ekstrak dan import folder `images/` ke Label Studio.)*
 
 ---
 

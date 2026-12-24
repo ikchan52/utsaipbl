@@ -63,7 +63,6 @@ pbl-aiengine/
 │   │   ├── inference.py             # Load best.pt, IoU dedup, evaluasi_keputusan_rvm(), gambar bbox
 │   │   ├── logging_store.py         # diagnostic.jsonl, arsip snapshots, restore state, export CSV
 │   │   ├── queue_store.py           # annotation_queue.json, queue_settings.json, & export ZIP YOLO
-│   │   ├── label_studio.py          # Push antrean + pre-annotation ke API Label Studio
 │   │   └── network.py               # Deteksi IPv4 LAN laptop & snippet esp32cam.ino
 │   └── routers/
 │       ├── upload.py                # POST /upload (kontrak 10 field JSON ESP32-CAM)
@@ -158,13 +157,12 @@ Server dikontrol melalui environment variable `RVM_ENV` (template di [`.env.exam
 | `GET` | `/api/history/export` | Mengekspor diagnostic log ke file `.csv` (UTF-8 BOM) |
 | `GET` | `/api/history/{scan_id}/image/raw` | Snapshot foto asli untuk `scan_id` tertentu |
 | `GET` | `/api/history/{scan_id}/image/result` | Snapshot hasil bounding box untuk `scan_id` tertentu |
-| `GET` | `/api/queue` | Daftar antrean anotasi, ringkasan status, settings, & `label_studio_configured` |
+| `GET` | `/api/queue` | Daftar antrean anotasi, ringkasan status, & settings |
 | `PUT` | `/api/queue/settings` | Simpan toggle `auto_queue_esp`, `auto_queue_uncertain`, `auto_queue_green` |
 | `POST` | `/api/queue/{scan_id}` | Tambahkan foto scan secara manual ke antrean (`pending`) |
-| `PATCH` | `/api/queue/{scan_id}` | Ubah status item antrean (`pending` / `skipped` / `exported`) |
+| `PATCH` | `/api/queue/{scan_id}` | Ubah status item antrean (`pending` / `skipped` / `exported`) atau tag botol |
 | `DELETE` | `/api/queue/{scan_id}` | Keluarkan item dari antrean (foto asli di `logs/snapshots/` tetap aman) |
 | `GET` | `/api/queue/export` | Unduh ZIP item `pending` (`images/`, opsional `labels/*.txt` YOLO, `classes.txt`) |
-| `POST` | `/api/queue/push-label-studio` | Kirim foto `pending` (+ pre-annotation `rectanglelabels`) langsung ke API Label Studio |
 | `GET` | `/api/network` | Deteksi IPv4 laptop, port aktif, & snippet `serverName` untuk `esp/esp32cam.ino` |
 | `GET` | `/api/image/result` | Gambar hasil bounding box terbaru dari ESP32-CAM |
 | `GET` | `/api/image/raw` | Gambar mentah terbaru dari ESP32-CAM |
@@ -199,9 +197,7 @@ Untuk terus menambah dataset asli dari dalam baki RVM:
 1. Foto yang masuk dari `ESP32-CAM`, kasus `low_confidence_uncertain`, atau `HIJAU` otomatis masuk ke menu **Antrean Anotasi** (bisa di-on/off lewat 3 toggle di halaman tersebut).
 2. Kamu juga bisa menambahkan atau membatalkan foto manual kapan saja lewat tombol **`+ Antrean` / `Batal Antre`** di tabel **Riwayat Scan** dan di dalam **Modal Snapshot** (mirip *shopping bag*).
 3. Di menu **Antrean Anotasi**, gunakan **`Lewati`**, **`Batal`**, atau **`Undo (#scan_id)`** untuk menyaring foto buram/duplikat.
-4. Pilih salah satu metode ekspor (centang **Sertakan label `.txt`** bila ingin pre-annotation ikut dikirim):
-   - **`Ekspor ZIP`** *(offline-safe)* → import `.zip` manual ke Label Studio.
-   - **`Push Label Studio`** *(1-klik API)* → langsung mengirim foto + pre-annotation ke project Label Studio (membutuhkan `LABEL_STUDIO_URL`, `LABEL_STUDIO_PROJECT_ID`, dan `LABEL_STUDIO_API_TOKEN` di file `.env`).
+4. Centang **Sertakan label `.txt`** bila ingin file label YOLO ikut disertakan, lalu klik **`Ekspor ZIP`** *(offline-safe)* dan import gambar dari folder `images/` secara manual ke Label Studio.
 5. Setelah merapikan label di Label Studio, export ke folder terpisah `..\pbl-aiengine-training\datasets\raw\`, jalankan ulang `..\pbl-aiengine-training\notebooks\local\train_local.ipynb` di GPU RTX 4050, lalu salin `best.pt` terbaik ke root `pbl-aiengine\best.pt`.
 
 > **Catatan Repo Terpisah:** Dataset, notebook, bobot backup, dan hasil eksperimen disimpan di repo terpisah `C:\Users\user\PycharmProject\pbl-aiengine-training` agar repo aplikasi/backend `pbl-aiengine` tetap ramping.

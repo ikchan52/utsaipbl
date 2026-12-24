@@ -4,8 +4,6 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app.config import LABEL_STUDIO_CONFIGURED
-from app.services.label_studio import push_pending_to_label_studio
 from app.services.logging_store import find_scan_entry, snapshot_paths
 from app.services.queue_store import (
     build_pending_queue_zip,
@@ -62,7 +60,6 @@ async def get_queue(status: str = "all"):
     return {
         "summary": summary,
         "settings": settings,
-        "label_studio_configured": LABEL_STUDIO_CONFIGURED,
         "max_sequences": collect_max_sequence_map(items),
         "items": enriched,
     }
@@ -73,33 +70,6 @@ async def update_queue_settings(payload: QueueSettingsPayload):
     with queue_lock:
         saved = save_queue_settings(payload.model_dump())
     return {"settings": saved}
-
-
-@router.post("/push-label-studio")
-async def push_queue_to_label_studio(include_labels: bool = True):
-    if not LABEL_STUDIO_CONFIGURED:
-        raise HTTPException(
-            status_code=400,
-            detail="Isi LABEL_STUDIO_URL, LABEL_STUDIO_PROJECT_ID, dan LABEL_STUDIO_API_TOKEN di file .env terlebih dahulu.",
-        )
-    try:
-        result = push_pending_to_label_studio(include_labels=include_labels)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Gagal terhubung ke Label Studio: {exc}",
-        ) from exc
-
-    if result["pushed_count"] == 0:
-        raise HTTPException(
-            status_code=404,
-            detail="Tidak ada foto berstatus pending yang siap dikirim.",
-        )
-    with queue_lock:
-        summary = queue_summary(load_queue_items())
-    return {**result, "summary": summary}
 
 
 @router.get("/export")

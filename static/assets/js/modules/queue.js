@@ -64,7 +64,6 @@ function buildExportFilename(tag, maxSequences = {}) {
 export function initQueueModule({ onQueueChanged, onQueueSynced }) {
   let queueItems = [];
   let maxSequences = {};
-  let labelStudioConfigured = false;
   let settings = {
     auto_queue_esp: true,
     auto_queue_uncertain: true,
@@ -87,7 +86,6 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
   const filterEl = document.getElementById("queueStatusFilter");
   const refreshBtn = document.getElementById("queueRefreshBtn");
   const exportBtn = document.getElementById("queueExportBtn");
-  const pushLsBtn = document.getElementById("queuePushLsBtn");
   const undoBtn = document.getElementById("queueUndoBtn");
   const includeLabelsEl = document.getElementById("queueIncludeLabels");
   const feedbackEl = document.getElementById("queueFeedback");
@@ -163,12 +161,6 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
     }
     if (exportBtn) {
       exportBtn.disabled = pending <= 0;
-    }
-    if (pushLsBtn) {
-      pushLsBtn.disabled = !labelStudioConfigured || pending <= 0;
-      pushLsBtn.title = labelStudioConfigured
-        ? "Kirim semua foto pending ke Label Studio"
-        : "Isi LABEL_STUDIO_URL, LABEL_STUDIO_PROJECT_ID, dan LABEL_STUDIO_API_TOKEN di .env";
     }
   }
 
@@ -412,7 +404,6 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
       const data = await res.json();
       queueItems = Array.isArray(data.items) ? data.items : [];
       maxSequences = data.max_sequences && typeof data.max_sequences === "object" ? data.max_sequences : {};
-      labelStudioConfigured = Boolean(data.label_studio_configured);
       if (data.settings) {
         settings = data.settings;
         syncSettingsUi();
@@ -572,35 +563,6 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
     }
   }
 
-  async function pushToLabelStudio() {
-    const includeLabels = includeLabelsEl ? includeLabelsEl.checked : true;
-    if (pushLsBtn) {
-      pushLsBtn.disabled = true;
-      pushLsBtn.textContent = "Mengirim...";
-    }
-    setFeedback("");
-    try {
-      const res = await fetch(`/api/queue/push-label-studio?include_labels=${includeLabels}`, {
-        method: "POST",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || `HTTP ${res.status}`);
-      }
-      updateSummary(data.summary);
-      setFeedback(`${data.pushed_count} foto dikirim ke Label Studio.`);
-      await fetchQueue();
-    } catch (err) {
-      setFeedback(`Gagal push ke Label Studio: ${err.message}`, "error");
-    } finally {
-      if (pushLsBtn) {
-        pushLsBtn.textContent = "Push Label Studio";
-        const pendingCount = Number(document.getElementById("queueStatPending").textContent || 0);
-        pushLsBtn.disabled = !labelStudioConfigured || pendingCount <= 0;
-      }
-    }
-  }
-
   function updateBadgeFromStatus(pendingCount) {
     const count = Number(pendingCount || 0);
     if (navBadgeEl) {
@@ -618,7 +580,6 @@ export function initQueueModule({ onQueueChanged, onQueueSynced }) {
   }
   if (refreshBtn) refreshBtn.addEventListener("click", fetchQueue);
   if (exportBtn) exportBtn.addEventListener("click", exportZip);
-  if (pushLsBtn) pushLsBtn.addEventListener("click", pushToLabelStudio);
   if (undoBtn) {
     undoBtn.addEventListener("click", () => {
       if (!lastUndoAction) return;
