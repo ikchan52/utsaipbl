@@ -4,9 +4,11 @@ import time
 import cv2
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 import numpy as np
 from pydantic import BaseModel
 
+from app.config import PREVIEW_PATH
 from app.events import publish_event
 from app.security import verify_api_key
 from app.services.inference import run_inference
@@ -109,6 +111,15 @@ async def receive_image(request: Request, response: Response):
         record_error_scan(source, client_ip, len(body), "Payload bukan gambar JPEG valid")
         publish_event("status")
         raise HTTPException(status_code=400, detail="Payload bukan gambar valid.")
+
+    is_preview = (request.headers.get("x-preview") or "").strip() == "1"
+    if is_preview:
+        PREVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
+        PREVIEW_PATH.write_bytes(body)
+        publish_event("preview")
+        return JSONResponse(
+            {"ok": True, "preview": True, "size_kb": round(len(body) / 1024.0, 1)}
+        )
 
     payload, scan_id, inference_ms = await run_in_threadpool(
         run_inference, body, image, source, client_ip

@@ -3,7 +3,7 @@ import { initManualCheck } from "./modules/manual-check.js?v=20261224ac";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261224aj";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
-import { initSettingsModule } from "./modules/settings.js?v=20261224an";
+import { initSettingsModule } from "./modules/settings.js?v=20261225b";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
@@ -11,7 +11,7 @@ const MENU_CONFIG = {
   history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
   queue: { navId: "navQueue", viewId: "viewQueue", title: "Antrean Anotasi" },
   network: { navId: "navNetwork", viewId: "viewNetwork", title: "IP Laptop" },
-  settings: { navId: "navSettings", viewId: "viewSettings", title: "Pengaturan" },
+  settings: { navId: "navSettings", viewId: "viewSettings", title: "Pengaturan ESP" },
 };
 
 const appState = {
@@ -252,6 +252,8 @@ function connectEvents() {
       const msg = JSON.parse(event.data || "{}");
       if (msg.type === "connected" || msg.type === "status") {
         scheduleStatusRefresh();
+      } else if (msg.type === "preview") {
+        settingsModule.onPreviewReady();
       } else if (msg.type === "queue") {
         scheduleStatusRefresh();
         queueModule.fetchQueue();

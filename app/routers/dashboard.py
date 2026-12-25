@@ -13,6 +13,7 @@ from app.config import (
     CONF_SIZE_MIN,
     DASHBOARD_PATH,
     MODEL_PATH,
+    PREVIEW_PATH,
     QUEUE_CLASSES,
     RESULT_PATH,
     RVM_ENV,
@@ -182,13 +183,14 @@ async def stream_events(request: Request):
 
 
 @router.post("/api/esp/trigger")
-async def trigger_esp_capture():
+async def trigger_esp_capture(mode: str = "capture"):
+    command = "PREVIEW" if str(mode).strip().lower() == "preview" else "CAPTURE"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with state_lock:
-        state.esp.pending_command = "CAPTURE"
+        state.esp.pending_command = command
         state.esp.command_requested_at = now_str
     publish_event("status")
-    return {"ok": True, "command": "CAPTURE", "requested_at": now_str}
+    return {"ok": True, "command": command, "requested_at": now_str}
 
 
 @router.get("/api/esp/command")
@@ -233,7 +235,19 @@ async def poll_esp_command(request: Request):
     if not was_online or cmd != "NONE" or rssi_changed:
         publish_event("status")
 
-    return {"command": cmd}
+    flash_brightness = int(load_ai_settings().get("flash_brightness", 60))
+    return {"command": cmd, "flash_brightness": flash_brightness}
+
+
+@router.get("/api/image/preview")
+async def get_preview_image():
+    if not PREVIEW_PATH.exists():
+        raise HTTPException(status_code=404, detail="Gambar preview belum tersedia.")
+    return FileResponse(
+        PREVIEW_PATH,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/api/image/result")

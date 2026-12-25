@@ -14,6 +14,12 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const radiusMInput = document.getElementById("settingRadiusM");
   const radiusLInput = document.getElementById("settingRadiusL");
   const radiusXLInput = document.getElementById("settingRadiusXL");
+  const flashInput = document.getElementById("settingFlashBrightness");
+  const flashVal = document.getElementById("settingFlashBrightnessVal");
+  const previewBtn = document.getElementById("espPreviewBtn");
+  const previewFeedbackEl = document.getElementById("espPreviewFeedback");
+  const previewImgEl = document.getElementById("espPreviewImg");
+  const previewPlaceholderEl = document.getElementById("espPreviewPlaceholder");
   const guideBtn = document.getElementById("dimGuideBtn");
   const guideModalEl = document.getElementById("dimGuideModal");
   const guideCloseBtn = document.getElementById("dimGuideCloseBtn");
@@ -22,14 +28,6 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const capVal = document.getElementById("settingCapMinVal");
   const greenVal = document.getElementById("settingGreenMinVal");
   const sizeVal = document.getElementById("settingSizeMinVal");
-
-  const sysEnvEl = document.getElementById("sysEnvBadge");
-  const sysModelEl = document.getElementById("sysModelVal");
-  const sysClassesEl = document.getElementById("sysClassesVal");
-  const sysApiKeyEl = document.getElementById("sysApiKeyBadge");
-  const sysTunnelEl = document.getElementById("sysTunnelBadge");
-  const sysTunnelUrlEl = document.getElementById("sysTunnelUrlVal");
-  const sysSnapshotEl = document.getElementById("sysSnapshotVal");
 
   let currentRaw = 0.10;
 
@@ -44,6 +42,57 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     if (capVal && capInput) capVal.textContent = `${capInput.value}%`;
     if (greenVal && greenInput) greenVal.textContent = `${greenInput.value}%`;
     if (sizeVal && sizeInput) sizeVal.textContent = `${sizeInput.value}%`;
+    if (flashVal && flashInput) {
+      const pwm = Number(flashInput.value) || 0;
+      const pct = Math.round((pwm / 255) * 100);
+      flashVal.textContent = `${pwm} / 255 (${pct}%)`;
+    }
+  }
+
+  function setPreviewFeedback(text, isError = false) {
+    if (!previewFeedbackEl) return;
+    previewFeedbackEl.textContent = text;
+    previewFeedbackEl.classList.toggle("error", isError);
+  }
+
+  function refreshPreviewImage() {
+    if (!previewImgEl) return;
+    const probe = new Image();
+    const url = `/api/image/preview?t=${Date.now()}`;
+    probe.onload = () => {
+      previewImgEl.src = url;
+      previewImgEl.classList.remove("is-hidden");
+      if (previewPlaceholderEl) previewPlaceholderEl.hidden = true;
+    };
+    probe.onerror = () => {
+      previewImgEl.classList.add("is-hidden");
+      if (previewPlaceholderEl) previewPlaceholderEl.hidden = false;
+    };
+    probe.src = url;
+  }
+
+  function onPreviewReady() {
+    refreshPreviewImage();
+    setPreviewFeedback("Foto preview diterima.");
+    if (previewBtn) previewBtn.disabled = false;
+  }
+
+  async function requestPreview() {
+    if (previewBtn) previewBtn.disabled = true;
+    setPreviewFeedback("Menunggu ESP32-CAM...");
+    try {
+      const res = await fetch("/api/esp/trigger?mode=preview", { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      setTimeout(() => {
+        if (previewBtn) previewBtn.disabled = false;
+      }, 15000);
+    } catch (err) {
+      setPreviewFeedback(`Gagal trigger preview: ${err.message}`, true);
+      if (previewBtn) previewBtn.disabled = false;
+    }
   }
 
   function applySettingsData(data) {
@@ -59,36 +108,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     if (radiusMInput) radiusMInput.value = String(Number(s.radius_m_cm ?? 3.3));
     if (radiusLInput) radiusLInput.value = String(Number(s.radius_l_cm ?? 3.7));
     if (radiusXLInput) radiusXLInput.value = String(Number(s.radius_xl_cm ?? 4.4));
+    if (flashInput) flashInput.value = String(Math.round(Number(s.flash_brightness ?? 60)));
     updateSliderLabels();
-
-    const sys = data.system || {};
-    if (sysEnvEl) {
-      const env = String(sys.env || "prod").toLowerCase();
-      sysEnvEl.textContent = env.toUpperCase();
-      sysEnvEl.className = `badge ${env === "prod" ? "pass" : "wait"}`;
-    }
-    if (sysModelEl) sysModelEl.textContent = sys.model || "best.pt";
-    if (sysClassesEl) {
-      sysClassesEl.textContent = Array.isArray(sys.classes) ? sys.classes.join(", ") : "-";
-    }
-    if (sysApiKeyEl) {
-      const active = Boolean(sys.api_key_active);
-      sysApiKeyEl.textContent = active ? "Aktif" : "Nonaktif";
-      sysApiKeyEl.className = `badge ${active ? "pass" : "badge-ghost"}`;
-    }
-    if (sysTunnelEl) {
-      const ok = Boolean(sys.cftunnel_configured);
-      sysTunnelEl.textContent = ok ? "Terkonfigurasi" : "Kosong";
-      sysTunnelEl.className = `badge ${ok ? "pass" : "wait"}`;
-    }
-    if (sysTunnelUrlEl) {
-      sysTunnelUrlEl.textContent = sys.cftunnel_base_url || "-";
-    }
-    if (sysSnapshotEl) {
-      const cnt = Number(sys.snapshot_count ?? 0);
-      const mb = Number(sys.snapshot_size_mb ?? 0);
-      sysSnapshotEl.textContent = `${cnt} file · ${mb.toFixed(2)} MB`;
-    }
   }
 
   async function fetchSettings() {
@@ -97,6 +118,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       applySettingsData(data);
+      refreshPreviewImage();
     } catch (err) {
       setFeedback(`Gagal memuat pengaturan: ${err.message}`, true);
     }
@@ -122,6 +144,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
         radius_m_cm: Math.min(20, Math.max(0, Number(radiusMInput ? radiusMInput.value : 3.3) || 0)),
         radius_l_cm: Math.min(20, Math.max(0, Number(radiusLInput ? radiusLInput.value : 3.7) || 0)),
         radius_xl_cm: Math.min(20, Math.max(0, Number(radiusXLInput ? radiusXLInput.value : 4.4) || 0)),
+        flash_brightness: Math.min(255, Math.max(0, Math.round(Number(flashInput ? flashInput.value : 60) || 0))),
       };
       const res = await fetch("/api/settings", {
         method: "PUT",
@@ -138,7 +161,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.textContent = "Simpan Threshold";
+        saveBtn.textContent = "Simpan Pengaturan";
       }
     }
   }
@@ -187,11 +210,12 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     }
   });
 
-  [acceptInput, capInput, greenInput, sizeInput].forEach((el) => {
+  [acceptInput, capInput, greenInput, sizeInput, flashInput].forEach((el) => {
     if (el) el.addEventListener("input", updateSliderLabels);
   });
+  if (previewBtn) previewBtn.addEventListener("click", requestPreview);
   if (formEl) formEl.addEventListener("submit", saveSettings);
   if (resetBtn) resetBtn.addEventListener("click", resetSettings);
 
-  return { fetchSettings };
+  return { fetchSettings, onPreviewReady };
 }

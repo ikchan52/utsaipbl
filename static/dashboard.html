@@ -9,7 +9,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261224am" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261225b" />
 </head>
 <body>
   <div class="app-shell">
@@ -77,10 +77,10 @@
             </span>
           </button>
 
-          <button type="button" class="nav-link-btn" id="navSettings" data-menu="settings" aria-current="false" title="Pengaturan">
+          <button type="button" class="nav-link-btn" id="navSettings" data-menu="settings" aria-current="false" title="Pengaturan ESP">
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">tune</span>
-              <span class="nav-text">Pengaturan</span>
+              <span class="nav-text">Pengaturan ESP</span>
             </span>
           </button>
         </nav>
@@ -601,12 +601,13 @@
           </div>
         </section>
 
-        <!-- MENU 6: PENGATURAN -->
+        <!-- MENU 6: PENGATURAN ESP -->
         <section id="viewSettings" class="view" aria-labelledby="pageTitle">
           <div class="settings-grid">
+            <!-- Kolom Kiri: Threshold AI & Dimensi -->
             <div class="surface-card">
               <div class="surface-head">
-                <h2 class="surface-title">Kalibrasi Threshold Model</h2>
+                <h2 class="surface-title">Kalibrasi AI &amp; Dimensi</h2>
                 <span id="settingsFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
               </div>
               <div class="surface-body">
@@ -683,45 +684,39 @@
 
                   <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
                     <button type="button" class="btn btn-outline btn-sm" id="settingsResetBtn">Reset Default</button>
-                    <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Threshold</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Pengaturan</button>
                   </div>
                 </form>
               </div>
             </div>
 
+            <!-- Kolom Kanan: Flash & Preview -->
             <div class="surface-card">
               <div class="surface-head">
-                <h2 class="surface-title">Status Sistem</h2>
+                <h2 class="surface-title">Flash &amp; Preview ESP32-CAM</h2>
+                <span id="espPreviewFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
               </div>
-              <div class="surface-body">
-                <div class="sys-info-list">
-                  <div class="sys-info-row">
-                    <span>Mode Server</span>
-                    <span class="badge badge-ghost" id="sysEnvBadge">-</span>
+              <div class="surface-body" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label for="settingFlashBrightness">Flash Brightness (PWM 0-255)</label>
+                    <strong class="mono" id="settingFlashBrightnessVal">60 / 255 (24%)</strong>
                   </div>
-                  <div class="sys-info-row">
-                    <span>Model Aktif</span>
-                    <strong class="mono" id="sysModelVal">-</strong>
-                  </div>
-                  <div class="sys-info-row">
-                    <span>Daftar Kelas</span>
-                    <strong class="mono" id="sysClassesVal">-</strong>
-                  </div>
-                  <div class="sys-info-row">
-                    <span>Keamanan RVM_API_KEY</span>
-                    <span class="badge badge-ghost" id="sysApiKeyBadge">-</span>
-                  </div>
-                  <div class="sys-info-row">
-                    <span>Cloudflare Tunnel</span>
-                    <span class="badge badge-ghost" id="sysTunnelBadge">-</span>
-                  </div>
-                  <div class="sys-info-row">
-                    <span>URL Tunnel</span>
-                    <strong class="mono" style="word-break:break-all;text-align:right;" id="sysTunnelUrlVal">-</strong>
-                  </div>
-                  <div class="sys-info-row">
-                    <span>Arsip Snapshot</span>
-                    <strong class="mono" id="sysSnapshotVal">-</strong>
+                  <input type="range" id="settingFlashBrightness" class="range range-warning range-sm" min="0" max="255" step="5" value="60" />
+                </div>
+
+                <div class="row-actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                  <span style="font-size:12px;color:var(--ink-2);">Simpan dulu, lalu klik Preview (1x foto tanpa riwayat &amp; UART).</span>
+                  <button type="button" class="btn btn-outline btn-sm btn-action" id="espPreviewBtn">
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                    <span>Preview 1x Foto</span>
+                  </button>
+                </div>
+
+                <div class="viewport" style="aspect-ratio:4/3;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+                  <img id="espPreviewImg" class="is-hidden" width="800" height="600" alt="Preview foto tunggal ESP32-CAM" style="width:100%;height:100%;object-fit:contain;" />
+                  <div id="espPreviewPlaceholder" class="empty-state">
+                    Belum ada foto preview. Klik "Preview 1x Foto" untuk menguji flash.
                   </div>
                 </div>
               </div>
@@ -927,6 +922,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261224an"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261225b"></script>
 </body>
 </html>

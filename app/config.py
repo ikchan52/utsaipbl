@@ -11,6 +11,7 @@ SNAPSHOT_DIR = LOG_DIR / "snapshots"
 
 UPLOAD_PATH = UPLOAD_DIR / "esp32cam_image.jpg"
 RESULT_PATH = RESULT_DIR / "cek_esp32cam_image.jpg"
+PREVIEW_PATH = RESULT_DIR / "preview_esp32cam.jpg"
 DASHBOARD_PATH = STATIC_DIR / "dashboard.html"
 DIAGNOSTIC_LOG_PATH = LOG_DIR / "diagnostic.jsonl"
 QUEUE_LOG_PATH = LOG_DIR / "annotation_queue.json"

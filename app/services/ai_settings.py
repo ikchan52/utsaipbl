@@ -25,6 +25,7 @@ DEFAULT_AI_SETTINGS = {
     "radius_m_cm": 3.3,
     "radius_l_cm": 3.7,
     "radius_xl_cm": 4.4,
+    "flash_brightness": 60,
 }
 
 
@@ -58,6 +59,7 @@ def _normalize_settings(raw: dict | None) -> dict:
         "radius_m_cm": _clamp_float(src.get("radius_m_cm"), DEFAULT_AI_SETTINGS["radius_m_cm"], 0.0, 20.0, 1),
         "radius_l_cm": _clamp_float(src.get("radius_l_cm"), DEFAULT_AI_SETTINGS["radius_l_cm"], 0.0, 20.0, 1),
         "radius_xl_cm": _clamp_float(src.get("radius_xl_cm"), DEFAULT_AI_SETTINGS["radius_xl_cm"], 0.0, 20.0, 1),
+        "flash_brightness": int(_clamp_float(src.get("flash_brightness"), DEFAULT_AI_SETTINGS["flash_brightness"], 0.0, 255.0, 0)),
     }
 
 

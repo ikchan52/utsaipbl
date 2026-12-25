@@ -17,6 +17,9 @@ const char* apiKey     = ""; // Opsional: samakan dengan RVM_API_KEY di .env (ko
 #define HTTP_TIMEOUT_MS   12000  // batas tunggu respons server (ms, aman untuk HTTPS/tunnel)
 #define MAX_RETRY         5      // batas retry per potret agar alat tidak hang
 #define COMMAND_POLL_MS   2000   // interval cek perintah tombol photobooth dari dashboard
+#define DEFAULT_FLASH_PWM 60     // default brightness flash LED (0-255, disinkronkan dari web)
+
+int flashBrightness = DEFAULT_FLASH_PWM;
 
 // ================= PIN FLASH & KAMERA AI-THINKER =================
 #define FLASH_GPIO_NUM    4
@@ -163,13 +166,13 @@ PotretResult kirimSatuPotret(int nomorPotret) {
     dummy_fb = esp_camera_fb_get();
     if (dummy_fb) esp_camera_fb_return(dummy_fb);
 
-    // 2. Nyalakan flash sesaat sebelum jepret
-    digitalWrite(FLASH_GPIO_NUM, HIGH);
+    // 2. Nyalakan flash dengan brightness PWM sesaat sebelum jepret
+    analogWrite(FLASH_GPIO_NUM, flashBrightness);
     delay(450);
 
     // 3. Ambil foto real-time lalu langsung matikan flash
     camera_fb_t* fb = esp_camera_fb_get();
-    digitalWrite(FLASH_GPIO_NUM, LOW);
+    analogWrite(FLASH_GPIO_NUM, 0);
 
     if (!fb) {
       Serial.printf("STATUS:POTRET_%d_GAGAL_CAPTURE_%d/%d\n", nomorPotret, percobaan, MAX_RETRY);
@@ -320,6 +323,51 @@ String buildCommandUrl() {
   return url + "/api/esp/command";
 }
 
+// ================= MODE PREVIEW 1X FOTO (TANPA VOTING / TANPA UART HASIL) =================
+void kirimPreviewFoto() {
+  // Flush buffer kamera agar frame yang diambil benar-benar terbaru
+  camera_fb_t* dummy_fb = esp_camera_fb_get();
+  if (dummy_fb) esp_camera_fb_return(dummy_fb);
+  dummy_fb = esp_camera_fb_get();
+  if (dummy_fb) esp_camera_fb_return(dummy_fb);
+
+  analogWrite(FLASH_GPIO_NUM, flashBrightness);
+  delay(450);
+  camera_fb_t* fb = esp_camera_fb_get();
+  analogWrite(FLASH_GPIO_NUM, 0);
+
+  if (!fb) {
+    Serial.println("STATUS:PREVIEW_GAGAL_CAPTURE");
+    return;
+  }
+
+  HTTPClient http;
+  WiFiClientSecure secureClient;
+  bool isHttps = serverName.startsWith("https://");
+
+  http.setConnectTimeout(HTTP_TIMEOUT_MS);
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  if (isHttps) {
+    secureClient.setInsecure();
+    secureClient.setHandshakeTimeout(10);
+    http.begin(secureClient, serverName);
+  } else {
+    http.begin(serverName);
+  }
+  http.addHeader("Content-Type", "image/jpeg");
+  http.addHeader("X-Device-Name", "ESP32-CAM-RVM");
+  http.addHeader("X-ESP-RSSI", String(WiFi.RSSI()));
+  http.addHeader("X-Preview", "1");
+  if (strlen(apiKey) > 0) {
+    http.addHeader("X-API-Key", apiKey);
+  }
+
+  int code = http.POST(fb->buf, fb->len);
+  esp_camera_fb_return(fb);
+  http.end();
+  Serial.printf("STATUS:PREVIEW_HTTP_%d_PWM_%d\n", code, flashBrightness);
+}
+
 // ================= POLLING PERINTAH TOMBOL PHOTOBOOTH DARI WEB =================
 void cekPerintahServer() {
   if (WiFi.status() != WL_CONNECTED) return;
@@ -351,6 +399,11 @@ void cekPerintahServer() {
     http.end();
 
     String cmd = extractJsonStringField(payload, "command");
+    int serverFlash = (int)extractJsonFloatField(payload, "flash_brightness");
+    if (payload.indexOf("\"flash_brightness\"") >= 0 && serverFlash >= 0 && serverFlash <= 255) {
+      flashBrightness = serverFlash;
+    }
+
     if (cmd == "CAPTURE") {
       Serial.println("STATUS:TRIGGER_WEB_CAPTURE");
       jalankanValidasiPotret();
@@ -359,6 +412,9 @@ void cekPerintahServer() {
       while (Serial.available() > 0) {
         Serial.read();
       }
+    } else if (cmd == "PREVIEW") {
+      Serial.printf("STATUS:TRIGGER_WEB_PREVIEW_PWM_%d\n", flashBrightness);
+      kirimPreviewFoto();
     }
   } else {
     Serial.printf("STATUS:POLL_ERR_%d (%s)\n", code, http.errorToString(code).c_str());
@@ -381,7 +437,7 @@ void setup() {
   Serial.setTimeout(50);
 
   pinMode(FLASH_GPIO_NUM, OUTPUT);
-  digitalWrite(FLASH_GPIO_NUM, LOW);
+  analogWrite(FLASH_GPIO_NUM, 0);
 
   camera_config_t config = {};
   config.ledc_channel = LEDC_CHANNEL_0;

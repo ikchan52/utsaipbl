@@ -33,6 +33,7 @@ class AiSettingsPayload(BaseModel):
     radius_m_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_m_cm"], ge=0.0, le=20.0)
     radius_l_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_l_cm"], ge=0.0, le=20.0)
     radius_xl_cm: float = Field(default=DEFAULT_AI_SETTINGS["radius_xl_cm"], ge=0.0, le=20.0)
+    flash_brightness: int = Field(default=DEFAULT_AI_SETTINGS["flash_brightness"], ge=0, le=255)
 
 
 def _snapshot_storage_stats() -> tuple[int, float]:
