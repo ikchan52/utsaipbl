@@ -154,7 +154,7 @@ void pastikanWiFi() {
 
 // ================= AMBIL 1 POTRET & RETRY TERBATAS =================
 PotretResult kirimSatuPotret(int nomorPotret) {
-  PotretResult res = {false, false, "", "", "", "", 0.0f};
+  PotretResult res = {false, false, "", "", "", 0.0f};
 
   for (int percobaan = 1; percobaan <= MAX_RETRY; percobaan++) {
     pastikanWiFi();
