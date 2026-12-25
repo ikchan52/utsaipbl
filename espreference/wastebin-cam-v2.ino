@@ -48,7 +48,6 @@ struct PotretResult {
   bool   ok;
   bool   accepted;
   String decision;
-  String action;
   String bottleSize;
   String rejectReason;
   float  confidence;
@@ -214,7 +213,6 @@ PotretResult kirimSatuPotret(int nomorPotret) {
       if (decision.length() > 0) {
         res.ok           = true;
         res.decision     = decision;
-        res.action       = (decision == "accept") ? "open_gate" : "reject_gate";
         res.bottleSize   = extractJsonStringField(payload, "bottle_size");
         res.rejectReason = extractJsonStringField(payload, "reject_reason");
         res.confidence   = extractJsonFloatField(payload, "confidence");
