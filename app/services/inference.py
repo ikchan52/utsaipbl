@@ -467,13 +467,10 @@ def run_inference(
 
     payload = {
         "timestamp": verdict["timestamp"],
-        "bottle_detected": verdict["bottle_detected"],
-        "bottle_count": verdict["bottle_count"],
-        "bottle_size": verdict["bottle_size"],
-        "has_cap": verdict["has_cap"],
-        "detection_type": verdict["detection_type"],
         "decision": verdict["decision"],
-        "action": verdict["action"],
+        "bottle_size": verdict["bottle_size"],
+        "bottle_count": verdict["bottle_count"],
+        "has_cap": verdict["has_cap"],
         "confidence": verdict["confidence"],
         "reject_reason": verdict["reject_reason"],
         "est_length_cm": est_length_cm,

@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 import numpy as np
 from pydantic import BaseModel
 
-from app.config import PREVIEW_PATH
+from app.config import MODEL_PATH, PREVIEW_PATH
 from app.events import publish_event
 from app.security import verify_api_key
 from app.services.inference import run_inference
@@ -20,13 +20,10 @@ router = APIRouter()
 
 class UploadResponse(BaseModel):
     timestamp: str
-    bottle_detected: bool
-    bottle_count: int
-    bottle_size: str | None
-    has_cap: bool
-    detection_type: str
     decision: str
-    action: str
+    bottle_size: str | None
+    bottle_count: int
+    has_cap: bool
     confidence: float
     reject_reason: str | None
     est_length_cm: float | None = None
@@ -127,4 +124,5 @@ async def receive_image(request: Request, response: Response):
     publish_event("status")
     response.headers["X-Scan-Id"] = str(scan_id)
     response.headers["X-Inference-Ms"] = f"{inference_ms:.2f}"
+    response.headers["X-Model-Name"] = MODEL_PATH.name
     return UploadResponse(**payload)

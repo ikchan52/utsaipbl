@@ -1,199 +1,149 @@
-# Kontrak API — RVM AI Engine (`pbl-aiengine`)
+# Kontrak API V2 — RVM AI Engine (`pbl-aiengine`)
 
-Dokumen ini menjelaskan kontrak HTTP/JSON antara **server AI (`pbl-aiengine`)**, **ESP32-CAM**, dan **Backend (BE)**.
+Dokumen ini menjelaskan kontrak HTTP/JSON **V2 (9 field ringkas)** antara **server AI (`pbl-aiengine`)**, **ESP32-CAM**, dan **Backend (BE)**.
 
 - **Base URL (LAN):** `http://<IP_LAPTOP>:8000`
 - **Base URL (Cloudflare Tunnel):** `https://wastebin-api.ikchandra.com`
-- **Swagger UI (dokumentasi interaktif):** `<BASE_URL>/docs`
+- **Swagger UI (lokal):** `http://127.0.0.1:8000/docs`
 
 ---
 
-## 1. Perbandingan dengan Kontrak Lama (COCO)
+## 1. Perbandingan Kontrak V1 vs V2
 
-| Versi | Field Utama | Cara Cek Lolos |
-| :--- | :--- | :--- |
-| **Lama (COCO)** | `"is_bottle": true/false` | `is_bottle == true` |
-| **Baru (`pbl-aiengine`, 6 kelas)** | `"decision"`, `"action"`, `"bottle_size"`, `"has_cap"`, `"reject_reason"`, `"confidence"` | `decision == "accept" && action == "open_gate"` |
+| Field | V1 (Lama, 12 field) | V2 (Baru, 9 field) | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `timestamp` | Ada (UTC `Z`) | **Ada (Lokal `+08:00`)** | Mengikuti timezone laptop server |
+| `decision` | Ada | **Ada** | `"accept"` atau `"reject"` |
+| `bottle_size` | Ada | **Ada** | `"S"`, `"M"`, `"L"`, `"XL"`, atau `null` |
+| `bottle_count` | Ada | **Ada** | Jumlah botol terdeteksi (hasil dedup IoU) |
+| `has_cap` | Ada | **Ada** | `true` jika tutup terdeteksi |
+| `confidence` | Ada | **Ada** | Skor keyakinan `0.0` – `1.0` |
+| `reject_reason` | Ada | **Ada** | `null` jika `accept`, atau alasan tolak |
+| `est_length_cm` | Opsional | **Ada** | Taksiran panjang kasar (`cm`) atau `null` |
+| `est_width_cm` | Opsional | **Ada** | Taksiran lebar kasar (`cm`) atau `null` |
+| `action` | Ada | **Dihapus** | Redundan 1:1 dengan `decision` |
+| `bottle_detected` | Ada | **Dihapus** | Redundan 1:1 dengan `bottle_count > 0` |
+| `detection_type` | Ada | **Dihapus** | Dipindah ke header `X-Model-Name` |
 
-> **Penting:** Server **tidak lagi** mengirim field `"is_bottle"`. Gunakan `"decision"` dan `"action"` (atau `"bottle_detected"` jika hanya ingin tahu ada botol di frame).
+> **Catatan arsitektur:** Di V2, AI hanya mengeluarkan *verdict visual* (`decision`), bukan perintah aktuator (`open_gate`). Keputusan fisik membuka gate tetap dilakukan oleh ESP32 Utama (*AND gate* bersama load cell & IR).
 
 ---
 
 ## 2. Endpoint Utama: `POST /upload`
 
-Menerima 1 frame gambar botol, menjalankan inferensi model **YOLOv8n 6-kelas** (`HIJAU`, `L`, `M`, `S`, `TUTUP`, `XL`), lalu mengembalikan keputusan penerimaan/penolakan.
-
-> **Catatan:** Membuka `/upload` langsung di browser akan menghasilkan `405 Method Not Allowed`. Ini **normal** karena browser mengirim `GET`, sedangkan `/upload` khusus **`POST`**.
+Menerima 1 frame gambar botol, menjalankan inferensi model **YOLOv8n 6-kelas** (`HIJAU`, `L`, `M`, `S`, `TUTUP`, `XL`), lalu mengembalikan kontrak JSON **9 field**.
 
 ### Request
 - **Method:** `POST`
 - **Path:** `/upload`
-- **Body:** Binary gambar mentah (`JPEG`, `PNG`, atau `WEBP`) — bukan multipart form
+- **Body:** Binary gambar mentah (`JPEG`, `PNG`, atau `WEBP`)
 - **Headers:**
   - `Content-Type: image/jpeg` *(wajib)*
   - `X-API-Key: <RVM_API_KEY>` *(wajib)*
-  - `X-Device-Name: ESP32-CAM-RVM` *(opsional, agar nama device tampil rapi di dashboard)*
+  - `X-Device-Name: ESP32-CAM-RVM` *(opsional)*
+  - `X-ESP-RSSI: -62` *(opsional)*
+  - `X-Preview: 1` *(opsional — mode preview flash 1x tanpa masuk riwayat)*
 
-### Response Headers Tambahan (saat `200 OK`)
+### Response Headers Tambahan (`200 OK`)
 - `X-Scan-Id` — ID scan berurutan pada server
-- `X-Inference-Ms` — waktu inferensi model dalam milidetik
-
-### Skema Response (`200 OK`) — 10 Field Tetap
-
-| Field | Tipe | Nilai / Arti |
-| :--- | :--- | :--- |
-| `timestamp` | `string` | Waktu scan (`"YYYY-MM-DD HH:MM:SS"`) atau format ISO |
-| `bottle_detected` | `boolean` | `true` jika minimal 1 objek botol terdeteksi |
-| `bottle_count` | `integer` | Jumlah botol terdeteksi (hasil deduplikasi IoU) |
-| `bottle_size` | `string \| null` | `"S"`, `"M"`, `"L"`, `"XL"`, atau `null` jika tidak terbaca |
-| `has_cap` | `boolean` | `true` jika tutup botol (`TUTUP`) terdeteksi |
-| `detection_type` | `string` | `"best.pt"` jika botol terdeteksi, `"none"` jika tidak ada botol |
-| `decision` | `string` | `"accept"` atau `"reject"` |
-| `action` | `string` | `"open_gate"` (jika `accept`) atau `"reject_gate"` (jika `reject`) |
-| `confidence` | `float` | Nilai keyakinan `0.0` – `1.0` |
-| `reject_reason` | `string \| null` | `null` jika `accept`, atau salah satu alasan penolakan di bawah |
-| `est_length_cm` | `float \| null` | *(Eksperimental)* estimasi panjang kasar dalam `cm` (aktif jika `Jarak Kamera > 0`) |
-| `est_width_cm` | `float \| null` | *(Eksperimental)* estimasi lebar kasar dalam `cm` (aktif jika `Jarak Kamera > 0`) |
-
-### Nilai `reject_reason`
-
-| Nilai `reject_reason` | Arti |
-| :--- | :--- |
-| `null` | Botol **diterima** (`decision == "accept"`) |
-| `"no_bottle_detected"` | Tidak ada botol di dalam frame |
-| `"multiple_bottles_detected"` | Terdeteksi 2 botol atau lebih sekaligus |
-| `"cap_detected"` | Tutup botol (`TUTUP`) terdeteksi (conf ≥ `0.25`) |
-| `"green_bottle_detected"` | Botol plastik hijau (`HIJAU`) terdeteksi (conf ≥ `0.25`) |
-| `"low_confidence_uncertain"` | Ukuran botol terbaca, tapi confidence < `0.80` (80%) |
-
-### Aturan Threshold Model (`best.pt`)
-- `CONF_RAW`: `0.10`
-- `CONF_CAP_MIN` (`TUTUP`): `0.25`
-- `CONF_GREEN_MIN` (`HIJAU`): `0.25`
-- `CONF_SIZE_MIN` (`S/M/L/XL`): `0.30`
-- `CONF_ACCEPT_MIN`: `0.80`
-
-### Cara Kerja `est_length_cm` & `est_width_cm` *(Opsional, Non-Keputusan)*
-Kedua field ini bersifat **taksiran kasar** untuk keperluan diagnostik dan **tidak memengaruhi** `bottle_size`, `decision`, maupun `action`. Nilai akan bernilai `null` jika **`Jarak Kamera (cm)`** di menu **Pengaturan** diisi `0` atau jika tidak ada botol terdeteksi.
-
-1. Setelah `best.pt` menentukan kelas ukuran (`S / M / L / XL`), server mengurangi jarak kamera ke papan belakang dengan **jari-jari (½ diameter) botol** sesuai kelasnya:
-   - `d_efektif = max(1.0, cam_distance_cm - radius_cm)`
-   - Default jari-jari: `S = 2.9 cm`, `M = 3.3 cm`, `L = 3.7 cm`, `XL = 4.4 cm` (dapat diubah di menu **Pengaturan**; isi `0` jika jarak diukur langsung ke tengah botol).
-2. Lebar bidang gambar dihitung dari sudut pandang kamera (`cam_fov_deg`, default `56°` untuk OV2640):
-   - `W_frame_cm = 2 × d_efektif × tan(cam_fov_deg / 2)`
-   - `cm_per_px = W_frame_cm / lebar_gambar_px`
-3. Estimasi diambil dari sisi terpanjang (`est_length_cm`) dan terpendek (`est_width_cm`) bounding box YOLO. Karena kotak YOLOv8 selalu tegak lurus, botol yang miring diagonal akan menghasilkan angka yang lebih besar dari panjang aslinya.
+- `X-Inference-Ms` — waktu inferensi model (`ms`)
+- `X-Model-Name` — nama file model aktif (mis. `best.pt`)
 
 ---
 
-## 3. Contoh Response JSON
+## 3. Contoh Response JSON V2
 
 ### A. Diterima (`accept`)
 ```json
 {
-  "timestamp": "2026-12-24 15:40:12",
-  "bottle_detected": true,
-  "bottle_count": 1,
-  "bottle_size": "M",
-  "has_cap": false,
-  "detection_type": "best.pt",
+  "timestamp": "2026-12-25T10:30:00+08:00",
   "decision": "accept",
-  "action": "open_gate",
+  "bottle_size": "M",
+  "bottle_count": 1,
+  "has_cap": false,
   "confidence": 0.9412,
-  "reject_reason": null
+  "reject_reason": null,
+  "est_length_cm": 21.9,
+  "est_width_cm": 6.5
 }
 ```
 
 ### B. Ditolak — Botol Bertutup (`cap_detected`)
 ```json
 {
-  "timestamp": "2026-12-24 15:41:05",
-  "bottle_detected": true,
-  "bottle_count": 1,
-  "bottle_size": null,
-  "has_cap": true,
-  "detection_type": "best.pt",
+  "timestamp": "2026-12-25T10:30:10+08:00",
   "decision": "reject",
-  "action": "reject_gate",
-  "confidence": 0.4596,
-  "reject_reason": "cap_detected"
+  "bottle_size": "XL",
+  "bottle_count": 1,
+  "has_cap": true,
+  "confidence": 0.8745,
+  "reject_reason": "cap_detected",
+  "est_length_cm": 20.1,
+  "est_width_cm": 8.4
 }
 ```
 
 ### C. Ditolak — Botol Hijau (`green_bottle_detected`)
 ```json
 {
-  "timestamp": "2026-12-24 15:41:48",
-  "bottle_detected": true,
-  "bottle_count": 1,
-  "bottle_size": "M",
-  "has_cap": false,
-  "detection_type": "best.pt",
+  "timestamp": "2026-12-25T10:30:20+08:00",
   "decision": "reject",
-  "action": "reject_gate",
+  "bottle_size": "M",
+  "bottle_count": 1,
+  "has_cap": false,
   "confidence": 0.7821,
-  "reject_reason": "green_bottle_detected"
+  "reject_reason": "green_bottle_detected",
+  "est_length_cm": 21.4,
+  "est_width_cm": 6.4
 }
 ```
 
 ### D. Ditolak — Lebih dari 1 Botol (`multiple_bottles_detected`)
 ```json
 {
-  "timestamp": "2026-12-24 15:42:10",
-  "bottle_detected": true,
-  "bottle_count": 2,
-  "bottle_size": null,
-  "has_cap": false,
-  "detection_type": "best.pt",
+  "timestamp": "2026-12-25T10:30:30+08:00",
   "decision": "reject",
-  "action": "reject_gate",
-  "confidence": 0.8910,
-  "reject_reason": "multiple_bottles_detected"
+  "bottle_size": null,
+  "bottle_count": 2,
+  "has_cap": false,
+  "confidence": 0.891,
+  "reject_reason": "multiple_bottles_detected",
+  "est_length_cm": null,
+  "est_width_cm": null
 }
 ```
 
 ### E. Ditolak — Confidence Rendah (`low_confidence_uncertain`)
 ```json
 {
-  "timestamp": "2026-12-24 15:42:40",
-  "bottle_detected": true,
-  "bottle_count": 1,
-  "bottle_size": "L",
-  "has_cap": false,
-  "detection_type": "best.pt",
+  "timestamp": "2026-12-25T10:30:40+08:00",
   "decision": "reject",
-  "action": "reject_gate",
+  "bottle_size": "L",
+  "bottle_count": 1,
+  "has_cap": false,
   "confidence": 0.6845,
-  "reject_reason": "low_confidence_uncertain"
+  "reject_reason": "low_confidence_uncertain",
+  "est_length_cm": 23.0,
+  "est_width_cm": 7.4
 }
 ```
 
 ### F. Ditolak — Tidak Ada Botol (`no_bottle_detected`)
 ```json
 {
-  "timestamp": "2026-12-24 15:43:02",
-  "bottle_detected": false,
-  "bottle_count": 0,
-  "bottle_size": null,
-  "has_cap": false,
-  "detection_type": "none",
+  "timestamp": "2026-12-25T10:30:50+08:00",
   "decision": "reject",
-  "action": "reject_gate",
+  "bottle_size": null,
+  "bottle_count": 0,
+  "has_cap": false,
   "confidence": 0.0,
-  "reject_reason": "no_bottle_detected"
+  "reject_reason": "no_bottle_detected",
+  "est_length_cm": null,
+  "est_width_cm": null
 }
 ```
 
-### G. Error Payload (`400 Bad Request`)
-Terjadi jika body kosong atau bukan file gambar valid:
-```json
-{
-  "detail": "Payload bukan gambar valid."
-}
-```
-
-### H. Error Autentikasi (`401 Unauthorized`)
-Terjadi jika request tidak mengirim header `X-API-Key` yang cocok dengan `RVM_API_KEY` di `.env`:
+### G. Error Autentikasi (`401 Unauthorized`)
 ```json
 {
   "detail": "API key tidak valid atau belum dikirim (header X-API-Key)."
@@ -202,56 +152,28 @@ Terjadi jika request tidak mengirim header `X-API-Key` yang cocok dengan `RVM_AP
 
 ---
 
-## 4. Endpoint Pendukung (Remote Trigger / Photobooth)
+## 4. Aturan Threshold & Estimasi Dimensi
+- Default threshold (`app/config.py`, dapat diubah live lewat menu **Pengaturan ESP**):
+  - `CONF_RAW`: `0.10`
+  - `CONF_CAP_MIN`: `0.25`
+  - `CONF_GREEN_MIN`: `0.25`
+  - `CONF_SIZE_MIN`: `0.30`
+  - `CONF_ACCEPT_MIN`: `0.80`
+- Estimasi dimensi kasar (`est_length_cm`, `est_width_cm`):
+  - `d_efektif = max(1.0, cam_distance_cm - radius_cm)` (`S=2.9`, `M=3.3`, `L=3.7`, `XL=4.4 cm`; default `cam_distance_cm = 25.0`, `cam_fov_deg = 56.0`).
+  - `W_frame_cm = 2 × d_efektif × tan(cam_fov_deg / 2)`
+  - `cm_per_px = W_frame_cm / lebar_gambar_px`
+  - Bersifat **non-keputusan** (tidak memengaruhi `decision` maupun `bottle_size`).
+
+---
+
+## 5. Endpoint Pendukung
 
 ### `GET /api/esp/command`
-Dipanggil berkala oleh ESP32-CAM (tiap `2000 ms`) untuk mengecek apakah ada perintah jepret dari tombol **Live ESP Cam** di dashboard web.
-
+Dipanggil berkala oleh ESP32-CAM (tiap `2000 ms`) untuk mengecek perintah & menyinkronkan brightness flash PWM.
 - **Headers wajib:** `X-API-Key: <RVM_API_KEY>`
-- **Headers opsional:** `X-Device-Name: ESP32-CAM-RVM`
 - **Response (`200 OK`):**
   ```json
-  { "command": "NONE" }
+  { "command": "NONE", "flash_brightness": 60 }
   ```
-  atau saat tombol photobooth ditekan:
-  ```json
-  { "command": "CAPTURE" }
-  ```
-  *(Nilai `"CAPTURE"` otomatis di-reset ke `"NONE"` setelah dibaca satu kali.)*
-
-### `POST /api/esp/trigger`
-Dipanggil oleh Web Dashboard untuk menjadwalkan perintah jepret `"CAPTURE"`.
-```json
-{
-  "ok": true,
-  "command": "CAPTURE",
-  "requested_at": "2026-12-24 15:45:00"
-}
-```
-
-### `GET /api/status`
-Cek kesehatan server (bisa dibuka langsung di browser untuk memastikan LAN / Cloudflare Tunnel aktif), berisi informasi `env`, `engine.model`, `engine.classes`, `engine.thresholds`, status `esp`, statistik sesi, dan riwayat scan.
-
----
-
-## 5. Kontrak Serial / UART ESP32-CAM (`espreference/wastebin-cam-v2.ino`)
-
-- **Baud rate:** `115200`
-- **Line ending:** `Newline` (`\n`)
-- **Trigger masuk (dari ESP32 Utama / tes manual):** `CEK_BOTOL` atau `1`
-- **Voting:** `3` potret per sesi, lolos jika minimal **`2` potret `ACCEPT`**
-- **Urutan balasan ke Serial:**
-  1. `ACK_CEK`
-  2. `STATUS:POTRET_1_ACCEPT_M_94%` / `STATUS:POTRET_2_REJECT_cap_detected_46%`
-  3. `STATUS:SKOR_2_DARI_3_ERR_0_SIZE_M`
-  4. Keputusan final:
-     - `HASIL:BOTOL` — lolos voting (≥ 2 dari 3 `ACCEPT`)
-     - `HASIL:BUKAN` — ditolak voting
-     - `HASIL:ERROR` — server gagal dihubungi / kamera belum siap
-
----
-
-## 6. Pembagian Tugas Sistem
-
-- **AI Engine (`pbl-aiengine`):** deteksi visual botol (`S/M/L/XL`, `TUTUP`, `HIJAU`, multi-botol, confidence ≥ 85%), logging diagnostik, dan antrean anotasi dataset.
-- **Backend / ESP32 Utama:** pembacaan sensor berat (*load cell*), aturan konversi poin, manajemen akun/user, dan kontrol aktuator pintu.
+  Nilai `command`: `"NONE"`, `"CAPTURE"` (3x voting), atau `"PREVIEW"` (1x preview flash).

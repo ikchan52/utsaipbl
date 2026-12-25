@@ -149,7 +149,7 @@ export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQue
       const scanLabel = scanId ? `Scan #${scanId}` : "Manual Scan";
       document.getElementById("manualLatency").textContent = `${displayMs.toFixed(1)} ms`;
       document.getElementById("manualMeta").textContent =
-        `${scanLabel} | ${payload.action || "-"} | ${selectedFile.name}`;
+        `${scanLabel} | ${payload.decision || "-"} | ${selectedFile.name}`;
 
       document.getElementById("manualBottleSize").textContent = payload.bottle_size || "-";
       document.getElementById("manualBottleCount").textContent = payload.bottle_count ?? 0;

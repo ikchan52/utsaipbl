@@ -208,18 +208,17 @@ PotretResult kirimSatuPotret(int nomorPotret) {
       String payload = http.getString();
       http.end();
 
-      // Validasi kontrak 10-field pbl-aiengine ("decision" & "action")
+      // Validasi kontrak V2 9-field pbl-aiengine ("decision")
       String decision = extractJsonStringField(payload, "decision");
-      String action   = extractJsonStringField(payload, "action");
 
-      if (decision.length() > 0 && action.length() > 0) {
+      if (decision.length() > 0) {
         res.ok           = true;
         res.decision     = decision;
-        res.action       = action;
+        res.action       = (decision == "accept") ? "open_gate" : "reject_gate";
         res.bottleSize   = extractJsonStringField(payload, "bottle_size");
         res.rejectReason = extractJsonStringField(payload, "reject_reason");
         res.confidence   = extractJsonFloatField(payload, "confidence");
-        res.accepted     = (decision == "accept" && action == "open_gate");
+        res.accepted     = (decision == "accept");
 
         int confPct = (int)(res.confidence * 100.0f + 0.5f);
         if (res.accepted) {

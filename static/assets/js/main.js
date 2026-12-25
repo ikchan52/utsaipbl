@@ -1,5 +1,5 @@
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224al";
-import { initManualCheck } from "./modules/manual-check.js?v=20261224ac";
+import { initManualCheck } from "./modules/manual-check.js?v=20261225c";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261224aj";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
