@@ -45,7 +45,7 @@ $env:RVM_ENV="dev"; .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port
 
 | Tujuan | Alamat / URL |
 | :--- | :--- |
-| **Web Dashboard (5 Menu)** | `http://127.0.0.1:8000` |
+| **Web Dashboard (6 Menu)** | `http://127.0.0.1:8000` |
 | **Swagger UI (Dokumentasi API)** | `http://127.0.0.1:8000/docs` |
 | **Status JSON & Info Mode (`env`)** | `http://127.0.0.1:8000/api/status` |
 | **Antrean Anotasi API** | `http://127.0.0.1:8000/api/queue` |
@@ -57,7 +57,7 @@ $env:RVM_ENV="dev"; .\.venv\Scripts\uvicorn.exe server:app --host 0.0.0.0 --port
 
 ## 3. Cara Menghentikan Server
 
-Tekan **`Ctrl + C`** di terminal tempat server sedang berjalan.
+Tekan **`Ctrl + C`** satu kali di terminal tempat server sedang berjalan (server otomatis menutup koneksi SSE dan berhenti bersih dalam ≤ 2 detik).
 
 ---
 
