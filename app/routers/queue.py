@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from app.config import PREVIEW_PATH
 from app.services.logging_store import find_scan_entry, snapshot_paths
 from app.services.queue_store import (
     build_pending_queue_zip,
@@ -18,7 +19,7 @@ from app.services.queue_store import (
     save_queue_settings,
     upsert_queue_item,
 )
-from app.state import queue_lock
+from app.state import queue_lock, state, state_lock
 
 router = APIRouter(prefix="/api/queue")
 
@@ -91,6 +92,76 @@ async def export_queue_zip(include_labels: bool = True):
             "Cache-Control": "no-store",
         },
     )
+
+
+class FromPreviewPayload(BaseModel):
+    tag: QueueTagPayload | None = None
+
+
+@router.post("/from-preview")
+async def add_preview_to_queue(payload: FromPreviewPayload | None = None):
+    if not PREVIEW_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Belum ada foto preview yang tersedia untuk disimpan.",
+        )
+    raw_bytes = PREVIEW_PATH.read_bytes()
+    if not raw_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="File preview kosong.",
+        )
+
+    with queue_lock:
+        existing_items = load_queue_items()
+        max_queue_id = max((int(it.get("scan_id") or 0) for it in existing_items), default=0)
+    with state_lock:
+        next_scan_id = max(state.scan_id, max_queue_id) + 1
+        state.scan_id = next_scan_id
+
+    raw_snap, _ = snapshot_paths(next_scan_id)
+    raw_snap.parent.mkdir(parents=True, exist_ok=True)
+    raw_snap.write_bytes(raw_bytes)
+
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    entry = {
+        "scan_id": next_scan_id,
+        "source": "ESP32-CAM (Dataset 1x)",
+        "timestamp": now_str,
+        "decision": "reject",
+        "reject_reason": None,
+        "bottle_size": None,
+        "confidence": 0.0,
+    }
+    item = upsert_queue_item(entry, reason_queued="dataset_1x", force_pending=True)
+    if payload is not None and payload.tag is not None:
+        with queue_lock:
+            items = load_queue_items()
+            target = next((it for it in items if int(it.get("scan_id") or 0) == next_scan_id), None)
+            if target is not None:
+                target["tag"] = build_tag_dict(
+                    next_scan_id,
+                    bottle_name=payload.tag.bottle_name,
+                    volume_ml=payload.tag.volume_ml,
+                    size=payload.tag.size,
+                    is_green=payload.tag.is_green,
+                    is_capped=payload.tag.is_capped,
+                    is_bg=payload.tag.is_bg,
+                    tagged=True,
+                )
+                target["updated_at"] = now_str
+                save_queue_items(items)
+                item = target
+    with queue_lock:
+        all_items = load_queue_items()
+        summary = queue_summary(all_items)
+        max_sequences = collect_max_sequence_map(all_items)
+    return {
+        "scan_id": next_scan_id,
+        "item": {**item, "has_snapshot": True},
+        "summary": summary,
+        "max_sequences": max_sequences,
+    }
 
 
 @router.post("/{scan_id}")

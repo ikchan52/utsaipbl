@@ -1,12 +1,14 @@
-import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261226a";
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261226c";
+import { initTrainingPhotoboothModule } from "./modules/training-photobooth.js?v=20261226c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261225c";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261224aj";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
-import { initSettingsModule } from "./modules/settings.js?v=20261226a";
+import { initSettingsModule } from "./modules/settings.js?v=20261226b";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
+  training: { navId: "navTraining", viewId: "viewTraining", title: "Training Photobooth" },
   manual: { navId: "navManual", viewId: "viewManual", title: "Manual Check" },
   history: { navId: "navHistory", viewId: "viewHistory", title: "Riwayat Scan" },
   queue: { navId: "navQueue", viewId: "viewQueue", title: "Antrean Anotasi" },
@@ -127,6 +129,9 @@ queueModule = initQueueModule({
 const espTelemetryModule = initEspTelemetryModule({
   onOpenSnapshot: (scanId, triggerEl) => historyModule.openSnapshotModal(scanId, triggerEl),
 });
+const trainingPhotoboothModule = initTrainingPhotoboothModule({
+  onQueueChanged: fetchStatus,
+});
 
 manualCheckModule = initManualCheck({
   onUploadSuccess: fetchStatus,
@@ -144,6 +149,7 @@ function renderStatus(data) {
   }
 
   espTelemetryModule.render(data);
+  trainingPhotoboothModule.render(data);
   historyModule.updatePanel(data);
   queueModule.updateBadgeFromStatus(data.queue_pending_count);
 }
@@ -253,7 +259,11 @@ function connectEvents() {
       if (msg.type === "connected" || msg.type === "status") {
         scheduleStatusRefresh();
       } else if (msg.type === "preview") {
-        espTelemetryModule.onPreviewReady();
+        if (trainingPhotoboothModule.isWaitingOrActive()) {
+          trainingPhotoboothModule.onPreviewReady();
+        } else {
+          espTelemetryModule.onPreviewReady();
+        }
       } else if (msg.type === "queue") {
         scheduleStatusRefresh();
         queueModule.fetchQueue();

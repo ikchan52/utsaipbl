@@ -48,6 +48,13 @@
             </span>
           </button>
 
+          <button type="button" class="nav-link-btn" id="navTraining" data-menu="training" aria-current="false" title="Training Photobooth">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">photo_library</span>
+              <span class="nav-text">Training Photobooth</span>
+            </span>
+          </button>
+
           <button type="button" class="nav-link-btn" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
             <span class="nav-link-left">
               <span class="ms-icon nav-svg" aria-hidden="true">upload</span>
@@ -244,7 +251,127 @@
           </div>
         </section>
 
-        <!-- MENU 2: MANUAL CHECK -->
+        <!-- MENU 2: TRAINING PHOTOBOOTH -->
+        <section id="viewTraining" class="view" aria-labelledby="pageTitle">
+          <div class="surface-card">
+            <div class="surface-head" style="flex-wrap:wrap;gap:10px;">
+              <div class="row-actions" style="flex-wrap:wrap;gap:8px;">
+                <h2 class="surface-title">Training Photobooth</h2>
+                <span class="badge badge-ghost" id="tpPhaseBadge">Offline</span>
+              </div>
+              <div class="row-actions" style="flex-wrap:wrap;gap:8px;">
+                <span class="badge badge-outline mono" id="tpSavedCount" style="white-space:nowrap;">0 tersimpan</span>
+                <button type="button" class="btn btn-ghost btn-sm btn-action" id="tpDoneBtn" hidden>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">close</span>
+                  <span>Selesai</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-body">
+              <!-- Tahap 1: Siaga / Memotret -->
+              <div id="tpReadyStage" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+                <div style="width:100%;max-width:960px;aspect-ratio:16/9;max-height:56vh;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
+                  <span class="ms-icon" style="font-size:36px;color:var(--ink-3);" aria-hidden="true">photo_camera</span>
+                  <div style="font-size:15px;font-weight:700;color:var(--ink);margin-top:8px;" id="tpEmptyTitle">Siap memotret</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-action" id="tpCaptureBtn" disabled>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                  <span id="tpCaptureLabel">Jepret 1x Foto</span>
+                </button>
+              </div>
+
+              <!-- Tahap 2: 2 Kolom (Foto Asli + Tagging) -->
+              <div id="tpTagStage" class="tag-modal-grid" hidden>
+                <div>
+                  <div class="viewport-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span>Foto Asli (Tanpa Bounding Box)</span>
+                    <span class="badge badge-ghost mono" id="tpMetaBadge" hidden></span>
+                  </div>
+                  <div class="viewport has-media" id="tpViewport">
+                    <img id="tpPreviewImg" width="800" height="600" alt="Hasil jepret dataset ESP32-CAM" />
+                  </div>
+                </div>
+
+                <form class="tag-form" id="tpTagForm">
+                  <div class="tag-name-vol-row">
+                    <div class="tag-field">
+                      <label class="tag-field-label" for="tpTagNameInput">Nama Botol</label>
+                      <input type="text" id="tpTagNameInput" class="input input-bordered input-sm" placeholder="Contoh: Pocari Sweat, Aqua" maxlength="60" autocomplete="off" />
+                    </div>
+                    <div class="tag-field">
+                      <label class="tag-field-label" for="tpTagVolumeInput">Volume (mL)</label>
+                      <input type="number" id="tpTagVolumeInput" class="input input-bordered input-sm mono" placeholder="600" min="1" max="10000" inputmode="numeric" />
+                    </div>
+                  </div>
+
+                  <div class="tag-vol-chips" id="tpTagVolChips">
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="330">330</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="350">350</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="500">500</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="600">600</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="750">750</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="1000">1000</button>
+                    <button type="button" class="btn btn-outline btn-xs" data-tp-vol="1500">1500</button>
+                  </div>
+
+                  <div class="tag-field">
+                    <span class="tag-field-label">Tipe / Warna Khusus</span>
+                    <div class="tag-check-row">
+                      <label class="queue-toggle-label" for="tpTagIsGreen">
+                        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="tpTagIsGreen" />
+                        <span>Botol Hijau (HIJAU)</span>
+                      </label>
+                      <label class="queue-toggle-label" for="tpTagIsBg">
+                        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="tpTagIsBg" />
+                        <span>Bukan Botol / Kosong (BG)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="tag-field">
+                    <span class="tag-field-label">Ukuran Botol</span>
+                    <div class="tag-size-group" id="tpTagSizeGroup">
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-size="S">S</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-size="M">M</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-size="L">L</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-size="XL">XL</button>
+                    </div>
+                  </div>
+
+                  <div class="tag-field">
+                    <span class="tag-field-label">Status Tutup</span>
+                    <div class="tag-cap-group" id="tpTagCapGroup">
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-cap="false">Uncapped (Terbuka)</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-tp-cap="true">Capped (Bertutup)</button>
+                    </div>
+                  </div>
+
+                  <div class="tag-preview-box">
+                    <span>Kelas YOLO final: <strong id="tpTagPreviewClass">-</strong></span>
+                    <span>Nama file ekspor: <strong id="tpTagPreviewFile">-</strong></span>
+                  </div>
+
+                  <div class="tag-modal-actions" style="flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" id="tpRetakeBtn">
+                      Jepret Ulang
+                    </button>
+                    <button type="submit" class="btn btn-outline btn-sm" id="tpSaveBtn">
+                      Simpan ke Antrean
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="tpSaveNextBtn">
+                      Simpan &amp; Jepret Lagi
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="pb-hint" id="tpFeedback" role="status" aria-live="polite" style="text-align:center;margin-top:8px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 3: MANUAL CHECK -->
         <section id="viewManual" class="view" aria-labelledby="pageTitle">
           <div id="manualUploadSection" class="manual-stage active">
             <div class="surface-card">
@@ -674,6 +801,14 @@
                       </div>
                       <input type="range" id="settingFlashBrightness" class="range range-warning range-sm" min="0" max="255" step="5" value="60" />
                     </div>
+                    <div class="slider-row" style="margin-top:12px;">
+                      <div class="slider-head">
+                        <label for="settingRoiTopPct">Crop Atas Frame ESP32-CAM (%)</label>
+                        <strong class="mono" id="settingRoiTopPctVal">0% (nonaktif)</strong>
+                      </div>
+                      <input type="range" id="settingRoiTopPct" class="range range-primary range-sm" min="0" max="60" step="1" value="0" />
+                      <span style="font-size:12px;color:var(--ink-3);">Hanya berlaku untuk ESP32-CAM (Live Inference, Preview &amp; Auto-simpan). Manual Check tidak ikut dipotong.</span>
+                    </div>
                   </div>
 
                   <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px;">
@@ -922,6 +1057,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261226a"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261226c"></script>
 </body>
 </html>

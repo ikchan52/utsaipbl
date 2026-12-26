@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from app.config import MODEL_PATH, PREVIEW_PATH
 from app.events import publish_event
 from app.security import verify_api_key
+from app.services.ai_settings import load_ai_settings
 from app.services.inference import run_inference
 from app.services.logging_store import record_error_scan
 from app.state import state, state_lock
@@ -108,6 +109,17 @@ async def receive_image(request: Request, response: Response):
         record_error_scan(source, client_ip, len(body), "Payload bukan gambar JPEG valid")
         publish_event("status")
         raise HTTPException(status_code=400, detail="Payload bukan gambar valid.")
+
+    if source == "ESP32-CAM":
+        roi_top_pct = int(load_ai_settings().get("roi_top_pct", 0) or 0)
+        if roi_top_pct > 0:
+            height = image.shape[0]
+            top_px = min(max(0, int(round(height * roi_top_pct / 100.0))), max(0, height - 64))
+            if top_px > 0:
+                image = image[top_px:, :, :].copy()
+                ok, encoded = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+                if ok:
+                    body = encoded.tobytes()
 
     is_preview = (request.headers.get("x-preview") or "").strip() == "1"
     if is_preview:

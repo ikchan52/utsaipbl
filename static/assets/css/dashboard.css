@@ -938,7 +938,8 @@ html[data-theme="dark"] .table-scroll .table tbody tr:hover td {
 }
 
 /* ---------- Live ESP Cam Photobooth ---------- */
-#viewEsp [hidden] {
+#viewEsp [hidden],
+#viewTraining [hidden] {
   display: none !important;
 }
 

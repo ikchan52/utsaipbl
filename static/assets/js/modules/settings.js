@@ -16,6 +16,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const radiusXLInput = document.getElementById("settingRadiusXL");
   const flashInput = document.getElementById("settingFlashBrightness");
   const flashVal = document.getElementById("settingFlashBrightnessVal");
+  const roiTopInput = document.getElementById("settingRoiTopPct");
+  const roiTopVal = document.getElementById("settingRoiTopPctVal");
   const guideBtn = document.getElementById("dimGuideBtn");
   const guideModalEl = document.getElementById("dimGuideModal");
   const guideCloseBtn = document.getElementById("dimGuideCloseBtn");
@@ -43,6 +45,10 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
       const pct = Math.round((pwm / 255) * 100);
       flashVal.textContent = `${pwm} / 255 (${pct}%)`;
     }
+    if (roiTopVal && roiTopInput) {
+      const crop = Number(roiTopInput.value) || 0;
+      roiTopVal.textContent = crop > 0 ? `${crop}%` : "0% (nonaktif)";
+    }
   }
 
   function applySettingsData(data) {
@@ -59,6 +65,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     if (radiusLInput) radiusLInput.value = String(Number(s.radius_l_cm ?? 3.7));
     if (radiusXLInput) radiusXLInput.value = String(Number(s.radius_xl_cm ?? 4.4));
     if (flashInput) flashInput.value = String(Math.round(Number(s.flash_brightness ?? 60)));
+    if (roiTopInput) roiTopInput.value = String(Math.round(Number(s.roi_top_pct ?? 0)));
     updateSliderLabels();
   }
 
@@ -94,6 +101,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
         radius_l_cm: Math.min(20, Math.max(0, Number(radiusLInput ? radiusLInput.value : 3.7) || 0)),
         radius_xl_cm: Math.min(20, Math.max(0, Number(radiusXLInput ? radiusXLInput.value : 4.4) || 0)),
         flash_brightness: Math.min(255, Math.max(0, Math.round(Number(flashInput ? flashInput.value : 60) || 0))),
+        roi_top_pct: Math.min(60, Math.max(0, Math.round(Number(roiTopInput ? roiTopInput.value : 0) || 0))),
       };
       const res = await fetch("/api/settings", {
         method: "PUT",
@@ -159,7 +167,7 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     }
   });
 
-  [acceptInput, capInput, greenInput, sizeInput, flashInput].forEach((el) => {
+  [acceptInput, capInput, greenInput, sizeInput, flashInput, roiTopInput].forEach((el) => {
     if (el) el.addEventListener("input", updateSliderLabels);
   });
   if (formEl) formEl.addEventListener("submit", saveSettings);
