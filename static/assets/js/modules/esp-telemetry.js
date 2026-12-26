@@ -35,7 +35,14 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   const readyDescEl = document.getElementById("pbReadyDesc");
   const triggerBtn = document.getElementById("espTriggerBtn");
   const triggerBtnLabel = document.getElementById("espTriggerBtnLabel");
+  const previewBtn = document.getElementById("espPreviewBtn");
   const feedbackEl = document.getElementById("espTriggerFeedback");
+
+  const previewStageEl = document.getElementById("pbPreviewStage");
+  const previewWaitBoxEl = document.getElementById("pbPreviewWaitBox");
+  const previewResultBoxEl = document.getElementById("pbPreviewResultBox");
+  const previewImgEl = document.getElementById("pbPreviewImg");
+  const previewMetaEl = document.getElementById("pbPreviewMeta");
 
   const captureStageEl = document.getElementById("pbCaptureStage");
   const countdownBoxEl = document.getElementById("pbCountdownBox");
@@ -66,12 +73,19 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     if (readyStageEl) readyStageEl.classList.toggle("active", phase === "ready");
     if (captureStageEl) captureStageEl.classList.toggle("active", phase === "countdown" || phase === "capturing");
     if (resultStageEl) resultStageEl.classList.toggle("active", phase === "result");
+    if (previewStageEl) previewStageEl.classList.toggle("active", phase === "preview_wait" || phase === "preview_result");
 
     if (countdownBoxEl) countdownBoxEl.hidden = phase !== "countdown";
     if (progressBoxEl) progressBoxEl.hidden = phase !== "capturing";
+    if (previewWaitBoxEl) previewWaitBoxEl.hidden = phase !== "preview_wait";
+    if (previewResultBoxEl) previewResultBoxEl.hidden = phase !== "preview_result";
     if (viewToggleGroupEl) viewToggleGroupEl.hidden = phase !== "result";
-    if (resetBtn) resetBtn.hidden = phase !== "result";
-    if (doneBtn) doneBtn.hidden = phase !== "result";
+    if (resetBtn) {
+      resetBtn.hidden = phase !== "result" && phase !== "preview_result";
+      const labelSpan = resetBtn.querySelector("span:last-child");
+      if (labelSpan) labelSpan.textContent = phase === "preview_result" ? "Preview Ulang" : "Jepret Lagi";
+    }
+    if (doneBtn) doneBtn.hidden = phase !== "result" && phase !== "preview_result";
 
     if (phaseBadgeEl) {
       const labelMap = {
@@ -79,6 +93,8 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
         countdown: "Countdown",
         capturing: "Memotret",
         result: "Selesai",
+        preview_wait: "Preview",
+        preview_result: "Preview",
       };
       phaseBadgeEl.textContent = labelMap[phase] || "Siaga";
     }
@@ -99,6 +115,9 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     }
     if (triggerBtn && phase === "ready") {
       triggerBtn.disabled = !espOnline;
+    }
+    if (previewBtn && phase === "ready") {
+      previewBtn.disabled = !espOnline;
     }
     if (triggerBtnLabel && phase === "ready") {
       triggerBtnLabel.textContent = "Jepret (3x Potret)";
@@ -281,8 +300,60 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     }
   }
 
+  let previewTimeoutTimer = null;
+
+  function clearPreviewTimer() {
+    if (previewTimeoutTimer !== null) {
+      clearTimeout(previewTimeoutTimer);
+      previewTimeoutTimer = null;
+    }
+  }
+
+  async function startPreview() {
+    if (!espOnline) {
+      setFeedback("ESP32-CAM belum terhubung.", true);
+      return;
+    }
+    clearCountdown();
+    clearPreviewTimer();
+    setFeedback("", false);
+    setStage("preview_wait");
+
+    try {
+      const res = await fetch("/api/esp/trigger?mode=preview", { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      previewTimeoutTimer = setTimeout(() => {
+        if (phase === "preview_wait") {
+          resetToReady();
+          setFeedback("Waktu habis: belum ada foto preview dari ESP32-CAM.", true);
+        }
+      }, 20000);
+    } catch (err) {
+      resetToReady();
+      setFeedback(`Gagal mengirim perintah preview: ${err.message}`, true);
+    }
+  }
+
+  function onPreviewReady() {
+    clearPreviewTimer();
+    if (!previewImgEl) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    previewImgEl.src = `/api/image/preview?t=${Date.now()}`;
+    if (previewMetaEl) {
+      previewMetaEl.textContent = `Preview 1x Foto · ${hh}:${mm}:${ss} · tanpa riwayat`;
+    }
+    setStage("preview_result");
+  }
+
   function resetToReady() {
     clearCountdown();
+    clearPreviewTimer();
     capturedScans = [];
     viewMode = "raw";
     setFeedback("", false);
@@ -417,7 +488,16 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   }
 
   if (triggerBtn) triggerBtn.addEventListener("click", startPhotobooth);
-  if (resetBtn) resetBtn.addEventListener("click", startPhotobooth);
+  if (previewBtn) previewBtn.addEventListener("click", startPreview);
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      if (phase === "preview_result") {
+        startPreview();
+      } else {
+        startPhotobooth();
+      }
+    });
+  }
   if (doneBtn) doneBtn.addEventListener("click", resetToReady);
   if (viewRawBtn) {
     viewRawBtn.addEventListener("click", () => {
@@ -447,7 +527,7 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
     if (!espView || !espView.classList.contains("active")) return;
     const modalOpen = !document.getElementById("snapshotModal")?.hidden || !document.getElementById("queueTagModal")?.hidden;
     if (modalOpen) return;
-    if (e.key === "Escape" && phase === "result") {
+    if (e.key === "Escape" && (phase === "result" || phase === "preview_result" || phase === "preview_wait")) {
       resetToReady();
       return;
     }
@@ -463,5 +543,5 @@ export function initEspTelemetryModule({ onOpenSnapshot } = {}) {
   setStage("ready");
   renderReadiness();
 
-  return { render };
+  return { render, onPreviewReady };
 }

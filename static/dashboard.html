@@ -9,7 +9,7 @@
   <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
   <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
   <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
-  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261225b" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261226b" />
 </head>
 <body>
   <div class="app-shell">
@@ -176,10 +176,16 @@
                   <div class="pb-ready-desc" id="pbReadyDesc">
                     Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke LAN atau Cloudflare Tunnel yang sama.
                   </div>
-                  <button type="button" class="btn btn-primary btn-action pb-shutter-btn" id="espTriggerBtn" disabled>
-                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
-                    <span id="espTriggerBtnLabel">Jepret (3x Potret)</span>
-                  </button>
+                  <div class="row-actions" style="justify-content:center;flex-wrap:wrap;gap:10px;">
+                    <button type="button" class="btn btn-primary btn-action pb-shutter-btn" id="espTriggerBtn" disabled>
+                      <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                      <span id="espTriggerBtnLabel">Jepret (3x Potret)</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-action pb-shutter-btn" id="espPreviewBtn" disabled>
+                      <span class="ms-icon ms-icon-sm" aria-hidden="true">visibility</span>
+                      <span>Preview 1x Foto</span>
+                    </button>
+                  </div>
                   <div class="pb-hint" id="espTriggerFeedback" role="status" aria-live="polite"></div>
                 </div>
               </div>
@@ -216,6 +222,23 @@
                   <span class="badge mono" id="pbVerdictScore">0 / 3</span>
                 </div>
                 <div class="pb-slots-grid" id="pbResultGrid"></div>
+              </div>
+
+              <!-- Tahap 4: Preview 1x Foto (Fokus 1 Slot Besar) -->
+              <div class="pb-stage" id="pbPreviewStage">
+                <div class="pb-countdown-box" id="pbPreviewWaitBox" hidden>
+                  <div class="pb-ready-icon" aria-hidden="true">
+                    <span class="ms-icon">hourglass_top</span>
+                  </div>
+                  <div class="pb-ready-title">Mengambil foto preview...</div>
+                  <div class="pb-ready-desc">ESP32-CAM memotret 1x tanpa riwayat &amp; tanpa UART ke ESP32 Utama.</div>
+                </div>
+                <div id="pbPreviewResultBox" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;" hidden>
+                  <div class="viewport" style="width:100%;max-width:760px;aspect-ratio:4/3;max-height:58vh;background:var(--surface-soft);border:1px solid var(--line);border-radius:12px;overflow:hidden;">
+                    <img id="pbPreviewImg" width="800" height="600" alt="Preview foto tunggal ESP32-CAM" style="width:100%;height:100%;object-fit:contain;" />
+                  </div>
+                  <span class="badge badge-ghost mono" id="pbPreviewMeta">Preview 1x Foto · tanpa riwayat</span>
+                </div>
               </div>
             </div>
           </div>
@@ -603,11 +626,10 @@
 
         <!-- MENU 6: PENGATURAN ESP -->
         <section id="viewSettings" class="view" aria-labelledby="pageTitle">
-          <div class="settings-grid">
-            <!-- Kolom Kiri: Threshold AI & Dimensi -->
+          <div style="max-width:740px;margin:0 auto;width:100%;">
             <div class="surface-card">
               <div class="surface-head">
-                <h2 class="surface-title">Kalibrasi AI &amp; Dimensi</h2>
+                <h2 class="surface-title">Pengaturan AI, Flash &amp; Dimensi</h2>
                 <span id="settingsFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
               </div>
               <div class="surface-body">
@@ -642,6 +664,16 @@
                       <strong class="mono" id="settingSizeMinVal">30%</strong>
                     </div>
                     <input type="range" id="settingSizeMin" class="range range-info range-sm" min="10" max="95" step="1" value="30" />
+                  </div>
+
+                  <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;">
+                    <div class="slider-row">
+                      <div class="slider-head">
+                        <label for="settingFlashBrightness">Flash Brightness ESP32-CAM (PWM 0-255)</label>
+                        <strong class="mono" id="settingFlashBrightnessVal">60 / 255 (24%)</strong>
+                      </div>
+                      <input type="range" id="settingFlashBrightness" class="range range-warning range-sm" min="0" max="255" step="5" value="60" />
+                    </div>
                   </div>
 
                   <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px;">
@@ -687,38 +719,6 @@
                     <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Pengaturan</button>
                   </div>
                 </form>
-              </div>
-            </div>
-
-            <!-- Kolom Kanan: Flash & Preview -->
-            <div class="surface-card">
-              <div class="surface-head">
-                <h2 class="surface-title">Flash &amp; Preview ESP32-CAM</h2>
-                <span id="espPreviewFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
-              </div>
-              <div class="surface-body" style="display:flex;flex-direction:column;gap:14px;">
-                <div class="slider-row">
-                  <div class="slider-head">
-                    <label for="settingFlashBrightness">Flash Brightness (PWM 0-255)</label>
-                    <strong class="mono" id="settingFlashBrightnessVal">60 / 255 (24%)</strong>
-                  </div>
-                  <input type="range" id="settingFlashBrightness" class="range range-warning range-sm" min="0" max="255" step="5" value="60" />
-                </div>
-
-                <div class="row-actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
-                  <span style="font-size:12px;color:var(--ink-2);">Simpan dulu, lalu klik Preview (1x foto tanpa riwayat &amp; UART).</span>
-                  <button type="button" class="btn btn-outline btn-sm btn-action" id="espPreviewBtn">
-                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
-                    <span>Preview 1x Foto</span>
-                  </button>
-                </div>
-
-                <div class="viewport" style="aspect-ratio:4/3;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
-                  <img id="espPreviewImg" class="is-hidden" width="800" height="600" alt="Preview foto tunggal ESP32-CAM" style="width:100%;height:100%;object-fit:contain;" />
-                  <div id="espPreviewPlaceholder" class="empty-state">
-                    Belum ada foto preview. Klik "Preview 1x Foto" untuk menguji flash.
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -922,6 +922,6 @@
     </div>
   </div>
 
-  <script type="module" src="/static/assets/js/main.js?v=20261225c"></script>
+  <script type="module" src="/static/assets/js/main.js?v=20261226a"></script>
 </body>
 </html>

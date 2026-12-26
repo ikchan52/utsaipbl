@@ -1,9 +1,9 @@
-import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261224al";
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261226a";
 import { initManualCheck } from "./modules/manual-check.js?v=20261225c";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261224aj";
 import { initQueueModule } from "./modules/queue.js?v=20261224i";
-import { initSettingsModule } from "./modules/settings.js?v=20261225b";
+import { initSettingsModule } from "./modules/settings.js?v=20261226a";
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
@@ -253,7 +253,7 @@ function connectEvents() {
       if (msg.type === "connected" || msg.type === "status") {
         scheduleStatusRefresh();
       } else if (msg.type === "preview") {
-        settingsModule.onPreviewReady();
+        espTelemetryModule.onPreviewReady();
       } else if (msg.type === "queue") {
         scheduleStatusRefresh();
         queueModule.fetchQueue();

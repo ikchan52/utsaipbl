@@ -16,10 +16,6 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   const radiusXLInput = document.getElementById("settingRadiusXL");
   const flashInput = document.getElementById("settingFlashBrightness");
   const flashVal = document.getElementById("settingFlashBrightnessVal");
-  const previewBtn = document.getElementById("espPreviewBtn");
-  const previewFeedbackEl = document.getElementById("espPreviewFeedback");
-  const previewImgEl = document.getElementById("espPreviewImg");
-  const previewPlaceholderEl = document.getElementById("espPreviewPlaceholder");
   const guideBtn = document.getElementById("dimGuideBtn");
   const guideModalEl = document.getElementById("dimGuideModal");
   const guideCloseBtn = document.getElementById("dimGuideCloseBtn");
@@ -49,60 +45,14 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
     }
   }
 
-  function setPreviewFeedback(text, isError = false) {
-    if (!previewFeedbackEl) return;
-    previewFeedbackEl.textContent = text;
-    previewFeedbackEl.classList.toggle("error", isError);
-  }
-
-  function refreshPreviewImage() {
-    if (!previewImgEl) return;
-    const probe = new Image();
-    const url = `/api/image/preview?t=${Date.now()}`;
-    probe.onload = () => {
-      previewImgEl.src = url;
-      previewImgEl.classList.remove("is-hidden");
-      if (previewPlaceholderEl) previewPlaceholderEl.hidden = true;
-    };
-    probe.onerror = () => {
-      previewImgEl.classList.add("is-hidden");
-      if (previewPlaceholderEl) previewPlaceholderEl.hidden = false;
-    };
-    probe.src = url;
-  }
-
-  function onPreviewReady() {
-    refreshPreviewImage();
-    setPreviewFeedback("Foto preview diterima.");
-    if (previewBtn) previewBtn.disabled = false;
-  }
-
-  async function requestPreview() {
-    if (previewBtn) previewBtn.disabled = true;
-    setPreviewFeedback("Menunggu ESP32-CAM...");
-    try {
-      const res = await fetch("/api/esp/trigger?mode=preview", { method: "POST" });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `HTTP ${res.status}`);
-      }
-      setTimeout(() => {
-        if (previewBtn) previewBtn.disabled = false;
-      }, 15000);
-    } catch (err) {
-      setPreviewFeedback(`Gagal trigger preview: ${err.message}`, true);
-      if (previewBtn) previewBtn.disabled = false;
-    }
-  }
-
   function applySettingsData(data) {
     const s = data.settings || {};
     currentRaw = Number(s.conf_raw ?? 0.10);
-    if (acceptInput) acceptInput.value = String(Math.round(Number(s.conf_accept_min ?? 0.85) * 100));
+    if (acceptInput) acceptInput.value = String(Math.round(Number(s.conf_accept_min ?? 0.80) * 100));
     if (capInput) capInput.value = String(Math.round(Number(s.conf_cap_min ?? 0.25) * 100));
     if (greenInput) greenInput.value = String(Math.round(Number(s.conf_green_min ?? 0.25) * 100));
     if (sizeInput) sizeInput.value = String(Math.round(Number(s.conf_size_min ?? 0.30) * 100));
-    if (camDistInput) camDistInput.value = String(Number(s.cam_distance_cm ?? 0));
+    if (camDistInput) camDistInput.value = String(Number(s.cam_distance_cm ?? 25));
     if (camFovInput) camFovInput.value = String(Number(s.cam_fov_deg ?? 56));
     if (radiusSInput) radiusSInput.value = String(Number(s.radius_s_cm ?? 2.9));
     if (radiusMInput) radiusMInput.value = String(Number(s.radius_m_cm ?? 3.3));
@@ -118,7 +68,6 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       applySettingsData(data);
-      refreshPreviewImage();
     } catch (err) {
       setFeedback(`Gagal memuat pengaturan: ${err.message}`, true);
     }
@@ -213,9 +162,8 @@ export function initSettingsModule({ onSettingsChanged } = {}) {
   [acceptInput, capInput, greenInput, sizeInput, flashInput].forEach((el) => {
     if (el) el.addEventListener("input", updateSliderLabels);
   });
-  if (previewBtn) previewBtn.addEventListener("click", requestPreview);
   if (formEl) formEl.addEventListener("submit", saveSettings);
   if (resetBtn) resetBtn.addEventListener("click", resetSettings);
 
-  return { fetchSettings, onPreviewReady };
+  return { fetchSettings };
 }
