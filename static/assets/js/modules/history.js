@@ -68,7 +68,7 @@ function formatRowSummary(item) {
     case "green_bottle_detected":
       return `Botol hijau · ${confPct}`;
     case "low_confidence_uncertain":
-      return `${item.bottle_size ? `Botol ${item.bottle_size} (<85%)` : "Conf < 85%"} · ${confPct}`;
+      return `${item.bottle_size ? `Botol ${item.bottle_size} (ragu)` : "Conf rendah"} · ${confPct}`;
     default: {
       const base = formatRejectReason(item.reject_reason);
       return confVal > 0 ? `${base} · ${confPct}` : base;

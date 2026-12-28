@@ -2,8 +2,8 @@ import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261226c";
 import { initTrainingPhotoboothModule } from "./modules/training-photobooth.js?v=20261226c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261225c";
 import { initNetworkModule } from "./modules/network.js?v=20261224y";
-import { initHistoryModule } from "./modules/history.js?v=20261224aj";
-import { initQueueModule } from "./modules/queue.js?v=20261224i";
+import { initHistoryModule } from "./modules/history.js?v=20261228a";
+import { initQueueModule } from "./modules/queue.js?v=20261228a";
 import { initSettingsModule } from "./modules/settings.js?v=20261226b";
 
 const MENU_CONFIG = {

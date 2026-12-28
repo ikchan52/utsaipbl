@@ -56,7 +56,7 @@ const REJECT_REASON_MAP = {
   multiple_bottles_detected: "Lebih dari 1 botol",
   cap_detected: "Tutup terdeteksi",
   green_bottle_detected: "Botol hijau terdeteksi",
-  low_confidence_uncertain: "Confidence < 85%",
+  low_confidence_uncertain: "Confidence di bawah ambang",
   invalid_jpeg: "Error JPEG",
   legacy_failed: "Ditolak (scan lama)",
 };

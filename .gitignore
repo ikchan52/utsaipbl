@@ -31,3 +31,6 @@ Thumbs.db
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
+
+# Local model backups
+*_backup.pt

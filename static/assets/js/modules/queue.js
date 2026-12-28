@@ -8,7 +8,7 @@ import {
 const REASON_QUEUED_MAP = {
   manual: "Manual",
   esp_auto: "Auto ESP32-CAM",
-  low_conf: "Uncertain (<85%)",
+  low_conf: "Uncertain",
   green: "Botol Hijau",
 };
 

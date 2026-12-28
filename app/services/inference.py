@@ -133,7 +133,7 @@ def _build_diagnostic_note(
     bottle_count: int,
     confidence: float,
     raw_candidates: list[dict],
-    accept_min: float = 0.85,
+    accept_min: float = 0.80,
 ) -> str:
     if decision == "accept":
         return (
@@ -170,7 +170,7 @@ def evaluasi_keputusan_rvm(
     size_boxes: list[dict],
     raw_candidates: list[dict],
     timestamp_utc: str,
-    accept_min: float = 0.85,
+    accept_min: float = 0.80,
 ) -> dict:
     bottle_count = max(len(size_boxes), len(cap_boxes), len(green_boxes))
     has_cap = len(cap_boxes) > 0
@@ -329,7 +329,7 @@ def _draw_annotations(
     size_boxes: list[dict],
     cap_boxes: list[dict],
     green_boxes: list[dict],
-    accept_min: float = 0.85,
+    accept_min: float = 0.80,
     cam_distance_cm: float = 0.0,
     cam_fov_deg: float = 56.0,
     bottle_size: str | None = None,
