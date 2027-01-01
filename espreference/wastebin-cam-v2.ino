@@ -7,7 +7,7 @@
 
 // ================= KONFIGURASI WIFI & SERVER LAPTOP =================
 const char* ssid       = "AquaHub";
-const char* password   = "12345678";
+const char* password   = "YOUR_WIFI_PASSWORD";
 String      serverName = "https://wastebin-api.ikchandra.com/upload"; // LAN (http://) atau Cloudflare Tunnel (https://.../upload)
 const char* apiKey     = ""; // Opsional: samakan dengan RVM_API_KEY di .env (kosongkan jika nonaktif)
 
