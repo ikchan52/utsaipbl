@@ -2,7 +2,7 @@ import {
   escapeHtml,
   formatDecisionBadge,
   formatRejectReason,
-} from "../core/utils.js?v=20261223b";
+} from "../core/utils.js?v=20261229a";
 
 const TOTAL_SHOTS = 3;
 const MIN_ACCEPT = 2;

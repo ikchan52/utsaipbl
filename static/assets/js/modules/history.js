@@ -5,7 +5,7 @@ import {
   formatEngineShort,
   formatRejectReason,
   showImageElement,
-} from "../core/utils.js?v=20261223b";
+} from "../core/utils.js?v=20261229a";
 
 const MONTH_SHORT_ID = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -76,12 +76,57 @@ function formatRowSummary(item) {
   }
 }
 
+function formatCapLabel(entry) {
+  if (!entry || !entry.bottle_detected) return "-";
+  return entry.has_cap ? "Bertutup" : "Terbuka";
+}
+
+function formatReasonLabel(entry) {
+  if (!entry) return "-";
+  if ((entry.decision || entry.status) === "error") return "Error JPEG";
+  return entry.reject_reason ? formatRejectReason(entry.reject_reason) : "Tidak ada (Accept)";
+}
+
+function formatDimPair(entry) {
+  if (!entry) return "-";
+  if (entry.est_length_cm != null && entry.est_width_cm != null) {
+    return `~${Number(entry.est_length_cm).toFixed(1)} × ${Number(entry.est_width_cm).toFixed(1)} cm`;
+  }
+  const dimParts = entry.est_dim_cm ? String(entry.est_dim_cm).split("x") : [];
+  if (dimParts.length === 2) {
+    return `~${dimParts[0].trim()} × ${dimParts[1].trim()} cm`;
+  }
+  return entry.est_dim_cm ? `~${entry.est_dim_cm} cm` : "-";
+}
+
+function formatConfidenceText(entry) {
+  if (!entry) return "-";
+  if ((entry.decision || entry.status) === "error") return "-";
+  return `${(Number(entry.confidence || 0) * 100).toFixed(1)}%`;
+}
+
+function formatConfidenceDelta(delta) {
+  const pct = Number(delta || 0) * 100;
+  const sign = pct > 0 ? "+" : "";
+  return `${sign}${pct.toFixed(1)}%`;
+}
+
+function formatInferenceText(entry) {
+  if (!entry) return "-";
+  if ((entry.decision || entry.status) === "error") return "-";
+  return `${Number(entry.inference_ms || 0).toFixed(1)} ms`;
+}
+
 export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFromQueue }) {
   let historyItemsMap = new Map();
   let lastHistoryList = [];
   let lastHistorySignature = "";
   let lastModalTriggerEl = null;
   let activeModalScanId = null;
+  let lastRescanTriggerEl = null;
+  let activeRescanScanId = null;
+  let rescanRequestToken = 0;
+  let rescanAbortController = null;
   let currentPage = 1;
   let pageSize = 10;
   const queueStatusMap = new Map();
@@ -126,13 +171,36 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
 
   const modalEl = document.getElementById("snapshotModal");
   const modalCloseBtn = document.getElementById("snapshotModalCloseBtn");
+  const modalRescanBtn = document.getElementById("snapshotModalRescanBtn");
   const modalQueueBtn = document.getElementById("snapshotModalQueueBtn");
   const modalTitleEl = document.getElementById("snapshotModalTitle");
   const modalSourceBadgeEl = document.getElementById("snapshotModalSourceBadge");
   const modalMetaEl = document.getElementById("snapshotModalMeta");
 
+  const rescanModalEl = document.getElementById("rescanModal");
+  const rescanCloseBtn = document.getElementById("rescanModalCloseBtn");
+  const rescanRerunBtn = document.getElementById("rescanModalRerunBtn");
+  const rescanTitleEl = document.getElementById("rescanModalTitle");
+  const rescanSourceBadgeEl = document.getElementById("rescanModalSourceBadge");
+  const rescanStatusEl = document.getElementById("rescanModalStatus");
+  const rescanDiffBannerEl = document.getElementById("rescanModalDiffBanner");
+  const rescanRawDetailsEl = document.getElementById("rescanModalRawDetails");
+  const rescanOldImgEl = document.getElementById("rescanModalOldImg");
+  const rescanOldEmptyEl = document.getElementById("rescanModalOldEmpty");
+  const rescanOldViewportEl = document.getElementById("rescanModalOldViewport");
+  const rescanNewImgEl = document.getElementById("rescanModalNewImg");
+  const rescanNewEmptyEl = document.getElementById("rescanModalNewEmpty");
+  const rescanNewViewportEl = document.getElementById("rescanModalNewViewport");
+  const rescanRawImgEl = document.getElementById("rescanModalRawImg");
+  const rescanRawEmptyEl = document.getElementById("rescanModalRawEmpty");
+  const rescanRawViewportEl = document.getElementById("rescanModalRawViewport");
+  const rescanMetaEl = document.getElementById("rescanModalMeta");
+
   bindImageFallback("snapshotModalRawImg", "snapshotModalRawEmpty", "snapshotModalRawViewport");
   bindImageFallback("snapshotModalResultImg", "snapshotModalResultEmpty", "snapshotModalResultViewport");
+  bindImageFallback("rescanModalOldImg", "rescanModalOldEmpty", "rescanModalOldViewport");
+  bindImageFallback("rescanModalNewImg", "rescanModalNewEmpty", "rescanModalNewViewport");
+  bindImageFallback("rescanModalRawImg", "rescanModalRawEmpty", "rescanModalRawViewport");
 
   function getFilteredItems() {
     const query = (searchInputEl ? searchInputEl.value : "").trim().toLowerCase();
@@ -250,6 +318,7 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       const actionHtml = item.has_snapshot
         ? `<div class="row-actions">
              <button type="button" class="btn btn-outline btn-sm btn-action" data-scan-id="${sid}">${renderIconLabel("visibility", "Detail")}</button>
+             <button type="button" class="btn btn-outline btn-sm btn-action" data-rescan-id="${sid}" title="Bandingkan scan ulang (read-only)">${renderIconLabel("replay", "Banding")}</button>
              ${queueBtnHtml}
              ${deleteBtnHtml}
            </div>`
@@ -317,6 +386,11 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     if (!item) return;
     activeModalScanId = scanId;
     lastModalTriggerEl = triggerEl || document.activeElement;
+    if (modalRescanBtn) {
+      const hasSnap = Boolean(item.has_snapshot);
+      modalRescanBtn.hidden = !hasSnap;
+      modalRescanBtn.disabled = !hasSnap;
+    }
     if (modalQueueBtn) {
       applyQueueBtnState(modalQueueBtn, queueStatusMap.get(scanId) || null, Boolean(item.has_snapshot));
     }
@@ -420,10 +494,315 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
   function closeSnapshotModal() {
     if (modalEl.hidden) return;
     modalEl.hidden = true;
+    activeModalScanId = null;
     if (lastModalTriggerEl && document.contains(lastModalTriggerEl)) {
       lastModalTriggerEl.focus();
     }
     lastModalTriggerEl = null;
+  }
+
+  function setRescanStatus(message, variant = "info") {
+    if (!rescanStatusEl) return;
+    if (!message) {
+      rescanStatusEl.hidden = true;
+      rescanStatusEl.textContent = "";
+      return;
+    }
+    rescanStatusEl.hidden = false;
+    rescanStatusEl.textContent = message;
+    if (variant === "error") {
+      rescanStatusEl.style.borderColor = "#dc2626";
+      rescanStatusEl.style.color = "#dc2626";
+    } else if (variant === "ok") {
+      rescanStatusEl.style.borderColor = "#16a34a";
+      rescanStatusEl.style.color = "var(--ink)";
+    } else {
+      rescanStatusEl.style.borderColor = "var(--line)";
+      rescanStatusEl.style.color = "var(--ink)";
+    }
+  }
+
+  function setRescanNewPlaceholder(message) {
+    if (rescanNewImgEl) {
+      rescanNewImgEl.classList.add("is-hidden");
+      rescanNewImgEl.removeAttribute("src");
+    }
+    if (rescanNewViewportEl) {
+      rescanNewViewportEl.classList.remove("has-media");
+    }
+    if (rescanNewEmptyEl) {
+      rescanNewEmptyEl.textContent = message;
+      rescanNewEmptyEl.classList.remove("is-hidden");
+    }
+  }
+
+  function renderRescanDiffBanner(scanId, oldEntry, newEntry, diff) {
+    if (!rescanDiffBannerEl) return;
+    if (!diff) {
+      rescanDiffBannerEl.style.borderColor = "var(--line)";
+      rescanDiffBannerEl.innerHTML = `Riwayat lama untuk scan <strong>#${Number(scanId)}</strong> tidak ditemukan di log; menampilkan hasil scan ulang read-only.`;
+      rescanDiffBannerEl.hidden = false;
+      return;
+    }
+
+    const deltaText = formatConfidenceDelta(diff.confidence_delta);
+    if (!diff.any_changed) {
+      rescanDiffBannerEl.style.borderColor = "#16a34a";
+      rescanDiffBannerEl.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-ghost">Tidak Berubah</span>
+          <span>Keputusan, ukuran, status tutup, dan alasan tetap sama.</span>
+          <span class="mono" style="margin-left:auto;">Δ Confidence: ${escapeHtml(deltaText)}</span>
+        </div>`;
+      rescanDiffBannerEl.hidden = false;
+      return;
+    }
+
+    const changes = [];
+    if (diff.decision_changed) {
+      const oldDec = String(oldEntry?.decision || oldEntry?.status || "-").toUpperCase();
+      const newDec = String(newEntry?.decision || "-").toUpperCase();
+      changes.push(`Keputusan: ${oldDec} → ${newDec}`);
+    }
+    if (diff.size_changed) {
+      changes.push(`Ukuran: ${oldEntry?.bottle_size || "-"} → ${newEntry?.bottle_size || "-"}`);
+    }
+    if (diff.cap_changed) {
+      changes.push(`Tutup: ${formatCapLabel(oldEntry)} → ${formatCapLabel(newEntry)}`);
+    }
+    if (diff.reason_changed) {
+      changes.push(`Alasan: ${formatReasonLabel(oldEntry)} → ${formatReasonLabel(newEntry)}`);
+    }
+
+    rescanDiffBannerEl.style.borderColor = "#d97706";
+    rescanDiffBannerEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-ghost">Hasil Berubah</span>
+          <span class="mono" style="margin-left:auto;">Δ Confidence: ${escapeHtml(deltaText)}</span>
+        </div>
+        <div>${changes.map((c) => escapeHtml(c)).join(" · ")}</div>
+      </div>`;
+    rescanDiffBannerEl.hidden = false;
+  }
+
+  function renderRescanMeta(oldEntry, newEntry, diff) {
+    if (!rescanMetaEl) return;
+
+    const oldBadge = oldEntry ? formatDecisionBadge(oldEntry) : { badgeClass: "badge-ghost", label: "-" };
+    const newBadge = formatDecisionBadge(newEntry);
+
+    const oldEngine = oldEntry
+      ? `${Number(oldEntry.bottle_count ?? 0)} botol · ${formatEngineShort(oldEntry.detection_type)}`
+      : "-";
+    const newEngine = `${Number(newEntry?.bottle_count ?? 0)} botol · ${formatEngineShort(newEntry?.detection_type)}`;
+
+    const oldFrame = oldEntry
+      ? `${oldEntry.resolution || "-"} · ${Number(oldEntry.size_kb || 0).toFixed(1)} KB`
+      : "-";
+    const newFrame = `${newEntry?.resolution || "-"} · ${Number(newEntry?.size_kb || 0).toFixed(1)} KB`;
+
+    const oldSizeCap = oldEntry ? `${oldEntry.bottle_size || "-"} · ${formatCapLabel(oldEntry)}` : "-";
+    const newSizeCap = `${newEntry?.bottle_size || "-"} · ${formatCapLabel(newEntry)}`;
+
+    const confDeltaSuffix = diff ? ` <span class="mono">(${escapeHtml(formatConfidenceDelta(diff.confidence_delta))})</span>` : "";
+
+    function metaRow(label, oldHtml, newHtml, changed = false) {
+      const rowStyle = changed ? ` style="background:var(--surface-soft);font-weight:600;"` : "";
+      const marker = changed ? ` <span class="badge badge-ghost badge-sm">Berubah</span>` : "";
+      return `<tr${rowStyle}><td>${escapeHtml(label)}${marker}</td><td>${oldHtml}</td><td>${newHtml}</td></tr>`;
+    }
+
+    const oldDecisionHtml = oldEntry
+      ? `<span class="badge ${oldBadge.badgeClass}">${escapeHtml(oldBadge.label)}</span> <span class="mono">${escapeHtml(oldEntry.action || "-")}</span>`
+      : "-";
+    const newDecisionHtml = `<span class="badge ${newBadge.badgeClass}">${escapeHtml(newBadge.label)}</span> <span class="mono">${escapeHtml(newEntry?.action || "-")}</span>`;
+
+    const rowsHtml = [
+      metaRow("Keputusan", oldDecisionHtml, newDecisionHtml, Boolean(diff?.decision_changed)),
+      metaRow("Alasan", escapeHtml(formatReasonLabel(oldEntry)), escapeHtml(formatReasonLabel(newEntry)), Boolean(diff?.reason_changed)),
+      metaRow("Ukuran & Tutup", escapeHtml(oldSizeCap), escapeHtml(newSizeCap), Boolean(diff?.size_changed || diff?.cap_changed)),
+      metaRow("Confidence", `<span class="mono">${escapeHtml(formatConfidenceText(oldEntry))}</span>`, `<span class="mono">${escapeHtml(formatConfidenceText(newEntry))}</span>${confDeltaSuffix}`, false),
+      metaRow("Jumlah / Model", escapeHtml(oldEngine), escapeHtml(newEngine), false),
+      metaRow("Estimasi Dimensi", `<span class="mono">${escapeHtml(formatDimPair(oldEntry))}</span>`, `<span class="mono">${escapeHtml(formatDimPair(newEntry))}</span>`, false),
+      metaRow("Inference", `<span class="mono">${escapeHtml(formatInferenceText(oldEntry))}</span>`, `<span class="mono">${escapeHtml(formatInferenceText(newEntry))}</span>`, false),
+      metaRow("Frame", `<span class="mono">${escapeHtml(oldFrame)}</span>`, `<span class="mono">${escapeHtml(newFrame)}</span>`, false),
+      metaRow("Waktu", `<span class="mono">${escapeHtml(oldEntry ? formatFullTimestamp(oldEntry.timestamp) : "-")}</span>`, `<span class="mono">${escapeHtml(formatFullTimestamp(newEntry?.timestamp))}</span>`, false),
+    ].join("");
+
+    rescanMetaEl.innerHTML = `
+      <div class="table-scroll" style="border:1px solid var(--line);border-radius:8px;overflow:hidden;">
+        <table class="table table-xs">
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Hasil Lama</th>
+              <th>Hasil Baru (Read-Only)</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="compare-grid">
+        <div class="modal-meta-note">
+          <span class="modal-meta-label">Catatan Lama</span>
+          <span class="modal-meta-value">${escapeHtml(oldEntry?.note || "-")}</span>
+        </div>
+        <div class="modal-meta-note">
+          <span class="modal-meta-label">Catatan Baru</span>
+          <span class="modal-meta-value">${escapeHtml(newEntry?.note || "-")}</span>
+        </div>
+      </div>
+      <details>
+        <summary class="modal-meta-label" style="cursor:pointer;">Lihat JSON Lama vs Baru</summary>
+        <div class="compare-grid" style="margin-top:8px;">
+          <div>
+            <div class="viewport-label">JSON Lama</div>
+            <pre class="mono" style="margin:0;padding:10px;border-radius:8px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);font-size:12px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;max-height:220px;">${escapeHtml(JSON.stringify(oldEntry?.response_json || {}, null, 2))}</pre>
+          </div>
+          <div>
+            <div class="viewport-label">JSON Baru</div>
+            <pre class="mono" style="margin:0;padding:10px;border-radius:8px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);font-size:12px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;max-height:220px;">${escapeHtml(JSON.stringify(newEntry?.response_json || {}, null, 2))}</pre>
+          </div>
+        </div>
+      </details>
+    `;
+  }
+
+  async function executeRescan(scanId) {
+    if (rescanAbortController) {
+      rescanAbortController.abort();
+    }
+    const token = ++rescanRequestToken;
+    const controller = new AbortController();
+    rescanAbortController = controller;
+
+    if (rescanRerunBtn) {
+      rescanRerunBtn.disabled = true;
+    }
+    if (rescanDiffBannerEl) {
+      rescanDiffBannerEl.hidden = true;
+      rescanDiffBannerEl.innerHTML = "";
+    }
+    if (rescanMetaEl) {
+      rescanMetaEl.innerHTML = "";
+    }
+    setRescanNewPlaceholder("Memproses ulang foto asli...");
+    setRescanStatus("Menjalankan ulang pipeline 4-lapis secara read-only (log, snapshot, dan antrean tidak berubah)...", "info");
+
+    try {
+      const res = await fetch(`/api/history/${Number(scanId)}/rescan`, {
+        method: "POST",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => ({}));
+        throw new Error(errPayload.detail || `HTTP ${res.status}`);
+      }
+      const payload = await res.json();
+      if (token !== rescanRequestToken || activeRescanScanId !== scanId) return;
+
+      const oldEntry = payload.old || historyItemsMap.get(scanId) || null;
+      const newEntry = payload.new || null;
+      const diff = payload.diff || null;
+      const dataUrl = String(payload.result_image_data_url || "");
+
+      if (dataUrl.startsWith("data:image/jpeg;base64,")) {
+        if (rescanNewEmptyEl) {
+          rescanNewEmptyEl.textContent = "Snapshot hasil baru gagal dimuat.";
+        }
+        showImageElement(rescanNewImgEl, rescanNewEmptyEl, rescanNewViewportEl, dataUrl);
+      } else {
+        setRescanNewPlaceholder("Gambar hasil baru tidak tersedia.");
+      }
+
+      renderRescanDiffBanner(scanId, oldEntry, newEntry, diff);
+      renderRescanMeta(oldEntry, newEntry, diff);
+      setRescanStatus(
+        `Selesai dalam ${formatInferenceText(newEntry)} (read-only — riwayat, snapshot, dan antrean tidak diubah).`,
+        "ok"
+      );
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      if (token !== rescanRequestToken || activeRescanScanId !== scanId) return;
+      setRescanNewPlaceholder("Scan ulang gagal. Klik Jalankan Ulang untuk mencoba lagi.");
+      setRescanStatus(`Gagal scan ulang #${scanId}: ${err?.message || err}`, "error");
+    } finally {
+      if (token === rescanRequestToken) {
+        rescanAbortController = null;
+        if (rescanRerunBtn) {
+          rescanRerunBtn.disabled = false;
+        }
+      }
+    }
+  }
+
+  function openRescanModal(scanId, triggerEl) {
+    if (!rescanModalEl) return;
+    const item = historyItemsMap.get(scanId) || null;
+    activeRescanScanId = scanId;
+    lastRescanTriggerEl = triggerEl || document.activeElement;
+
+    if (rescanTitleEl) {
+      rescanTitleEl.textContent = `Bandingkan Scan #${scanId}`;
+    }
+    if (rescanSourceBadgeEl) {
+      if (item?.source) {
+        rescanSourceBadgeEl.textContent = item.source;
+        rescanSourceBadgeEl.hidden = false;
+      } else {
+        rescanSourceBadgeEl.hidden = true;
+      }
+    }
+    if (rescanRawDetailsEl) {
+      rescanRawDetailsEl.open = false;
+    }
+
+    const cacheBust = Date.now();
+    if (rescanOldEmptyEl) {
+      rescanOldEmptyEl.textContent = "Snapshot hasil lama tidak ditemukan.";
+    }
+    if (rescanRawEmptyEl) {
+      rescanRawEmptyEl.textContent = "Snapshot foto asli tidak ditemukan.";
+    }
+    showImageElement(
+      rescanOldImgEl,
+      rescanOldEmptyEl,
+      rescanOldViewportEl,
+      `/api/history/${Number(scanId)}/image/result?t=${cacheBust}`
+    );
+    showImageElement(
+      rescanRawImgEl,
+      rescanRawEmptyEl,
+      rescanRawViewportEl,
+      `/api/history/${Number(scanId)}/image/raw?t=${cacheBust}`
+    );
+
+    rescanModalEl.hidden = false;
+    if (rescanCloseBtn) {
+      rescanCloseBtn.focus();
+    }
+    executeRescan(scanId);
+  }
+
+  function closeRescanModal() {
+    if (!rescanModalEl || rescanModalEl.hidden) return false;
+    rescanRequestToken += 1;
+    if (rescanAbortController) {
+      rescanAbortController.abort();
+      rescanAbortController = null;
+    }
+    rescanModalEl.hidden = true;
+    activeRescanScanId = null;
+    if (rescanRerunBtn) {
+      rescanRerunBtn.disabled = false;
+    }
+    if (lastRescanTriggerEl && document.contains(lastRescanTriggerEl)) {
+      lastRescanTriggerEl.focus();
+    }
+    lastRescanTriggerEl = null;
+    return true;
   }
 
   async function manualRefresh() {
@@ -577,6 +956,9 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `HTTP ${res.status}`);
       }
+      if (activeRescanScanId === scanId) {
+        closeRescanModal();
+      }
       if (activeModalScanId === scanId) {
         closeSnapshotModal();
       }
@@ -608,6 +990,14 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       }
       return;
     }
+    const rescanBtn = e.target.closest("button[data-rescan-id]");
+    if (rescanBtn && !rescanBtn.disabled) {
+      const scanId = Number(rescanBtn.dataset.rescanId);
+      if (!Number.isNaN(scanId)) {
+        openRescanModal(scanId, rescanBtn);
+      }
+      return;
+    }
     const btn = e.target.closest("button[data-scan-id]");
     if (!btn || btn.disabled) return;
     const scanId = Number(btn.dataset.scanId);
@@ -615,6 +1005,13 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       openSnapshotModal(scanId, btn);
     }
   });
+
+  if (modalRescanBtn) {
+    modalRescanBtn.addEventListener("click", () => {
+      if (activeModalScanId === null) return;
+      openRescanModal(activeModalScanId, modalRescanBtn);
+    });
+  }
 
   if (modalQueueBtn) {
     modalQueueBtn.addEventListener("click", () => {
@@ -629,6 +1026,23 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
       closeSnapshotModal();
     }
   });
+
+  if (rescanRerunBtn) {
+    rescanRerunBtn.addEventListener("click", () => {
+      if (activeRescanScanId === null) return;
+      executeRescan(activeRescanScanId);
+    });
+  }
+  if (rescanCloseBtn) {
+    rescanCloseBtn.addEventListener("click", closeRescanModal);
+  }
+  if (rescanModalEl) {
+    rescanModalEl.addEventListener("click", (e) => {
+      if (e.target.id === "rescanModal") {
+        closeRescanModal();
+      }
+    });
+  }
 
   function syncQueueStatus(items = []) {
     queueStatusMap.clear();
@@ -656,6 +1070,8 @@ export function initHistoryModule({ onRefreshRequested, onAddToQueue, onRemoveFr
     renderError,
     openSnapshotModal,
     closeSnapshotModal,
+    openRescanModal,
+    closeRescanModal,
     syncQueueStatus,
   };
 }

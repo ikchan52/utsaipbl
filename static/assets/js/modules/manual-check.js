@@ -3,7 +3,7 @@ import {
   formatVerdictSummary,
   hideImageElement,
   showImageElement,
-} from "../core/utils.js?v=20261223b";
+} from "../core/utils.js?v=20261229a";
 
 export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQueue } = {}) {
   let selectedFile = null;
@@ -125,6 +125,18 @@ export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQue
       lastScanId = scanId;
       renderQueueBtn();
       const inferenceMs = Number(res.headers.get("X-Inference-Ms") || 0);
+      const modelNameHeader = (res.headers.get("X-Model-Name") || "").trim();
+      const bottleDetected = typeof payload.bottle_detected === "boolean"
+        ? payload.bottle_detected
+        : (payload.bottle_count ?? 0) > 0;
+      const detectionType = payload.detection_type
+        || (bottleDetected ? (modelNameHeader || "best.pt") : "none");
+      const enrichedPayload = {
+        ...payload,
+        bottle_detected: bottleDetected,
+        detection_type: detectionType,
+        action: payload.action || (payload.decision === "accept" ? "open_gate" : "reject_gate"),
+      };
 
       if (onUploadSuccess) {
         await onUploadSuccess();
@@ -132,7 +144,7 @@ export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQue
 
       const verdict = document.getElementById("manualVerdict");
       const verdictText = document.getElementById("manualVerdictText");
-      const verdictInfo = formatVerdictSummary(payload);
+      const verdictInfo = formatVerdictSummary(enrichedPayload);
       verdict.className = `verdict-chip ${verdictInfo.variant}`;
       verdictText.textContent = verdictInfo.text;
 
@@ -141,9 +153,11 @@ export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQue
 
       const confBar = document.getElementById("manualConfBar");
       confBar.style.width = `${confPct}%`;
+      const isHardReject = ["cap_detected", "green_bottle_detected", "multiple_bottles_detected"]
+        .includes(payload.reject_reason);
       confBar.style.backgroundColor = payload.decision === "accept"
         ? "var(--pass-ink)"
-        : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)");
+        : (isHardReject ? "var(--fail-ink, #dc2626)" : (confPct > 0 ? "var(--wait-ink)" : "var(--ink-secondary)"));
 
       const displayMs = inferenceMs > 0 ? inferenceMs : roundTripMs;
       const scanLabel = scanId ? `Scan #${scanId}` : "Manual Scan";
@@ -153,11 +167,11 @@ export function initManualCheck({ onUploadSuccess, onAddToQueue, onRemoveFromQue
 
       document.getElementById("manualBottleSize").textContent = payload.bottle_size || "-";
       document.getElementById("manualBottleCount").textContent = payload.bottle_count ?? 0;
-      document.getElementById("manualHasCap").textContent = payload.bottle_detected
+      document.getElementById("manualHasCap").textContent = bottleDetected
         ? (payload.has_cap ? "Bertutup" : "Terbuka")
         : "-";
       document.getElementById("manualDetectionType").textContent =
-        formatEngineShort(payload.detection_type);
+        formatEngineShort(detectionType);
 
       const cacheBust = Date.now();
       document.getElementById("manualResultRawImg").src =

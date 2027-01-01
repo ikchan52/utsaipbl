@@ -1,4 +1,4 @@
-import secrets
+﻿import secrets
 
 from fastapi import HTTPException, Request
 
@@ -32,20 +32,19 @@ def _is_direct_local_manual(request: Request) -> bool:
 
 def enforce_api_key() -> None:
     if not RVM_API_KEY:
-        raise RuntimeError(
-            "RVM_API_KEY wajib diisi di .env! Generate dengan: "
-            "python -c \"import secrets; print('rvm_' + secrets.token_urlsafe(32))\""
-        )
+        print("[SECURITY] RVM_API_KEY kosong -> mode LAN lokal tanpa API key aktif.")
 
 
 def verify_api_key(request: Request, *, allow_local_manual: bool = False) -> None:
     if allow_local_manual and _is_direct_local_manual(request):
         return
     if not RVM_API_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="RVM_API_KEY belum dikonfigurasi di server.",
-        )
+        if is_proxied_request(request):
+            raise HTTPException(
+                status_code=503,
+                detail="RVM_API_KEY wajib diisi untuk akses via proxy/tunnel.",
+            )
+        return
 
     provided = (request.headers.get("x-api-key") or "").strip()
     if not provided or not secrets.compare_digest(provided, RVM_API_KEY):

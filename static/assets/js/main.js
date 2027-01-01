@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261226c";
 import { initTrainingPhotoboothModule } from "./modules/training-photobooth.js?v=20261226c";
 import { initManualCheck } from "./modules/manual-check.js?v=20261225c";
@@ -5,6 +6,14 @@ import { initNetworkModule } from "./modules/network.js?v=20261224y";
 import { initHistoryModule } from "./modules/history.js?v=20261228a";
 import { initQueueModule } from "./modules/queue.js?v=20261228a";
 import { initSettingsModule } from "./modules/settings.js?v=20261226b";
+=======
+import { initEspTelemetryModule } from "./modules/esp-telemetry.js?v=20261229b";
+import { initManualCheck } from "./modules/manual-check.js?v=20261229b";
+import { initNetworkModule } from "./modules/network.js?v=20261229b";
+import { initHistoryModule } from "./modules/history.js?v=20261230a";
+import { initQueueModule } from "./modules/queue.js?v=20261229b";
+import { initSettingsModule } from "./modules/settings.js?v=20261229b";
+>>>>>>> 3bfdc99 (Update v1)
 
 const MENU_CONFIG = {
   esp: { navId: "navEsp", viewId: "viewEsp", title: "Live ESP Cam" },
@@ -223,6 +232,9 @@ document.querySelectorAll("[data-menu]").forEach((btn) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (historyModule.closeRescanModal()) {
+      return;
+    }
     historyModule.closeSnapshotModal();
     queueModule.closeTagModal();
     if (sidebarNavEl.classList.contains("open")) {

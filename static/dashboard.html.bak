@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-sidebar="expanded">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lorenk Squad - RVM AI Engine</title>
+  <link rel="icon" type="image/png" href="/static/logo/logorvm.png" />
+  <link rel="apple-touch-icon" href="/static/logo/logorvm.png" />
+  <script src="/static/assets/js/core/theme-init.js?v=20261224b"></script>
+  <link rel="stylesheet" href="/static/assets/vendor/daisyui.min.css" />
+  <link rel="stylesheet" href="/static/assets/css/tokens.css?v=20261224p" />
+  <link rel="stylesheet" href="/static/assets/css/dashboard.css?v=20261225b" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-brand-row">
+        <div class="brand-lockup">
+          <span class="brand-icon" aria-hidden="true">
+            <img src="/static/logo/logorvm.png" width="38" height="38" alt="Logo RVM" class="brand-logo-img" />
+          </span>
+          <div class="brand-text">
+            <div class="brand-name">Lorenk Squad</div>
+            <div class="brand-caption">RVM AI Engine</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-square btn-sm" id="sidebarToggleBtn" aria-expanded="true" aria-label="Perkecil sidebar" title="Perkecil sidebar">
+          <span class="ms-icon" aria-hidden="true">chevron_left</span>
+        </button>
+
+        <div class="mobile-bar-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="mobileThemeToggleBtn" aria-pressed="false" aria-label="Ganti tema tampilan">
+            <span id="mobileThemeLabel">Gelap</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="mobileMenuBtn" aria-expanded="false" aria-controls="sidebarNav">
+            Menu
+          </button>
+        </div>
+      </div>
+
+      <div id="sidebarNav" class="sidebar-nav-shell">
+        <nav aria-label="Menu utama" style="display:flex;flex-direction:column;gap:4px;">
+          <button type="button" class="nav-link-btn active" id="navEsp" data-menu="esp" aria-current="page" title="Live ESP Cam">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">photo_camera</span>
+              <span class="nav-text">Live ESP Cam</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navManual" data-menu="manual" aria-current="false" title="Manual Check">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">upload</span>
+              <span class="nav-text">Manual Check</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navHistory" data-menu="history" aria-current="false" title="Riwayat Scan">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">description</span>
+              <span class="nav-text">Riwayat Scan</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navQueue" data-menu="queue" aria-current="false" title="Antrean Anotasi">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">dashboard_customize</span>
+              <span class="nav-text">Antrean Anotasi</span>
+            </span>
+            <span class="badge badge-sm badge-primary nav-meta" id="navQueueBadge" hidden></span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navNetwork" data-menu="network" aria-current="false" title="IP Laptop">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">laptop</span>
+              <span class="nav-text">IP Laptop</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-link-btn" id="navSettings" data-menu="settings" aria-current="false" title="Pengaturan ESP">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">tune</span>
+              <span class="nav-text">Pengaturan ESP</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <button type="button" class="nav-link-btn" id="themeToggleBtn" aria-pressed="false" title="Ganti tema tampilan">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" id="themeToggleIcon" aria-hidden="true">dark_mode</span>
+              <span class="nav-text" id="themeToggleLabel">Mode Gelap</span>
+            </span>
+            <span class="badge badge-sm badge-ghost nav-meta" id="themeStateBadge">Light</span>
+          </button>
+
+          <a class="nav-link-btn" href="/docs" target="_blank" rel="noopener noreferrer" title="Swagger Docs (/docs)" aria-label="Swagger Docs">
+            <span class="nav-link-left">
+              <span class="ms-icon nav-svg" aria-hidden="true">open_in_new</span>
+              <span class="nav-text">Swagger Docs</span>
+            </span>
+            <span class="badge badge-sm badge-ghost mono nav-meta">/docs</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="app-topbar">
+        <div class="app-topbar-inner">
+          <h1 class="app-page-title" id="pageTitle">Live ESP Cam</h1>
+          <span class="status-pill" id="headerSyncPill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-label" id="headerSyncLabel">Status</span>
+            <span class="status-time" id="headerSyncTime">Menyambung...</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="app-container">
+
+        <div id="offlineBanner" class="offline-banner" role="alert">
+          Server tidak merespons di port 8000. Periksa proses uvicorn lalu muat ulang halaman.
+        </div>
+
+        <!-- MENU 1: LIVE ESP CAM -->
+        <section id="viewEsp" class="view active" aria-labelledby="pageTitle">
+          <div class="kpi-strip cols-3">
+            <div id="espConnCard" class="kpi-cell wait">
+              <span class="kpi-label">ESP32-CAM</span>
+              <span id="espConnText" class="kpi-value">Offline</span>
+              <span class="kpi-sub mono" id="espLastSeen">Menunggu koneksi</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Device</span>
+              <span class="kpi-value" id="espNameVal" style="font-size:15px;">-</span>
+              <span class="kpi-sub mono" id="espIpVal">-</span>
+            </div>
+            <div id="espRssiCard" class="kpi-cell">
+              <span class="kpi-label">Sinyal WiFi</span>
+              <span class="kpi-value mono" id="espRssiVal">-</span>
+              <span class="kpi-sub" id="espRssiLabel">-</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Photobooth ESP32-CAM</h2>
+                <span class="badge badge-ghost" id="pbPhaseBadge">Siaga</span>
+              </div>
+              <div class="row-actions">
+                <div class="row-actions" id="pbViewToggleGroup" role="group" aria-label="Mode tampilan foto" hidden>
+                  <button type="button" class="btn btn-primary btn-sm" id="pbViewRawBtn" aria-pressed="true">Foto Asli</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="pbViewBboxBtn" aria-pressed="false">Bounding Box</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm btn-action" id="pbResetBtn" hidden>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">replay</span>
+                  <span>Jepret Lagi</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm btn-action" id="pbDoneBtn" hidden>
+                  <span class="ms-icon ms-icon-sm" aria-hidden="true">close</span>
+                  <span>Selesai</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-body">
+              <!-- Tahap 1: Siaga & Kesiapan Perangkat -->
+              <div class="pb-stage active" id="pbReadyStage">
+                <div class="pb-ready-box" id="pbReadyBox">
+                  <div class="pb-ready-icon" id="pbReadyIconWrap" aria-hidden="true">
+                    <span class="ms-icon" id="pbReadyIcon">wifi_off</span>
+                  </div>
+                  <div class="pb-ready-title" id="pbReadyTitle">Menunggu koneksi ESP32-CAM</div>
+                  <div class="pb-ready-desc" id="pbReadyDesc">
+                    Pastikan ESP32-CAM sudah menyala dengan sketch terbaru dan terhubung ke LAN atau Cloudflare Tunnel yang sama.
+                  </div>
+                  <button type="button" class="btn btn-primary btn-action pb-shutter-btn" id="espTriggerBtn" disabled>
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                    <span id="espTriggerBtnLabel">Jepret (3x Potret)</span>
+                  </button>
+                  <div class="pb-hint" id="espTriggerFeedback" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+
+              <!-- Tahap 2: Countdown 3-2-1 & Capturing 3x -->
+              <div class="pb-stage" id="pbCaptureStage">
+                <div class="pb-countdown-box" id="pbCountdownBox">
+                  <div class="pb-countdown-ring" aria-live="assertive">
+                    <span id="pbCountdownNum">3</span>
+                  </div>
+                  <div class="pb-ready-title" id="pbCountdownLabel">Bersiap memotret...</div>
+                  <div class="pb-ready-desc">Arahkan botol ke dalam baki kamera RVM.</div>
+                </div>
+
+                <div class="pb-progress-box" id="pbProgressBox" hidden>
+                  <div class="pb-progress-head">
+                    <span class="pb-progress-title" id="pbProgressTitle">Menunggu ESP32-CAM memotret...</span>
+                    <span class="badge badge-ghost mono" id="pbProgressCount">0 / 3</span>
+                  </div>
+                  <div class="pb-slots-grid" id="pbProgressGrid"></div>
+                </div>
+              </div>
+
+              <!-- Tahap 3: Hasil Voting & Detail 3 Potret -->
+              <div class="pb-stage" id="pbResultStage">
+                <div class="pb-verdict-banner wait" id="pbVerdictBanner">
+                  <div class="pb-verdict-left">
+                    <span class="ms-icon" id="pbVerdictIcon" aria-hidden="true">hourglass_top</span>
+                    <div>
+                      <div class="pb-verdict-title" id="pbVerdictTitle">Menunggu hasil...</div>
+                      <div class="pb-verdict-sub" id="pbVerdictSub">-</div>
+                    </div>
+                  </div>
+                  <span class="badge mono" id="pbVerdictScore">0 / 3</span>
+                </div>
+                <div class="pb-slots-grid" id="pbResultGrid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 2: MANUAL CHECK -->
+        <section id="viewManual" class="view" aria-labelledby="pageTitle">
+          <div id="manualUploadSection" class="manual-stage active">
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Uji Gambar Manual</h2>
+              </div>
+              <div class="surface-body">
+                <div class="manual-split">
+                  <div class="manual-left">
+                    <label class="dropzone" id="dropzone" for="manualFileInput" tabindex="0" role="button" aria-controls="manualFileInput">
+                      <span style="font-size:15px;font-weight:700;color:var(--ink);" id="dropzoneTitle">Pilih atau tarik gambar</span>
+                      <span style="font-size:13px;color:var(--ink-3);">JPG, PNG, atau WEBP</span>
+                    </label>
+                    <input type="file" id="manualFileInput" class="hidden-input" accept="image/jpeg,image/png,image/webp" />
+
+                    <div id="manualUploadFeedback" class="manual-feedback" role="alert"></div>
+
+                    <button type="button" class="btn btn-primary" id="manualRunBtn" disabled>
+                      Analisis Gambar
+                    </button>
+                  </div>
+
+                  <div class="viewport" id="manualLocalViewport">
+                    <img id="manualLocalPreview" class="is-hidden" width="640" height="480" alt="Preview gambar yang akan diuji" />
+                    <div id="manualLocalPlaceholder" class="empty-state">
+                      Pilih file gambar untuk preview.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="manualResultSection" class="manual-stage">
+            <div class="surface-card">
+              <div class="surface-head">
+                <div class="row-actions">
+                  <h2 class="surface-title">Hasil Uji</h2>
+                  <span class="badge badge-ghost mono" id="manualMeta">-</span>
+                </div>
+                <div class="row-actions">
+                  <div id="manualVerdict" class="verdict-chip wait">
+                    <span id="manualVerdictText">Siap</span>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm btn-action" id="manualQueueBtn" hidden>
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span>
+                    <span>Antrean</span>
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" id="manualResetBtn">
+                    Uji Gambar Lain
+                  </button>
+                </div>
+              </div>
+              <div class="surface-body">
+                <div class="verdict-row">
+                  <div class="conf-inline">
+                    <div class="conf-inline-top">
+                      <span>Confidence (Min 85%)</span>
+                      <span class="mono" id="manualConfText">0.00%</span>
+                    </div>
+                    <div class="meter-track" aria-hidden="true">
+                      <div class="meter-fill" id="manualConfBar"></div>
+                    </div>
+                  </div>
+                  <div class="inline-specs">
+                    <span>Inference <strong id="manualLatency">-</strong></span>
+                    <span>Ukuran <strong id="manualBottleSize">-</strong></span>
+                    <span>Botol <strong id="manualBottleCount">0</strong></span>
+                    <span>Tutup <strong id="manualHasCap">-</strong></span>
+                    <span>Model <strong id="manualDetectionType">-</strong></span>
+                  </div>
+                </div>
+
+                <div class="compare-grid">
+                  <div>
+                    <div class="viewport-label">Foto Asli</div>
+                    <div class="viewport has-media" id="manualResultRawViewport">
+                      <img id="manualResultRawImg" width="640" height="480" alt="Foto asli yang diuji" />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="viewport-label">Bounding Box</div>
+                    <div class="viewport has-media" id="manualResultViewport">
+                      <img id="manualResultImg" width="640" height="480" alt="Gambar hasil deteksi dengan bounding box" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="legend-row" aria-label="Legenda warna bounding box">
+                  <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">JSON Output</h2>
+              </div>
+              <div class="surface-body">
+                <pre class="json-box" id="manualJsonBox">{}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 3: RIWAYAT SCAN -->
+        <section id="viewHistory" class="view" aria-labelledby="pageTitle">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <span class="kpi-label">Total Scan</span>
+              <span class="kpi-value mono" id="historyStatTotal">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Accept</span>
+              <span class="kpi-value mono stat-pass" id="historyStatAccept">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Reject</span>
+              <span class="kpi-value mono stat-fail" id="historyStatReject">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Tutup</span>
+              <span class="kpi-value mono stat-fail" id="historyStatCap">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Error JPEG</span>
+              <span class="kpi-value mono stat-wait" id="historyStatError">0</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Log Scan</h2>
+                <span class="copy-feedback error" id="historyLastSync" role="status" aria-live="polite"></span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="historyRefreshBtn">
+                  Muat Ulang
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="historyExportBtn" disabled>
+                  Ekspor CSV
+                </button>
+                <button type="button" class="btn btn-error btn-outline btn-sm" id="historyClearBtn" disabled>
+                  Hapus Semua
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-toolbar">
+              <div class="row-actions">
+                <input type="search" id="historySearchInput" class="input input-bordered input-sm history-search" placeholder="Cari #ID, sumber, alasan..." aria-label="Cari riwayat scan" />
+
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historySourceFilter">
+                  <span>Sumber</span>
+                  <select id="historySourceFilter" class="select select-bordered select-sm">
+                    <option value="all">Semua</option>
+                    <option value="ESP32-CAM">ESP32-CAM</option>
+                    <option value="Manual Check">Manual Check</option>
+                    <option value="API / Lainnya">API / Lainnya</option>
+                  </select>
+                </label>
+
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyDecisionFilter">
+                  <span>Decision</span>
+                  <select id="historyDecisionFilter" class="select select-bordered select-sm">
+                    <option value="all">Semua</option>
+                    <option value="accept">Accept</option>
+                    <option value="reject">Reject</option>
+                    <option value="error">Error JPEG</option>
+                  </select>
+                </label>
+
+                <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyReasonFilter">
+                  <span>Alasan</span>
+                  <select id="historyReasonFilter" class="select select-bordered select-sm">
+                    <option value="all">Semua</option>
+                    <option value="cap_detected">Tutup Terdeteksi</option>
+                    <option value="green_bottle_detected">Botol Hijau</option>
+                    <option value="low_confidence_uncertain">Confidence &lt; 85%</option>
+                    <option value="multiple_bottles_detected">Multi-Botol</option>
+                    <option value="no_bottle_detected">Tidak Ada Botol</option>
+                  </select>
+                </label>
+              </div>
+              <span class="mono kpi-sub" id="historyFilterCount">0 scan</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Scan</th>
+                    <th>Waktu</th>
+                    <th>Sumber</th>
+                    <th>Hasil</th>
+                    <th>Ringkasan</th>
+                    <th>Estimasi (cm)</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  <tr>
+                    <td colspan="7" class="table-state-cell">Memuat riwayat...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar" id="historyPaginationBar" hidden>
+              <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="historyPageSize">
+                <span>Per halaman</span>
+                <select id="historyPageSize" class="select select-bordered select-sm">
+                  <option value="10">10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+              <div class="row-actions">
+                <span class="kpi-sub mono" id="historyPageInfo">Halaman 1 dari 1</span>
+                <button type="button" class="btn btn-outline btn-sm" id="historyPrevBtn" disabled>Sebelumnya</button>
+                <button type="button" class="btn btn-outline btn-sm" id="historyNextBtn" disabled>Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 4: ANTREAN ANOTASI -->
+        <section id="viewQueue" class="view" aria-labelledby="pageTitle">
+          <div class="kpi-strip cols-4">
+            <div class="kpi-cell">
+              <span class="kpi-label">Total</span>
+              <span class="kpi-value mono" id="queueStatTotal">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Menunggu</span>
+              <span class="kpi-value mono" id="queueStatPending">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Diekspor</span>
+              <span class="kpi-value mono stat-pass" id="queueStatExported">0</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Dilewati</span>
+              <span class="kpi-value mono stat-wait" id="queueStatSkipped">0</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Antrean Anotasi Dataset</h2>
+                <span id="queueFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+                <button type="button" class="btn btn-ghost btn-sm" id="queueUndoBtn" hidden>
+                  Undo
+                </button>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="queueRefreshBtn">
+                  Muat Ulang
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="queueExportBtn" disabled>
+                  Ekspor ZIP
+                </button>
+              </div>
+            </div>
+
+            <div class="surface-toolbar">
+              <div class="queue-toggles">
+                <label class="queue-toggle-label" for="queueToggleEsp">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleEsp" checked />
+                  <span>Auto ESP32-CAM</span>
+                </label>
+                <label class="queue-toggle-label" for="queueToggleUncertain">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleUncertain" checked />
+                  <span>Auto Uncertain (30-84%)</span>
+                </label>
+                <label class="queue-toggle-label" for="queueToggleGreen">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleGreen" checked />
+                  <span>Auto Botol Hijau</span>
+                </label>
+                <label class="queue-toggle-label" for="queueIncludeLabels">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueIncludeLabels" checked />
+                  <span>Sertakan label .txt</span>
+                </label>
+              </div>
+
+              <label class="row-actions" style="font-size:12.5px;color:var(--ink-2);" for="queueStatusFilter">
+                <span>Status</span>
+                <select id="queueStatusFilter" class="select select-bordered select-sm">
+                  <option value="pending">Menunggu</option>
+                  <option value="exported">Diekspor</option>
+                  <option value="skipped">Dilewati</option>
+                  <option value="all">Semua</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="surface-body">
+              <div class="queue-grid" id="queueGrid">
+                <div class="queue-empty">Memuat antrean...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 5: IP LAPTOP -->
+        <section id="viewNetwork" class="view" aria-labelledby="pageTitle">
+          <div class="kpi-strip cols-3">
+            <div class="kpi-cell">
+              <span class="kpi-label" id="networkPrimaryLabel">IPv4 Dipilih</span>
+              <span class="kpi-value mono" style="font-size:15px;" id="networkPrimaryIp">-</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">URL Upload</span>
+              <span class="kpi-value mono" style="font-size:15px;word-break:break-all;" id="networkUploadUrl">-</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Host &amp; Port</span>
+              <span class="kpi-value mono" style="font-size:15px;" id="networkHostPort">-</span>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <div class="row-actions">
+                <h2 class="surface-title">Konfigurasi ESP32-CAM</h2>
+                <div class="row-actions" role="group" aria-label="Mode koneksi ESP32-CAM">
+                  <button type="button" class="btn btn-primary btn-xs" id="networkModeLanBtn" aria-pressed="true">LAN (IPv4)</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="networkModeCfBtn" aria-pressed="false">Cloudflare Tunnel (HTTPS)</button>
+                </div>
+              </div>
+              <div class="row-actions">
+                <span id="networkCopyFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+                <button type="button" class="btn btn-outline btn-sm" id="networkCopyUrlBtn" disabled>
+                  Salin URL
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="networkCopySnippetBtn" disabled>
+                  Salin serverName
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="networkRefreshBtn">
+                  Deteksi Ulang
+                </button>
+              </div>
+            </div>
+            <div class="surface-body">
+              <div id="networkStatusBanner" class="network-banner" role="status"></div>
+              <div id="networkBrowserHostNote" class="network-banner"></div>
+              <pre class="json-box" id="networkSnippetBox">Mendeteksi...</pre>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="surface-head">
+              <h2 class="surface-title">Adapter IPv4 Laptop</h2>
+            </div>
+            <div class="table-scroll">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>IPv4</th>
+                    <th>Tipe</th>
+                    <th>URL Upload</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="networkTableBody">
+                  <tr>
+                    <td colspan="4" class="table-state-cell">Mendeteksi IP...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MENU 6: PENGATURAN ESP -->
+        <section id="viewSettings" class="view" aria-labelledby="pageTitle">
+          <div class="settings-grid">
+            <!-- Kolom Kiri: Threshold AI & Dimensi -->
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Kalibrasi AI &amp; Dimensi</h2>
+                <span id="settingsFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+              </div>
+              <div class="surface-body">
+                <form id="settingsForm" class="settings-form">
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingAcceptMin">Accept Minimum (Lolos Gate)</label>
+                      <strong class="mono" id="settingAcceptMinVal">80%</strong>
+                    </div>
+                    <input type="range" id="settingAcceptMin" class="range range-primary range-sm" min="30" max="99" step="1" value="80" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingCapMin">Deteksi Tutup (TUTUP Min)</label>
+                      <strong class="mono" id="settingCapMinVal">25%</strong>
+                    </div>
+                    <input type="range" id="settingCapMin" class="range range-error range-sm" min="10" max="95" step="1" value="25" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingGreenMin">Deteksi Botol Hijau (HIJAU Min)</label>
+                      <strong class="mono" id="settingGreenMinVal">25%</strong>
+                    </div>
+                    <input type="range" id="settingGreenMin" class="range range-success range-sm" min="10" max="95" step="1" value="25" />
+                  </div>
+
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="settingSizeMin">Deteksi Ukuran (S/M/L/XL Min)</label>
+                      <strong class="mono" id="settingSizeMinVal">30%</strong>
+                    </div>
+                    <input type="range" id="settingSizeMin" class="range range-info range-sm" min="10" max="95" step="1" value="30" />
+                  </div>
+
+                  <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Estimasi Dimensi Kasar (Eksperimental, non-keputusan)</span>
+                      <button type="button" class="btn btn-ghost btn-xs" id="dimGuideBtn" aria-haspopup="dialog" aria-controls="dimGuideModal" style="gap:4px;">
+                        <span class="ms-icon ms-icon-sm" aria-hidden="true">help</span>
+                        <span>Panduan</span>
+                      </button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jarak Kamera (cm, 0 = mati)</span>
+                        <input type="number" id="settingCamDistance" class="input input-bordered input-sm mono" min="0" max="300" step="0.5" value="25" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>FOV Horizontal (&deg;)</span>
+                        <input type="number" id="settingCamFov" class="input input-bordered input-sm mono" min="20" max="120" step="0.5" value="56" />
+                      </label>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari S (cm)</span>
+                        <input type="number" id="settingRadiusS" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="2.9" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari M (cm)</span>
+                        <input type="number" id="settingRadiusM" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="3.3" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari L (cm)</span>
+                        <input type="number" id="settingRadiusL" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="3.7" />
+                      </label>
+                      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2);">
+                        <span>Jari-jari XL (cm)</span>
+                        <input type="number" id="settingRadiusXL" class="input input-bordered input-sm mono" min="0" max="20" step="0.1" value="4.4" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
+                    <button type="button" class="btn btn-outline btn-sm" id="settingsResetBtn">Reset Default</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="settingsSaveBtn">Simpan Pengaturan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Flash & Preview -->
+            <div class="surface-card">
+              <div class="surface-head">
+                <h2 class="surface-title">Flash &amp; Preview ESP32-CAM</h2>
+                <span id="espPreviewFeedback" class="copy-feedback" role="status" aria-live="polite"></span>
+              </div>
+              <div class="surface-body" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label for="settingFlashBrightness">Flash Brightness (PWM 0-255)</label>
+                    <strong class="mono" id="settingFlashBrightnessVal">60 / 255 (24%)</strong>
+                  </div>
+                  <input type="range" id="settingFlashBrightness" class="range range-warning range-sm" min="0" max="255" step="5" value="60" />
+                </div>
+
+                <div class="row-actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                  <span style="font-size:12px;color:var(--ink-2);">Simpan dulu, lalu klik Preview (1x foto tanpa riwayat &amp; UART).</span>
+                  <button type="button" class="btn btn-outline btn-sm btn-action" id="espPreviewBtn">
+                    <span class="ms-icon ms-icon-sm" aria-hidden="true">photo_camera</span>
+                    <span>Preview 1x Foto</span>
+                  </button>
+                </div>
+
+                <div class="viewport" style="aspect-ratio:4/3;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+                  <img id="espPreviewImg" class="is-hidden" width="800" height="600" alt="Preview foto tunggal ESP32-CAM" style="width:100%;height:100%;object-fit:contain;" />
+                  <div id="espPreviewPlaceholder" class="empty-state">
+                    Belum ada foto preview. Klik "Preview 1x Foto" untuk menguji flash.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="snapshotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 class="surface-title" id="snapshotModalTitle">Snapshot Scan</h2>
+          <span class="badge badge-ghost" id="snapshotModalSourceBadge" hidden>-</span>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-outline btn-sm btn-action" id="snapshotModalQueueBtn">
+            <span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span>
+            <span>Antrean</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="snapshotModalCloseBtn">
+            Tutup
+          </button>
+        </div>
+      </div>
+      <div class="surface-body">
+        <div class="compare-grid">
+          <div>
+            <div class="viewport-label">Foto Asli</div>
+            <div class="viewport has-media" id="snapshotModalRawViewport">
+              <img id="snapshotModalRawImg" width="640" height="480" alt="Snapshot foto asli dari riwayat scan" />
+              <div id="snapshotModalRawEmpty" class="empty-state is-hidden">
+                Snapshot foto asli tidak ditemukan.
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="viewport-label">Bounding Box</div>
+            <div class="viewport has-media" id="snapshotModalResultViewport">
+              <img id="snapshotModalResultImg" width="640" height="480" alt="Snapshot hasil bounding box dari riwayat scan" />
+              <div id="snapshotModalResultEmpty" class="empty-state is-hidden">
+                Snapshot hasil tidak ditemukan.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend-row" aria-label="Legenda warna bounding box">
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=85%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+        </div>
+        <div class="modal-meta" id="snapshotModalMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="queueTagModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="queueTagModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 class="surface-title" id="queueTagModalTitle">Tag Foto Anotasi</h2>
+          <span class="badge badge-ghost mono" id="queueTagPredBadge">-</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="queueTagCloseBtn">
+          Tutup
+        </button>
+      </div>
+      <div class="surface-body">
+        <div class="tag-modal-grid">
+          <div>
+            <div class="viewport-label">Foto Asli (Tanpa Bounding Box)</div>
+            <div class="viewport has-media" id="queueTagViewport">
+              <img id="queueTagImg" width="640" height="480" alt="Foto asli yang sedang di-tag" />
+              <div id="queueTagImgEmpty" class="empty-state is-hidden">Foto asli tidak ditemukan.</div>
+            </div>
+          </div>
+
+          <form class="tag-form" id="queueTagForm">
+            <div class="tag-name-vol-row">
+              <div class="tag-field">
+                <label class="tag-field-label" for="queueTagNameInput">Nama Botol</label>
+                <input type="text" id="queueTagNameInput" class="input input-bordered input-sm" placeholder="Contoh: Pocari Sweat, Aqua" maxlength="60" autocomplete="off" />
+              </div>
+              <div class="tag-field">
+                <label class="tag-field-label" for="queueTagVolumeInput">Volume (mL)</label>
+                <input type="number" id="queueTagVolumeInput" class="input input-bordered input-sm mono" placeholder="600" min="1" max="10000" inputmode="numeric" />
+              </div>
+            </div>
+
+            <div class="tag-vol-chips" id="queueTagVolChips">
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="330">330</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="350">350</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="500">500</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="600">600</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="750">750</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="1000">1000</button>
+              <button type="button" class="btn btn-outline btn-xs" data-tag-vol="1500">1500</button>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Tipe / Warna Khusus</span>
+              <div class="tag-check-row">
+                <label class="queue-toggle-label" for="queueTagIsGreen">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueTagIsGreen" />
+                  <span>Botol Hijau (HIJAU)</span>
+                </label>
+                <label class="queue-toggle-label" for="queueTagIsBg">
+                  <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueTagIsBg" />
+                  <span>Bukan Botol / Kosong (BG)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Ukuran Botol</span>
+              <div class="tag-size-group" id="queueTagSizeGroup">
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="S">S</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="M">M</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="L">L</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-size="XL">XL</button>
+              </div>
+            </div>
+
+            <div class="tag-field">
+              <span class="tag-field-label">Status Tutup</span>
+              <div class="tag-cap-group" id="queueTagCapGroup">
+                <button type="button" class="btn btn-outline btn-sm" data-tag-cap="false">Uncapped (Terbuka)</button>
+                <button type="button" class="btn btn-outline btn-sm" data-tag-cap="true">Capped (Bertutup)</button>
+              </div>
+            </div>
+
+            <div class="tag-preview-box">
+              <span>Kelas YOLO final: <strong id="queueTagPreviewClass">-</strong></span>
+              <span>Nama file ekspor: <strong id="queueTagPreviewFile">-</strong></span>
+            </div>
+
+            <div class="tag-modal-actions">
+              <button type="submit" class="btn btn-outline btn-sm" id="queueTagSaveBtn">
+                Simpan Tag
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="queueTagSaveNextBtn">
+                Simpan &amp; Lanjut
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Estimasi Dimensi & Jari-Jari -->
+  <div id="dimGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dimGuideTitle" hidden>
+    <div class="modal-panel" style="max-width:560px;">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 id="dimGuideTitle" class="surface-title">Panduan Jarak Kamera &amp; Jari-Jari</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="dimGuideCloseBtn">Tutup</button>
+      </div>
+      <div class="surface-body" style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:var(--ink);">
+        <p style="margin:0;color:var(--ink-2);">
+          Fitur ini hanya untuk menghitung <strong>taksiran kasar P &times; L (cm)</strong> di dashboard &amp; JSON. Penentuan kelas <strong>S / M / L / XL</strong>, <strong>TUTUP</strong>, dan <strong>HIJAU</strong> tetap 100% dari model <code>best.pt</code>.
+        </p>
+
+        <pre class="mono" style="margin:0;padding:10px 12px;border-radius:8px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--line);font-size:11.5px;overflow-x:auto;">[Lensa] &lt;------- Jarak Kamera (cm) -------&gt; [Papan Hitam]
+                                    ( o ) &lt;- tengah botol
+                                    |&lt;-&gt;| jari-jari (1/2 lebar)</pre>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <strong>1. Jarak Kamera (cm)</strong>
+            <div style="color:var(--ink-2);">Ukur lurus dengan penggaris dari <strong>ujung kaca lensa ESP32-CAM</strong> sampai <strong>papan hitam di belakang botol</strong>. Isi <code>0</code> untuk mematikan estimasi.</div>
+          </div>
+          <div>
+            <strong>2. FOV Horizontal (&deg;)</strong>
+            <div style="color:var(--ink-2);">Sudut pandang lebar lensa (default OV2640: <code>56&deg;</code>). Jika hasil panjang terlalu kecil, naikkan angkanya; jika terlalu besar, turunkan.</div>
+          </div>
+          <div>
+            <strong>3. Jari-jari S / M / L / XL (cm)</strong>
+            <div style="color:var(--ink-2);">Setengah dari lebar/diameter badan botol untuk <strong>koreksi jarak efektif</strong> (<code>Jarak Kamera - Jari-jari</code>), bukan untuk menebak kelas ukuran. Isi <code>0</code> jika jarak diukur langsung ke tengah botol.</div>
+          </div>
+        </div>
+
+        <table class="table table-xs" style="border:1px solid var(--line);border-radius:8px;overflow:hidden;">
+          <thead>
+            <tr>
+              <th>Kelas</th>
+              <th>Diameter Kira-Kira</th>
+              <th>Default Jari-Jari</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">S (330 mL)</td><td class="mono">~5.8 cm</td><td class="mono">2.9 cm</td></tr>
+            <tr><td class="mono">M (600 mL)</td><td class="mono">~6.6 cm</td><td class="mono">3.3 cm</td></tr>
+            <tr><td class="mono">L (750-1000 mL)</td><td class="mono">~7.4 cm</td><td class="mono">3.7 cm</td></tr>
+            <tr><td class="mono">XL (1.500 mL)</td><td class="mono">~8.8 cm</td><td class="mono">4.4 cm</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/assets/js/main.js?v=20261225c"></script>
+</body>
+</html>

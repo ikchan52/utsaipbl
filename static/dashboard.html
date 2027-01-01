@@ -429,7 +429,11 @@
                 <div class="verdict-row">
                   <div class="conf-inline">
                     <div class="conf-inline-top">
+<<<<<<< HEAD
                       <span>Confidence</span>
+=======
+                      <span>Confidence (Min 80%)</span>
+>>>>>>> 3bfdc99 (Update v1)
                       <span class="mono" id="manualConfText">0.00%</span>
                     </div>
                     <div class="meter-track" aria-hidden="true">
@@ -461,10 +465,15 @@
                 </div>
 
                 <div class="legend-row" aria-label="Legenda warna bounding box">
+<<<<<<< HEAD
                   <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept</span>
                   <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+=======
+                  <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=80%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-79%)</span>
+>>>>>>> 3bfdc99 (Update v1)
                   <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
-                  <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=50%)</span>
                 </div>
               </div>
             </div>
@@ -554,7 +563,11 @@
                     <option value="all">Semua</option>
                     <option value="cap_detected">Tutup Terdeteksi</option>
                     <option value="green_bottle_detected">Botol Hijau</option>
+<<<<<<< HEAD
                     <option value="low_confidence_uncertain">Confidence di bawah ambang</option>
+=======
+                    <option value="low_confidence_uncertain">Confidence &lt; 80%</option>
+>>>>>>> 3bfdc99 (Update v1)
                     <option value="multiple_bottles_detected">Multi-Botol</option>
                     <option value="no_bottle_detected">Tidak Ada Botol</option>
                   </select>
@@ -650,7 +663,7 @@
                 </label>
                 <label class="queue-toggle-label" for="queueToggleUncertain">
                   <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleUncertain" checked />
-                  <span>Auto Uncertain (30-84%)</span>
+                  <span>Auto Uncertain (30-79%)</span>
                 </label>
                 <label class="queue-toggle-label" for="queueToggleGreen">
                   <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" id="queueToggleGreen" checked />
@@ -772,9 +785,9 @@
                   <div class="slider-row">
                     <div class="slider-head">
                       <label for="settingCapMin">Deteksi Tutup (TUTUP Min)</label>
-                      <strong class="mono" id="settingCapMinVal">25%</strong>
+                      <strong class="mono" id="settingCapMinVal">50%</strong>
                     </div>
-                    <input type="range" id="settingCapMin" class="range range-error range-sm" min="10" max="95" step="1" value="25" />
+                    <input type="range" id="settingCapMin" class="range range-error range-sm" min="10" max="95" step="1" value="50" />
                   </div>
 
                   <div class="slider-row">
@@ -870,6 +883,10 @@
           <span class="badge badge-ghost" id="snapshotModalSourceBadge" hidden>-</span>
         </div>
         <div class="row-actions">
+          <button type="button" class="btn btn-outline btn-sm btn-action" id="snapshotModalRescanBtn" hidden>
+            <span class="ms-icon ms-icon-sm" aria-hidden="true">replay</span>
+            <span>Banding</span>
+          </button>
           <button type="button" class="btn btn-outline btn-sm btn-action" id="snapshotModalQueueBtn">
             <span class="ms-icon ms-icon-sm" aria-hidden="true">add_circle</span>
             <span>Antrean</span>
@@ -901,12 +918,85 @@
           </div>
         </div>
         <div class="legend-row" aria-label="Legenda warna bounding box">
+<<<<<<< HEAD
           <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept</span>
           <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-84%)</span>
+=======
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=80%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-79%)</span>
+>>>>>>> 3bfdc99 (Update v1)
           <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=25%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=50%)</span>
         </div>
         <div class="modal-meta" id="snapshotModalMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Banding Scan Ulang (Read-Only) -->
+  <div id="rescanModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rescanModalTitle" hidden>
+    <div class="modal-panel">
+      <div class="surface-head">
+        <div class="row-actions">
+          <h2 class="surface-title" id="rescanModalTitle">Bandingkan Scan Ulang</h2>
+          <span class="badge badge-ghost" id="rescanModalSourceBadge" hidden>-</span>
+          <span class="badge badge-ghost">Read-Only</span>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-outline btn-sm btn-action" id="rescanModalRerunBtn">
+            <span class="ms-icon ms-icon-sm" aria-hidden="true">replay</span>
+            <span>Jalankan Ulang</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="rescanModalCloseBtn">
+            Tutup
+          </button>
+        </div>
+      </div>
+      <div class="surface-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="rescanModalStatus" role="status" aria-live="polite" style="padding:10px 12px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink);font-size:13px;" hidden></div>
+        <div id="rescanModalDiffBanner" style="padding:10px 12px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink);font-size:13px;" hidden></div>
+
+        <div class="compare-grid">
+          <div>
+            <div class="viewport-label">Hasil Lama (Snapshot Riwayat)</div>
+            <div class="viewport has-media" id="rescanModalOldViewport">
+              <img id="rescanModalOldImg" width="640" height="480" alt="Bounding box lama dari riwayat scan" />
+              <div id="rescanModalOldEmpty" class="empty-state is-hidden">
+                Snapshot hasil lama tidak ditemukan.
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="viewport-label">Hasil Baru (Pipeline 4-Lapis Terbaru)</div>
+            <div class="viewport has-media" id="rescanModalNewViewport">
+              <img id="rescanModalNewImg" class="is-hidden" width="640" height="480" alt="Bounding box baru hasil scan ulang read-only" />
+              <div id="rescanModalNewEmpty" class="empty-state">
+                Memproses ulang foto asli...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend-row" aria-label="Legenda warna bounding box">
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a" aria-hidden="true"></span>Accept (&gt;=80%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#d97706" aria-hidden="true"></span>Uncertain (30-79%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a085" aria-hidden="true"></span>HIJAU (&gt;=25%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626" aria-hidden="true"></span>TUTUP (&gt;=50%)</span>
+        </div>
+
+        <details id="rescanModalRawDetails">
+          <summary class="modal-meta-label" style="cursor:pointer;">Lihat Foto Asli (Tanpa Bounding Box)</summary>
+          <div style="margin-top:8px;max-width:520px;">
+            <div class="viewport has-media" id="rescanModalRawViewport">
+              <img id="rescanModalRawImg" width="640" height="480" alt="Foto asli yang diuji ulang" />
+              <div id="rescanModalRawEmpty" class="empty-state is-hidden">
+                Snapshot foto asli tidak ditemukan.
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div id="rescanModalMeta" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
     </div>
   </div>
@@ -1057,6 +1147,10 @@
     </div>
   </div>
 
+<<<<<<< HEAD
   <script type="module" src="/static/assets/js/main.js?v=20261228a"></script>
+=======
+  <script type="module" src="/static/assets/js/main.js?v=20261230a"></script>
+>>>>>>> 3bfdc99 (Update v1)
 </body>
 </html>

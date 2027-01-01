@@ -70,7 +70,7 @@ def load_ai_settings() -> dict:
         if not AI_SETTINGS_PATH.exists():
             return dict(DEFAULT_AI_SETTINGS)
         try:
-            data = json.loads(AI_SETTINGS_PATH.read_text(encoding="utf-8"))
+            data = json.loads(AI_SETTINGS_PATH.read_text(encoding="utf-8-sig"))
             return _normalize_settings(data)
         except (OSError, json.JSONDecodeError):
             return dict(DEFAULT_AI_SETTINGS)

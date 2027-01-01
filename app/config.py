@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 import os
 import sys
 
@@ -53,7 +53,7 @@ ENABLE_DOCS = os.environ.get("ENABLE_DOCS", "true").strip().lower() in ("1", "tr
 STATIC_CACHE_CONTROL = "no-store" if IS_DEV else "public, max-age=3600"
 
 SERVER_HOST = os.environ.get("SERVER_HOST", "0.0.0.0")
-SERVER_PORT = 8000
+SERVER_PORT = 8001
 
 # Optional Cloudflare Tunnel public base URL (HTTPS) for remote ESP32-CAM mode in IP Laptop tab
 CFTUNNEL_BASE_URL = os.environ.get("CFTUNNEL_BASE_URL", "").strip().rstrip("/")
@@ -71,7 +71,7 @@ else:
 
 # Asymmetric thresholding for best.pt RVM 6-class model
 CONF_RAW = 0.10
-CONF_CAP_MIN = 0.25
+CONF_CAP_MIN = 0.50
 CONF_GREEN_MIN = 0.25
 CONF_SIZE_MIN = 0.30
 CONF_ACCEPT_MIN = 0.80

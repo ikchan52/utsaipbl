@@ -1,4 +1,4 @@
-import { copyTextToClipboard, escapeHtml } from "../core/utils.js?v=20261223b";
+import { copyTextToClipboard, escapeHtml } from "../core/utils.js?v=20261229a";
 
 export function initNetworkModule() {
   let networkData = null;

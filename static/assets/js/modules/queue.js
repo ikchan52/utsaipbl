@@ -3,7 +3,7 @@ import {
   escapeHtml,
   formatRejectReason,
   showImageElement,
-} from "../core/utils.js?v=20261223b";
+} from "../core/utils.js?v=20261229a";
 
 const REASON_QUEUED_MAP = {
   manual: "Manual",
