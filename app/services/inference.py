@@ -366,12 +366,8 @@ def evaluasi_keputusan_rvm(
     size_boxes: list[dict],
     raw_candidates: list[dict],
     timestamp_utc: str,
-<<<<<<< HEAD
     accept_min: float = 0.80,
-=======
-    accept_min: float = 0.85,
     image=None,
->>>>>>> 3bfdc99 (Update v1)
 ) -> dict:
     bottle_count = max(len(size_boxes), len(cap_boxes), len(green_boxes))
     has_cap = len(cap_boxes) > 0
